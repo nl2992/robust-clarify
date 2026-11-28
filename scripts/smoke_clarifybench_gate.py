@@ -28,6 +28,8 @@ from simulation.data_loader import SimulationDataLoader  # noqa: E402
 
 from rclarify.envs.clarifybench import ReplyChannelConfig, make_channel_simulator_class  # noqa: E402
 from rclarify.envs.ravoi_agent import make_gated_agent_class  # noqa: E402
+from rclarify.envs.baseline_agents import (make_cap_agent_class, make_never_ask_agent_class,  # noqa: E402
+                                           make_persona_agent_class)
 
 
 class Scripted(LLMProvider):
@@ -51,10 +53,12 @@ def main():
     llm = Scripted()
     cb_main.initialize_llm_provider = lambda _cfg: llm
     out = {}
-    for name in ("baseline", "ravoi"):
+    for name in ("baseline", "ravoi", "persona", "cap1", "never"):
         events, gate = [], []
         cb_main.UserSimulator = make_channel_simulator_class(UserSimulator, llm, ReplyChannelConfig(0.0, 0.0, 0), events)
-        cls = ReactAgent if name == "baseline" else make_gated_agent_class(ReactAgent, 1.5, 0.5, 0.6, gate)
+        cls = {"baseline": ReactAgent, "ravoi": make_gated_agent_class(ReactAgent, 1.5, 0.5, 0.6, gate),
+               "persona": make_persona_agent_class(ReactAgent, gate), "cap1": make_cap_agent_class(ReactAgent, 1, gate),
+               "never": make_never_ask_agent_class(ReactAgent, gate)}[name]
         pm, reg, _ = cb_main.initialize_components(plugin, data)
         res = cb_main.run_simulation(data, pm, reg, llm, cb_config.SIMULATION_CONFIG, agent_class=cls)
         n_req = 1 + len(data.get("follow_ups", data.get("potential_follow_ups", [])) or [])
@@ -63,6 +67,7 @@ def main():
         print(name, out[name])
     assert out["ravoi"]["questions"] < out["baseline"]["questions"]
     assert out["ravoi"]["questions"] == 1, "one non-answer should close the gate for the whole task"
+    assert out["cap1"]["questions"] == 1 and out["never"]["questions"] == 0
     print("OK")
 
 

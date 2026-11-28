@@ -30,6 +30,8 @@ sys.path.insert(0, str(CB))
 
 from rclarify.envs.clarifybench import ReplyChannelConfig, make_channel_simulator_class  # noqa: E402
 from rclarify.envs.ravoi_agent import make_gated_agent_class  # noqa: E402
+from rclarify.envs.baseline_agents import (make_cap_agent_class, make_never_ask_agent_class,  # noqa: E402
+                                           make_persona_agent_class)
 from rclarify.llm.codex_provider import (CodexBudget, CodexBudgetExceeded, CodexChat,  # noqa: E402
                                          CodexUsageLimit, make_clarifybench_provider)
 
@@ -72,15 +74,16 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
-    ap.add_argument("--agent", choices=["baseline", "ravoi"], default="baseline",
-                    help="baseline = ClarifyBench ReactAgent; ravoi = the same agent behind the RA-VoI NULL gate")
+    ap.add_argument("--agent", choices=["baseline", "ravoi", "persona", "cap1", "never"], default="baseline",
+                    help="baseline = ClarifyBench ReactAgent; ravoi = RA-VoI NULL gate; persona = ClarifyAgent-style "
+                         "persona prompt; cap1 = at most one question per task; never = never ask")
     ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
     ap.add_argument("--a0", type=float, default=1.5)
     ap.add_argument("--b0", type=float, default=0.5)
     args = ap.parse_args()
     global OUT, RAW
-    if args.agent == "ravoi":
-        tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}"
+    if args.agent != "baseline":
+        tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent == "ravoi" else args.agent
         OUT = OUT.parent / f"clarifybench_{tag}"
         RAW = RAW.parent / f"clarifybench_{tag}"
     gate_log: list = []
@@ -129,8 +132,13 @@ def main() -> None:
                     continue
                 cb_main.UserSimulator = make_channel_simulator_class(UserSimulator, sim_llm, ch, events)
                 gate_log.clear()
-                agent_cls = (ReactAgent if args.agent == "baseline" else
-                             make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log))
+                agent_cls = {
+                    "baseline": lambda: ReactAgent,
+                    "ravoi": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log),
+                    "persona": lambda: make_persona_agent_class(ReactAgent, gate_log),
+                    "cap1": lambda: make_cap_agent_class(ReactAgent, 1, gate_log),
+                    "never": lambda: make_never_ask_agent_class(ReactAgent, gate_log),
+                }[args.agent]()
                 pm, reg, llm = cb_main.initialize_components(plugin, data)
                 try:
                     result = cb_main.run_simulation(data, pm, reg, llm, cb_config.SIMULATION_CONFIG,
