@@ -65,7 +65,12 @@ class ReplyChannel:
 
 @dataclass(frozen=True)
 class MixtureChannel:
-    """Heterogeneous users: a fixed mixture of channels (a population, not one user)."""
+    """Per-TURN mixture: every reply independently comes from a random component.
+
+    This is NOT a population of users who each keep one channel for the whole
+    dialogue. For that, evaluate each component separately and average the costs
+    (see ``scripts/run_stage_a.py`` A6), because per-user reliability is exactly what
+    an adaptive policy can learn and a per-turn mixture hides it."""
     components: tuple[ReplyChannel, ...]
     weights: tuple[float, ...]
     name: str = "heterogeneous"
@@ -103,7 +108,20 @@ def heterogeneous() -> MixtureChannel:
 
 
 def band(rho_lo: float, rho_hi: float, mislead_lo: float = 0.0, mislead_hi: float = 0.0) -> list[ReplyChannel]:
-    """Extreme points of a (rho, mislead) box. For a (theta, q)-rectangular set the
-    worst case of a linear objective is attained at an extreme point, so these suffice."""
+    """Extreme points of {(rho, mu) in the box} intersected with {rho + mu <= 1}.
+
+    When the box crosses the simplex edge, the feasible region is a pentagon whose
+    extra vertices lie on rho + mu = 1. For a (theta, q)-rectangular set a linear
+    objective is maximised at an extreme point, so these suffice."""
+    if rho_lo > rho_hi or mislead_lo > mislead_hi or rho_lo + mislead_lo > 1 + 1e-12:
+        raise ValueError("empty or invalid band")
     pts = {(r, m) for r in (rho_lo, rho_hi) for m in (mislead_lo, mislead_hi) if r + m <= 1.0 + 1e-12}
+    for m in (mislead_lo, mislead_hi):          # edge vertices on rho + mu = 1
+        r = 1.0 - m
+        if rho_lo - 1e-12 <= r <= rho_hi + 1e-12:
+            pts.add((round(r, 12), m))
+    for r in (rho_lo, rho_hi):
+        m = 1.0 - r
+        if mislead_lo - 1e-12 <= m <= mislead_hi + 1e-12:
+            pts.add((r, round(m, 12)))
     return [ReplyChannel(r, m, name=f"band({r},{m})") for r, m in sorted(pts)]

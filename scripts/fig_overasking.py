@@ -20,7 +20,7 @@ from rclarify.channels import ReplyChannel, band, helpful
 from rclarify.dp import Planner, evaluate
 from rclarify.sandbox import binary_problem, skewed_prior
 
-KW = dict(high_stakes=(3,), abstain_cost=15.0, cond_k=(2,))
+KW = dict(high_stakes=(3,), abstain_cost=15.0, cond_k=())  # conditional answers are studied separately (A5)
 P, P0 = binary_problem(**KW), binary_problem(horizon=0, **KW)
 B = skewed_prior(8, 0.5)
 ASSUMED = helpful(0.9)

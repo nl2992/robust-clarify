@@ -8,8 +8,11 @@ cost-to-go vector J[theta] (the expected future cost if the true intent is theta
 * Robust planning (RC-3/RC-4): for each theta and question, an adversary picks the
   reply channel from a finite set of extreme points (a (theta, q)-rectangular set):
       J_ask[theta] = c(q) + max_{K in set} sum_y K(y | theta, q) J_child(b_y)[theta]
-  The action is still chosen to minimise b . J, so b . J upper-bounds the expected
-  cost under every channel sequence drawn from the set (see tests).
+  The action is still chosen to minimise b . J. This is a conservative *heuristic*:
+  b . J upper-bounds the expected cost of the resulting policy under every channel
+  sequence drawn from the set (see tests), but it is NOT the exact robust optimum,
+  because the adversary may condition on theta while the agent cannot (an external
+  review found a 5.86 vs 6.5 counterexample). Do not describe it as exact.
 
 Structural fact used in the paper: when replies are only truthful or NULL
 (mislead = 0), the posterior b_y does not depend on rho. The robust DP over a rho
@@ -46,9 +49,12 @@ class Problem:
 @dataclass(frozen=True)
 class Action:
     kind: str          # "answer" | "ask" | "conditional" | "abstain"
-    index: int = -1    # answer index, question index, or k for conditional
+    index: int = -1    # answer index, question index, or fallback answer for conditional
+    cover: tuple = ()  # conditional answer: the intents it covers
 
     def __str__(self) -> str:
+        if self.kind == "conditional":
+            return f"conditional{list(self.cover)}->{self.index}"
         return self.kind if self.index < 0 else f"{self.kind}[{self.index}]"
 
 
@@ -71,6 +77,22 @@ class Planner:
         self._memo: dict = {}
 
     # ---- terminal actions -------------------------------------------------
+    @cached_property
+    def _conditional_table(self):
+        """All conditional answers (cover set S of size k, fallback answer a for theta not in S).
+        Belief-independent, so the action space is the same at every belief (required for the
+        DP to be Bayes-optimal; a top-k-by-belief rule made the action set depend on b)."""
+        from itertools import combinations
+        p, acts, Js, sevs = self.p, [], [], []
+        for k in p.cond_k:
+            for S in combinations(range(p.n_theta), k):
+                covered = np.zeros(p.n_theta, bool); covered[list(S)] = True
+                for a in range(p.loss.shape[0]):
+                    acts.append(Action("conditional", a, S))
+                    Js.append(np.where(covered, p.cond_cost * (k - 1), p.loss[a]))
+                    sevs.append(((~covered) & (p.loss[a] >= p.severe)).astype(float))
+        return acts, np.array(Js), np.array(sevs)
+
     def _terminal(self, b: np.ndarray) -> list[tuple[Action, np.ndarray, np.ndarray]]:
         """(action, cost vector J[theta], severe indicator[theta])."""
         p, out = self.p, []
@@ -80,13 +102,9 @@ class Planner:
         if p.abstain_cost is not None:
             out.append((Action("abstain"), np.full(p.n_theta, p.abstain_cost), np.zeros(p.n_theta)))
         if p.cond_k:
-            order = np.argsort(-b, kind="stable")
-            best = int(np.argmin(p.loss @ b))
-            for k in p.cond_k:
-                covered = np.zeros(p.n_theta, bool)
-                covered[order[:k]] = True
-                J = np.where(covered, p.cond_cost * (k - 1), p.loss[best])
-                out.append((Action("conditional", k), J, ((~covered) & (p.loss[best] >= p.severe)).astype(float)))
+            acts, Js, sevs = self._conditional_table
+            i = int(np.argmin(np.round(Js @ b, 12)))
+            out.append((acts[i], Js[i].astype(float), sevs[i]))
         return out
 
     # ---- DP ---------------------------------------------------------------
@@ -103,7 +121,7 @@ class Planner:
                 support = np.flatnonzero(np.max([K.max(0) for K in Ks + [Kh]], axis=0) > 0)
                 child = {y: self.solve(posterior(b, Kh, y), t + 1)[1] for y in support}
                 per_K = [sum(K[:, y] * child[y] for y in support) for K in Ks]
-                cands.append((Action("ask", qi), q.cost + np.max(per_K, axis=0)))
+                cands.append((Action("ask", qi), float(q.cost) + np.max(per_K, axis=0)))
         # Ties are broken by list order (answer < abstain < conditional < ask): asking needs a strict gain.
         vals = [float(b @ J) for _, J in cands]
         i = int(np.argmin(np.round(vals, 12)))
@@ -147,7 +165,7 @@ def evaluate(planner: Planner, b0: np.ndarray, true_channel) -> Evaluation:
             q = p.questions[a.index]
             Kt = true_channel.matrix(q, t)
             Kh = planner.update_channel.matrix(q, t)
-            cost = np.full(p.n_theta, q.cost)
+            cost = np.full(p.n_theta, float(q.cost))
             nq = np.ones(p.n_theta)
             sev = np.zeros(p.n_theta)
             for y in np.flatnonzero(Kt.max(0) > 0):

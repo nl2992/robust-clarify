@@ -37,14 +37,15 @@
 | RC-4 | multi-step robust DP | optimise sequences of questions (horizon ≤ 3) |
 | RC-5 | calibrated risk-constrained policy | min E[L_π + κ N_π] s.t. P(H_π = 1) ≤ ε, certified on held-out dialogues |
 
-### Phase-1 sandbox results (2026-11-28, `scripts/fig_overasking.py`, `experiments/figures/fig1_overasking.png`)
-Setting: 8 intents, prior 0.5 on the top intent, 3 yes/no questions at cost 2, wrong answer 20 (60 for one high-stakes intent), abstain 15, 2-way conditional answer at cost 3, horizon 3. Nominal planner assumes ρ = 0.9 and no misleading replies.
-- **Over-asking confirmed.** Nominal VoI always asks 3 questions. At true ρ = 0.2 it costs 15.75 vs 12.86 for the oracle (+22%), and it is worse than never asking whenever ρ < 0.4.
-- **Misleading replies hurt more than null replies.** At ρ = 0.7 with μ = 0.1 misleading replies, nominal costs 13.73 vs oracle 10.48 (+31%), and its severe-failure rate rises from 0.2% to 2.0%.
-- **Pure worst-case robustness is too conservative.** A band ρ ∈ [0.2, 0.9], or any band allowing μ up to 0.3, collapses to "never ask" (12.86 everywhere). A narrower band [0.5, 0.9] recovers most of the loss at low ρ but pays +17% at ρ = 0.9. **So the go/no-go criterion ("robust without just asking less") is not met by plain max-min.** The method contribution has to come from RC-2-style estimation of ρ/μ, data-driven or shrinking ambiguity sets, or a minimax-*regret* objective. This is now the first Phase-3 item.
+### Phase-1 sandbox results (re-run 2026-11-28 after the bug fixes; full write-up in `notes/stage_a_results.md`)
+Setting: 8 intents, prior 0.5 on the top intent, 3 yes/no questions at cost 2, wrong answer 20 (60 for one high-stakes intent), abstain 15, horizon 3, no conditional answers (studied separately in A5). Nominal planner assumes ρ = 0.9 and μ = 0.
+- **Over-asking confirmed.** At true ρ = 0.2, nominal asks 2.8 questions on average and costs 16.06 vs 12.86 for the oracle (+25%).
+- **Misleading replies.** At ρ = 0.7 with μ = 0.1, nominal costs 14.27 vs 12.41 (+15%), and its severe-failure rate is 2.0% vs 0.9%.
+- **Plain max-min collapses to never-ask**, and minimax regret over plug-in planners barely improves on never-ask in the worst case (6.26 vs 6.86). **Per-user adaptation is what helps:** a Bayes-adaptive planner beats an equally informed fixed-channel planner by 9.5% on a mixed population and recovers 46% of the nominal-to-oracle gap.
+- *The earlier numbers (+22% / +31%) came from a version whose conditional-answer action depended on the belief. That made the DP sub-optimal and is fixed now, with a regression test.*
 
 ### Theory hooks found in the sandbox
-1. With truthful-or-null replies (μ = 0), the posterior is independent of ρ, so the robust DP over a ρ band is exact and cheap (tested).
+1. With truthful-or-null replies (μ = 0), the posterior is independent of ρ. That makes the Bayes-adaptive state (b, #answers, #nulls) small and the exact Bayes-adaptive DP cheap (tested: its value equals its Bayes risk). The θ-rectangular robust recursion in `dp.py` is only a conservative heuristic, not the exact robust optimum.
 2. For a convex (θ,q)-rectangular channel set, the inner max is linear in K, so only extreme points matter (`channels.band`).
 3. The one-step ask threshold ρ* = c / (p_err · L) gives a closed-form over-asking region ρ_true < ρ* ≤ ρ_assumed. The aim is to generalise this to horizon H and to μ > 0.
 

@@ -61,3 +61,18 @@ def test_nominal_overasks_when_reliability_is_overestimated():
 def test_zero_horizon_never_asks():
     pl = Planner(binary_problem(horizon=0), oracle())
     assert pl.act(B, 0).kind != "ask"
+
+
+def test_band_includes_vertices_on_the_simplex_edge():
+    pts = {(round(K.rho, 6), round(K.mislead, 6)) for K in band(0.5, 0.9, 0.0, 0.3)}
+    assert (0.7, 0.3) in pts and (0.9, 0.1) in pts and (0.9, 0.3) not in pts
+
+
+def test_planner_is_bayes_optimal_against_mismatched_planners():
+    # Regression: with belief-dependent conditional actions a mismatched planner beat the
+    # "optimal" one under the true channel (10.36 vs 10.66 at rho=0.8, mu=0.1).
+    from rclarify.channels import ReplyChannel
+    for true in [ReplyChannel(0.8, 0.1), ReplyChannel(0.6, 0.2), helpful(0.5)]:
+        opt = evaluate(Planner(P, true), B, true).summary(B)["cost"]
+        for other in [ReplyChannel(0.4, 0.1), helpful(0.9), ReplyChannel(0.5, 0.3), helpful(0.2)]:
+            assert evaluate(Planner(P, other), B, true).summary(B)["cost"] >= opt - 1e-9

@@ -23,7 +23,7 @@ Show that clarification policies which assume a cooperative user make **systemat
 
 ### 3a. Go/no-go gate (end of Stage B2, about 3 weeks)
 Continue with a long paper only if **all** of these hold:
-1. **Degradation is real.** Nominal VoI/SAGE decision cost rises ≥ 10% when ρ_true is 0.2–0.3 below ρ_assumed, on ≥ 2 benchmarks. *(Sandbox: +22% at ρ = 0.2, +31% at μ = 0.1, so this is met synthetically.)*
+1. **Degradation is real.** Nominal VoI/SAGE decision cost rises ≥ 10% when ρ_true is 0.2–0.3 below ρ_assumed, on ≥ 2 benchmarks. *(Sandbox: +25% at ρ = 0.2, +15% at μ = 0.1, so this is met synthetically; see `notes/stage_a_results.md`.)*
 2. **The robust policy recovers ≥ 50% of that gap** without trivialising. Its question rate must stay ≥ 50% of nominal's under oracle users, and its abstain/never-ask rate must not exceed the oracle-ρ policy's by more than 10 points. *(Sandbox: max-min **fails** this, while the narrow band [0.5, 0.9] passes at low ρ. This is the open item.)*
 3. **Non-inferior under ideal users.** At most +2% decision cost vs nominal when the user is oracle/helpful.
 
