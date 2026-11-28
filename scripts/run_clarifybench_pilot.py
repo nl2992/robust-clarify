@@ -9,6 +9,7 @@ Conditions are interleaved per task so a budget stop still leaves paired tasks.
 Metrics come from ClarifyBench's own SimulationEvaluator (the code behind evaluate.py).
 
     uv run python scripts/run_clarifybench_pilot.py --n 20 --max-calls 300
+    uv run python scripts/run_clarifybench_pilot.py --n 20 --max-calls 300 --agent ravoi   # RA-VoI gate
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(CB))
 
 from rclarify.envs.clarifybench import ReplyChannelConfig, make_channel_simulator_class  # noqa: E402
+from rclarify.envs.ravoi_agent import make_gated_agent_class  # noqa: E402
 from rclarify.llm.codex_provider import (CodexBudget, CodexBudgetExceeded, CodexChat,  # noqa: E402
                                          CodexUsageLimit, make_clarifybench_provider)
 
@@ -70,7 +72,18 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
+    ap.add_argument("--agent", choices=["baseline", "ravoi"], default="baseline",
+                    help="baseline = ClarifyBench ReactAgent; ravoi = the same agent behind the RA-VoI NULL gate")
+    ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
+    ap.add_argument("--a0", type=float, default=1.5)
+    ap.add_argument("--b0", type=float, default=0.5)
     args = ap.parse_args()
+    global OUT, RAW
+    if args.agent == "ravoi":
+        tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}"
+        OUT = OUT.parent / f"clarifybench_{tag}"
+        RAW = RAW.parent / f"clarifybench_{tag}"
+    gate_log: list = []
 
     os.chdir(CB)  # ClarifyBench loads config/plugins relative to its root (read-only use)
     import main as cb_main
@@ -115,16 +128,19 @@ def main() -> None:
                     rows.append(task_row(cond, task, saved["result"], saved["channel_events"]))
                     continue
                 cb_main.UserSimulator = make_channel_simulator_class(UserSimulator, sim_llm, ch, events)
+                gate_log.clear()
+                agent_cls = (ReactAgent if args.agent == "baseline" else
+                             make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log))
                 pm, reg, llm = cb_main.initialize_components(plugin, data)
                 try:
                     result = cb_main.run_simulation(data, pm, reg, llm, cb_config.SIMULATION_CONFIG,
-                                                    agent_class=ReactAgent)
+                                                    agent_class=agent_cls)
                 except (CodexUsageLimit, CodexBudgetExceeded):
                     raise
                 except Exception as e:  # keep going; record as a failed run
                     result = {"error": str(e), "traceback": traceback.format_exc(), "evaluation": {}}
                 done.parent.mkdir(parents=True, exist_ok=True)
-                done.write_text(json.dumps({"result": result, "channel_events": events}, default=str,
+                done.write_text(json.dumps({"result": result, "channel_events": events, "gate_log": list(gate_log)}, default=str,
                                            ensure_ascii=False, indent=1), encoding="utf-8")
                 rows.append(task_row(cond, task, result, events))
                 print(f"[{i+1}/{len(files)}] {cond:14s} {task} cov={rows[-1]['coverage_success']} "
@@ -150,6 +166,7 @@ def main() -> None:
     summary = {"status": status, "n_tasks_requested": args.n, "n_tasks_paired": len(paired),
                "task_order": args.order, "paired_tasks": paired,
                "conditions": {c: vars(ch) for c, ch in conditions.items()},
+               "agent": args.agent, "gate": {"tau": args.tau, "a0": args.a0, "b0": args.b0},
                "agent_model": args.agent_model, "sim_model": args.sim_model, "effort": args.effort,
                "codex": budget.summary(), "wall_time_s": round(time.time() - t0, 1), "means": {}}
     for cond in conditions:
