@@ -15,4 +15,20 @@ clarifymt2025,dataset (personas),ClarifyMT-Bench,arXiv 2512.21120,https://arxiv.
 angelopoulos2021ltt,calibration baseline,Learn then Test,arXiv 2110.01052,https://arxiv.org/pdf/2110.01052
 yadkori2024conformalabstention,calibration baseline (verify this is the 'CAP' paper),Mitigating LLM Hallucinations via Conformal Abstention,arXiv 2405.01563,https://arxiv.org/pdf/2405.01563
 yao2024taubench,environment,tau-bench,arXiv 2406.12045,https://arxiv.org/pdf/2406.12045
-nilim2005robustmdp,theory ingredient,Robust Control of Markov Decision Processes with Uncertain Transition Matrices,Operations Research 2005,
+nilim2005robustmdp,theory ingredient,Robust Control of Markov Decision Processes with Uncertain Transition Matrices,Operations Research 2005,https://people.eecs.berkeley.edu/~elghaoui/Pubs/RobMDP_OR2005.pdf
+tayebati2025cap,calibration baseline (the 'CAP' paper),CAP: Conformalized Abstention Policies / Learning Conformal Abstention Policies,ACML 2025 (PMLR 304),https://arxiv.org/pdf/2502.06884
+angelopoulos2022crc,calibration baseline,Conformal Risk Control,ICLR 2024,https://arxiv.org/pdf/2208.02814
+osogami2015robustpomdp,robust POMDP baseline,Robust Partially Observable Markov Decision Process,ICML 2015,https://proceedings.mlr.press/v37/osogami15.pdf
+rainforth2023bed,theory background,Modern Bayesian Experimental Design,Statistical Science 2024,https://arxiv.org/pdf/2302.14545
+min2020ambigqa,dataset,AmbigQA: Answering Ambiguous Open-domain Questions,EMNLP 2020,https://arxiv.org/pdf/2004.10645
+rao2018goodquestions,related (EVPI for questions),Learning to Ask Good Questions,ACL 2018,https://arxiv.org/pdf/1805.04655
+aliannejadi2019clarifying,related,Asking Clarifying Questions in Open-Domain Information-Seeking Conversations,SIGIR 2019,https://arxiv.org/pdf/1907.06554
+li2023gate,related (elicitation),Eliciting Human Preferences with Language Models (GATE),ICLR 2025,https://arxiv.org/pdf/2310.11589
+andukuri2024stargate,related (training to ask),STaR-GATE,COLM 2024,https://arxiv.org/pdf/2403.19154
+hu2024uot,related (info-gain planning),Uncertainty of Thoughts,NeurIPS 2024,https://arxiv.org/pdf/2402.03271
+wu2025collabllm,related (multi-turn reward),CollabLLM,ICML 2025,https://arxiv.org/pdf/2502.00640
+chen2024acteval,related,Learning to Clarify: Multi-turn Conversations with Action-Based Contrastive Self-Training,ICLR 2025,https://arxiv.org/pdf/2406.00222
+handa2024bayespref,related (Bayesian elicitation),Bayesian Preference Elicitation with Language Models,arXiv 2403.05534,https://arxiv.org/pdf/2403.05534
+piriyakulkij2023activepref,related,Active Preference Inference using Language Models and Probabilistic Reasoning,arXiv 2312.12009,https://arxiv.org/pdf/2312.12009
+kobalczyk2025disambiguation,related,Active Task Disambiguation with LLMs,ICLR 2025,https://arxiv.org/pdf/2502.04485
+barres2025tau2,environment,tau2-bench,arXiv 2506.07982,https://arxiv.org/pdf/2506.07982

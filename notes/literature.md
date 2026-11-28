@@ -21,10 +21,21 @@ PDFs are in `papers/pdf/<key>.pdf` (local only). Every title below was checked a
 | yadkori2024conformalabstention | Conformal abstention (arXiv 2405.01563) | **verify whether this is the "CAP" paper the memo meant** | — |
 | yao2024taubench | τ-bench | executable tool-use outcomes | clarification-enhanced variant? |
 
+## Added 2026-11-28 (second batch, titles verified)
+| key | why |
+|---|---|
+| tayebati2025cap | **the "CAP" paper** (arXiv 2502.06884; ACML 2025, PMLR 304): RL-chosen conformal risk level with answer / set / abstain. yadkori2024 is a separate conformal abstention baseline |
+| angelopoulos2022crc | Conformal Risk Control |
+| nilim2005robustmdp, osogami2015robustpomdp | robust MDP / POMDP theory baselines |
+| rainforth2023bed | Bayesian experimental design review (VoI background) |
+| rao2018goodquestions | EVPI for ranking clarification questions (an early VoI precedent) |
+| min2020ambigqa, aliannejadi2019clarifying | ambiguity datasets |
+| li2023gate, andukuri2024stargate, hu2024uot, wu2025collabllm, chen2024acteval, handa2024bayespref, piriyakulkij2023activepref, kobalczyk2025disambiguation | LLM elicitation and clarification methods (prompting, training, Bayesian) |
+| barres2025tau2 | τ²-bench (dual-control environment) |
+
 ## Still to obtain
-- Nilim & El Ghaoui (2005) robust MDPs; Iyengar (2005); robust POMDP references (e.g. Osogami 2015) for the theory baseline
+- Iyengar (2005) robust dynamic programming; Wiesemann et al. (2013) robust MDPs (no open PDFs found)
 - OR-Clarify (HF `AIOR-Research/OR-Clarify`): confirm licence and size
-- The "CAP" utility-driven conformal abstention paper: confirm the exact citation
 
 ## Novelty risk checklist
 - [ ] Does Dong et al. or SAGE already include a noisy or partial-answer reply model?

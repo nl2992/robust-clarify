@@ -4,7 +4,7 @@ sage2026,cached,https://aclanthology.org/2026.findings-acl.2028.pdf
 ask2decide2026,cached,https://arxiv.org/pdf/2611.13015
 regretbench2026,cached,https://arxiv.org/pdf/2607.21143
 askbench2026,cached,https://aclanthology.org/2026.findings-acl.845.pdf
-deng2026uncertainty,ok 4396KB,https://raw.githubusercontent.com/mlresearch/v306/main/assets/deng26l/deng26l.pdf
+deng2026uncertainty,cached,https://raw.githubusercontent.com/mlresearch/v306/main/assets/deng26l/deng26l.pdf
 cigask2026,cached,https://aclanthology.org/2026.findings-emnlp.314.pdf
 dialoggrpo2026,cached,https://aclanthology.org/2026.emnlp-main.1370.pdf
 kuhn2022clam,cached,https://arxiv.org/pdf/2212.07769
@@ -15,4 +15,20 @@ clarifymt2025,cached,https://arxiv.org/pdf/2512.21120
 angelopoulos2021ltt,cached,https://arxiv.org/pdf/2110.01052
 yadkori2024conformalabstention,cached,https://arxiv.org/pdf/2405.01563
 yao2024taubench,cached,https://arxiv.org/pdf/2406.12045
-nilim2005robustmdp,no_url,
+nilim2005robustmdp,ok 322KB,https://people.eecs.berkeley.edu/~elghaoui/Pubs/RobMDP_OR2005.pdf
+tayebati2025cap,ok 1101KB,https://arxiv.org/pdf/2502.06884
+angelopoulos2022crc,ok 1585KB,https://arxiv.org/pdf/2208.02814
+osogami2015robustpomdp,ok 359KB,https://proceedings.mlr.press/v37/osogami15.pdf
+rainforth2023bed,ok 361KB,https://arxiv.org/pdf/2302.14545
+min2020ambigqa,ok 1506KB,https://arxiv.org/pdf/2004.10645
+rao2018goodquestions,ok 726KB,https://arxiv.org/pdf/1805.04655
+aliannejadi2019clarifying,ok 2425KB,https://arxiv.org/pdf/1907.06554
+li2023gate,ok 2930KB,https://arxiv.org/pdf/2310.11589
+andukuri2024stargate,ok 962KB,https://arxiv.org/pdf/2403.19154
+hu2024uot,ok 1212KB,https://arxiv.org/pdf/2402.03271
+wu2025collabllm,ok 4530KB,https://arxiv.org/pdf/2502.00640
+chen2024acteval,ok 1523KB,https://arxiv.org/pdf/2406.00222
+handa2024bayespref,ok 3608KB,https://arxiv.org/pdf/2403.05534
+piriyakulkij2023activepref,ok 454KB,https://arxiv.org/pdf/2312.12009
+kobalczyk2025disambiguation,ok 902KB,https://arxiv.org/pdf/2502.04485
+barres2025tau2,ok 1213KB,https://arxiv.org/pdf/2506.07982
