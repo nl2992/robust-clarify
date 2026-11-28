@@ -22,3 +22,6 @@
 | R012 | M4 | breadth | +2 backbones | all | decision cost | NICE | TODO | |
 
 | R023 | M1 | mechanism | confirmation/parity question so η is learnable | sandbox | cost, coop | MUST | DONE: T=4 gives −11.5% vs strongest feasible baseline, coop +1.7%; confirm questions −7.8% at exact depth 3 (`notes/stage_m1_results.md`) | closes the anchor gap (−4.9% → ≥10%?) |
+| R024 | M1 | ablation | depth, prior strength/mean, η grid and true η, reader noise, horizon T, cooperative share | sandbox | test cost, coop | MUST | DONE: flat in T (−16.3% vs nominal at T=5); depth 2 = exact; η grid insensitive; η ≥ 0.2 not learnable in-dialogue even with confirmation questions (`notes/ablations.md`) | |
+| R025 | M1 | mechanism | learn η from outcome feedback across sessions (returning users; θ revealed after execution) | sandbox, then ClarifyBench tool results | cost vs session index, coop | MUST | TODO | fix for the η failure in R024 |
+| R026 | M0 | theory | Lemma A, Corollary 1, NULL-streak count, one-step over-asking bound with numerical checks | sandbox | exact agreement | MUST | DONE: 4e-15, 300/300, 73/73 (`notes/theory.md`) | |
