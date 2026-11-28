@@ -59,3 +59,38 @@ def test_adaptive_value_equals_bayes_risk_over_users():
     s = np.linspace(0.0005, 0.9995, 1000); w = beta.pdf(s, 2, 2); w /= w.sum()
     risk = sum(wi * 0.5 * (evaluate_user(ag, si, 0.0).cost + evaluate_user(ag, si, 0.2).cost) for si, wi in zip(s[::10], w[::10] / w[::10].sum()))
     assert np.isclose(v, risk, rtol=5e-3)
+
+
+def test_null_streak_count_matches_proposition_2():
+    import math
+    from rclarify.ravoi import RAVoI, UserPrior, reply_kernel
+    from rclarify.sandbox import binary_problem, skewed_prior
+    P = binary_problem(high_stakes=(3,), abstain_cost=15.0, cond_k=(2,), cond_cost=3.0, ask_cost=1.0)
+    P.horizon = 5
+    b = skewed_prior(8, 0.5)
+    for a, bb in [(4.0, 1.0), (2.0, 2.0), (6.0, 0.5)]:
+        prior = UserPrior(a, bb, (0.0, 0.15), (0.7, 0.3))
+        ag = RAVoI(P, prior, b, depth=1)
+        W, t = ag.initial_state()
+        R0 = ag._terminal_best(b)[1]
+        taus = []
+        for q in P.questions:
+            exp = 0.0
+            for r in range(q.n_answers):
+                lik = np.stack([reply_kernel(q, e)[:, r] for e in prior.etas], axis=1)
+                Wr = W[0] * lik
+                if Wr.sum() > 0:
+                    exp += Wr.sum() * ag._terminal_best(Wr.sum(axis=1) / Wr.sum())[1]
+            if R0 - exp > 1e-12:
+                taus.append(q.cost / (R0 - exp))
+        tau = min(taus)
+        pred = min(P.horizon, max(0, math.ceil(a / tau - a - bb - 1e-12)))
+        asked = 0
+        while t < P.horizon:
+            act = ag.act(W, t)
+            if act.kind != "ask":
+                break
+            q = P.questions[act.index]
+            W, _ = ag.update(W, t, q, q.n_answers)
+            t += 1; asked += 1
+        assert asked == pred
