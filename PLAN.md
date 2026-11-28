@@ -120,6 +120,8 @@ Use ≥ 3 datasets and ≥ 4 backbones. Report synthetic channels as stress test
 
 **Internal targets:** −10% total decision cost vs the strongest baseline; −20% severe failures; fewer questions at matched success; non-inferior under oracle users.
 
+> Goals, success criteria, the staged experiment plan and the SOTA table live in `notes/research_plan.md`.
+
 ## 2. Immediate next actions
 1. ~~Novelty check~~ (done, `notes/novelty.md`). ~~Phase-1 sandbox + over-asking figure~~ (done).
 2. Fix the robustness gap the sandbox exposed: implement RC-2 (online / empirical-Bayes estimate of ρ, μ) and a minimax-regret variant of `dp.py`, and re-run Figure 1 with both.
