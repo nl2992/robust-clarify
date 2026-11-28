@@ -1,0 +1,18 @@
+key,role,title,venue,pdf_url
+dong2026voi,closest competitor (reproduce),Value of Information: A Framework for Human-Agent Communication,ACL 2026,https://arxiv.org/pdf/2601.06407
+sage2026,closest competitor (reproduce),SAGE-Agent (structured uncertainty + EVPI),ACL Findings 2026,https://aclanthology.org/2026.findings-acl.2028.pdf
+ask2decide2026,key motivation (human vs simulated responses),Ask2Decide,arXiv 2611.13015,https://arxiv.org/pdf/2611.13015
+regretbench2026,benchmark,RegretBench,arXiv 2607.21143,https://arxiv.org/pdf/2607.21143
+askbench2026,benchmark + RLVR,AskBench,ACL Findings 2026,https://aclanthology.org/2026.findings-acl.845.pdf
+deng2026uncertainty,baseline,Uncertainty-Aware Clarification,ICML 2026,https://raw.githubusercontent.com/mlresearch/v306/main/assets/deng26l/deng26l.pdf
+cigask2026,baseline,CIGAsk: counterfactual information gain,EMNLP Findings 2026,https://aclanthology.org/2026.findings-emnlp.314.pdf
+dialoggrpo2026,baseline + VagueBench,DialogGRPO,EMNLP 2026,https://aclanthology.org/2026.emnlp-main.1370.pdf
+kuhn2022clam,baseline,CLAM: Selective Clarification for Ambiguous Questions,arXiv 2212.07769,https://arxiv.org/pdf/2212.07769
+zhang2025futureturns,related,Modeling Future Conversation Turns to Teach LLMs to Ask Clarifying Questions,ICLR 2025,https://proceedings.iclr.cc/paper_files/paper/2025/file/97e2df4bb8b2f1913657344a693166a2-Paper-Conference.pdf
+clarify_when_necessary2025,related,Clarify When Necessary,NAACL Findings 2025,https://aclanthology.org/2025.naacl-findings.306.pdf
+cambignq2023,dataset,CAmbigNQ,EMNLP Findings 2023,https://aclanthology.org/2023.findings-emnlp.772.pdf
+clarifymt2025,dataset (personas),ClarifyMT-Bench,arXiv 2512.21120,https://arxiv.org/pdf/2512.21120
+angelopoulos2021ltt,calibration baseline,Learn then Test,arXiv 2110.01052,https://arxiv.org/pdf/2110.01052
+yadkori2024conformalabstention,calibration baseline (verify this is the 'CAP' paper),Mitigating LLM Hallucinations via Conformal Abstention,arXiv 2405.01563,https://arxiv.org/pdf/2405.01563
+yao2024taubench,environment,tau-bench,arXiv 2406.12045,https://arxiv.org/pdf/2406.12045
+nilim2005robustmdp,theory ingredient,Robust Control of Markov Decision Processes with Uncertain Transition Matrices,Operations Research 2005,

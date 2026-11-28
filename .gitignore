@@ -1,0 +1,12 @@
+# Large / third-party / copyrighted material stays local
+papers/pdf/
+external/
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+experiments/results/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
