@@ -23,14 +23,22 @@ from rclarify.sandbox import binary_problem, skewed_prior
 
 import os
 PARITY = os.environ.get("RCLARIFY_PARITY") == "1"     # add a redundant parity question (R023)
-OUT = ROOT / "experiments" / ("m1_parity" if PARITY else "m1")
+CONFIRM = os.environ.get("RCLARIFY_CONFIRM") == "1"   # add "did you mean X?" confirmation questions (R023)
+HORIZON = int(os.environ.get("RCLARIFY_HORIZON", "3"))
+_tag = "".join(["_parity" if PARITY else "", "_confirm" if CONFIRM else "", f"_T{HORIZON}" if HORIZON != 3 else ""])
+OUT = ROOT / "experiments" / f"m1{_tag}"
 OUT.mkdir(parents=True, exist_ok=True)
 B = skewed_prior(8, 0.5)
 ETAS = (0.0, 0.05, 0.15, 0.3)
 P_ON = binary_problem(high_stakes=(3,), abstain_cost=15.0, cond_k=(2,), cond_cost=3.0)
 P_OFF = binary_problem(high_stakes=(3,), abstain_cost=15.0)
+from rclarify.channels import Question
+P_ON.horizon = P_OFF.horizon = HORIZON
+if CONFIRM:
+    conf = [Question(tuple(int(th == a) for th in range(8)), 2.0, f"confirm{a}") for a in range(8)]
+    P_ON.questions = list(P_ON.questions) + conf
+    P_OFF.questions = list(P_OFF.questions) + conf
 if PARITY:
-    from rclarify.channels import Question
     par = Question(tuple(((th >> 0) ^ (th >> 1)) & 1 for th in range(8)), 2.0, "parity01")
     P_ON.questions = list(P_ON.questions) + [par]
     P_OFF.questions = list(P_OFF.questions) + [par]

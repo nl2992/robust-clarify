@@ -74,3 +74,18 @@ This is the predicted signature: no gain when users are homogeneous, and a gain 
 
 ## Tracker updates
 R013, R015, R014, R016, R017, R018, R019, R020 and R021 are done (see `refine-logs/EXPERIMENT_TRACKER.md`). Next: the confirmation-question variant (new R023), then M2 on ClarifyBench_A (R008).
+
+## R023: closing the anchor gap (`RCLARIFY_HORIZON=4` / `RCLARIFY_CONFIRM=1 python -I scripts/run_m1.py`)
+
+| variant | nominal VoI test cost (coop) | RA-VoI dev-selected test cost (coop) | gain vs strongest *feasible* baseline | coop vs nominal |
+|---|---|---|---|---|
+| T = 3 (above) | 12.93 (6.41) | 12.29 (6.44) | −4.9% | +0.4% |
+| **T = 4 question budget** | 13.88 (6.33) | **12.29 (6.43)** | **−11.5%** | **+1.7%** |
+| T = 4, conditional menu off | 15.03 (6.37) | 13.96 (6.49) | −7.1% | +2.0% (at the budget edge) |
+| T = 3 + "did you mean X?" confirmation questions, depth 2 | 12.15 (5.51) | 11.55 (5.60) | −4.9% | +1.6% |
+| same, exact depth 3 | 12.15 (5.51) | 11.20 (5.19) | −7.8% | −5.9% |
+
+- **With a 4-question budget the anchor is met in the sandbox:** −11.5% vs the strongest baseline that meets the cooperative budget, with cooperative users +1.7% (≤ 2%). The reason is the paper's mechanism. Nominal VoI spends its extra turn on unreliable users (3.6 questions on average, up from 3.0), while RA-VoI stops and answers conditionally (2.6 questions).
+- "Strongest feasible baseline": update-off (11.44) and never-ask (10.14) are cheaper on the test population but cost +13% and +60% on cooperative users, so they fail the same budget. At equal cooperative cost the Pareto frontier still favours RA-VoI (e.g. 12.37 for the best fixed channel at 6.88 vs 11.11 for RA-VoI at 6.79).
+- Confirmation questions help everyone (lower cooperative cost) and the exact-depth planner exploits them best (−7.8%). The depth-2 truncation leaves value on the table when the question set is large, which is a good ablation for the paper.
+- **Caveat for the write-up:** the gain depends on the question budget and on how heterogeneous the users are (R018). Report both axes rather than one number.

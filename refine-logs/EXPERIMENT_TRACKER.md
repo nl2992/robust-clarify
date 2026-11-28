@@ -21,4 +21,4 @@
 | R011 | M4 | frontier | reader vs regex vs no-confusion | ClarifyBench_A | cost, reader accuracy | NICE | TODO | |
 | R012 | M4 | breadth | +2 backbones | all | decision cost | NICE | TODO | |
 
-| R023 | M1 | mechanism | confirmation/parity question so η is learnable | sandbox | cost, coop | MUST | IN PROGRESS: try 1 (parity question, T=3) gives identical results because the planner never spends one of its 3 turns on it. Next: T=4, or confirm-before-commit as a terminal sub-action | closes the anchor gap (−4.9% → ≥10%?) |
+| R023 | M1 | mechanism | confirmation/parity question so η is learnable | sandbox | cost, coop | MUST | DONE: T=4 gives −11.5% vs strongest feasible baseline, coop +1.7%; confirm questions −7.8% at exact depth 3 (`notes/stage_m1_results.md`) | closes the anchor gap (−4.9% → ≥10%?) |
