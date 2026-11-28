@@ -123,6 +123,9 @@ Use ≥ 3 datasets and ≥ 4 backbones. Report synthetic channels as stress test
 
 > Goals, success criteria, the staged experiment plan and the SOTA table live in `notes/research_plan.md`.
 
+### Compute constraint (noted 2026-11-28)
+LLM access is only through **Codex on Nige's machine** (no API key). The Codex usage limit, about 200 calls per window, is the binding constraint: the full ClarifyBench_A split needs about 10–15k calls. ClarifyBench runs resume from the on-disk cache after each reset, and non-LLM work (theory, sandbox ablations, pipelines, baselines, paper draft) proceeds in between.
+
 ## 2. Immediate next actions
 1. ~~Novelty check~~ (done, `notes/novelty.md`). ~~Phase-1 sandbox + over-asking figure~~ (done).
 2. Fix the robustness gap the sandbox exposed: implement RC-2 (online / empirical-Bayes estimate of ρ, μ) and a minimax-regret variant of `dp.py`, and re-run Figure 1 with both.
