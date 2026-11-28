@@ -1,0 +1,163 @@
+"""R008 pilot: does ClarifyBench's baseline clarifying agent degrade under imperfect replies?
+
+Runs ClarifyBench_A (first N tasks in sorted order) with the baseline ReAct agent under
+  (a) clean    : the unmodified ClarifyBench user simulator
+  (b) channel  : our (s, eta) reply channel wrapped around that simulator
+All LLM calls go through `codex exec` (no API key on this machine): agent = gpt-6.1-sol,
+user simulator = gpt-6-luna, both at low reasoning effort, cached on disk.
+Conditions are interleaved per task so a budget stop still leaves paired tasks.
+Metrics come from ClarifyBench's own SimulationEvaluator (the code behind evaluate.py).
+
+    uv run python scripts/run_clarifybench_pilot.py --n 20 --max-calls 300
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import logging
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+CB = REPO / "external" / "ClarifyBench"
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(CB))
+
+from rclarify.envs.clarifybench import ReplyChannelConfig, make_channel_simulator_class  # noqa: E402
+from rclarify.llm.codex_provider import (CodexBudget, CodexBudgetExceeded, CodexChat,  # noqa: E402
+                                         CodexUsageLimit, make_clarifybench_provider)
+
+OUT = REPO / "experiments" / "clarifybench_pilot"
+RAW = REPO / "experiments" / "results" / "clarifybench_pilot"   # gitignored full transcripts
+
+
+def task_row(cond: str, task: str, result: dict, events: list) -> dict:
+    ev = result.get("evaluation", {})
+    cov = ev.get("coverage", {}) or {}
+    cor = ev.get("correctness", {}) or {}
+    exe = ev.get("execution", {}) or {}
+    conv = ev.get("conversation", {}) or {}
+    row = {
+        "condition": cond, "task": task,
+        "coverage_success": int(bool(cov.get("coverage_success", False))),
+        "coverage_rate": cov.get("coverage_rate", 0.0),
+        "tool_match_rate": cor.get("tool_match_rate", 0.0),
+        "param_match_rate": cor.get("param_match_rate", 0.0),
+        "execution_success": int(bool(exe.get("execution_success", False))),
+        "success": int(bool(ev.get("success", False))),
+        "exact_match": int(bool(cor.get("exact_match", False))),
+        "questions": conv.get("clarification_questions", 0),
+        "turns": conv.get("total_turns", 0),
+        "n_null": sum(e["kind"] == "null" for e in events),
+        "n_wrong": sum(e["kind"] == "wrong" for e in events),
+        "n_normal": sum(e["kind"] == "normal" for e in events),
+    }
+    return row
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=20)
+    ap.add_argument("--max-calls", type=int, default=300)
+    ap.add_argument("--s", type=float, default=0.5)
+    ap.add_argument("--eta", type=float, default=0.1)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--agent-model", default="gpt-6.1-sol")
+    ap.add_argument("--sim-model", default="gpt-6-luna")
+    ap.add_argument("--effort", default="low")
+    ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
+    args = ap.parse_args()
+
+    os.chdir(CB)  # ClarifyBench loads config/plugins relative to its root (read-only use)
+    import main as cb_main
+    from core.baseline_agent import ReactAgent
+    from llm.simulation import UserSimulator
+    from simulation.data_loader import SimulationDataLoader
+    import config as cb_config
+
+    logging.basicConfig(level=logging.WARNING)
+    cb_main.logger = logging.getLogger("clarifybench")
+
+    budget = CodexBudget(args.max_calls)
+    agent_llm = make_clarifybench_provider(CodexChat(args.agent_model, args.effort, budget))
+    sim_llm = make_clarifybench_provider(CodexChat(args.sim_model, args.effort, budget))
+    cb_main.initialize_llm_provider = lambda _cfg: agent_llm
+
+    conditions = {"clean": ReplyChannelConfig(1.0, 0.0, args.seed),
+                  f"s{args.s}_eta{args.eta}": ReplyChannelConfig(args.s, args.eta, args.seed)}
+
+    loader = SimulationDataLoader(str(CB / "ClarifyBench" / "ClarifyBench_A"))
+    def n_followups(fp: str) -> int:
+        d = json.loads(Path(fp).read_text(encoding="utf-8"))
+        return len(d.get("follow_ups", d.get("potential_follow_ups", [])) or [])
+
+    files = [fp for fp in sorted(loader.list_simulation_files())
+             if json.loads(Path(fp).read_text(encoding="utf-8")).get("ground_truth_tool_calls")]
+    if args.order == "fewest-followups":   # multi-request tasks cost ~35 Codex calls each; pilot on short ones
+        files = sorted(files, key=lambda fp: (n_followups(fp), Path(fp).name))
+    files = files[: args.n]
+    OUT.mkdir(parents=True, exist_ok=True)
+    rows, status, t0 = [], "completed", time.time()
+    try:
+        for i, fp in enumerate(files):
+            task = Path(fp).stem
+            data = loader.load_simulation_data(fp)
+            plugin = cb_main.determine_plugin_from_simulation_data(data)
+            for cond, ch in conditions.items():
+                done = RAW / cond / f"{task}.json"
+                events: list = []
+                if done.exists():
+                    saved = json.loads(done.read_text(encoding="utf-8"))
+                    rows.append(task_row(cond, task, saved["result"], saved["channel_events"]))
+                    continue
+                cb_main.UserSimulator = make_channel_simulator_class(UserSimulator, sim_llm, ch, events)
+                pm, reg, llm = cb_main.initialize_components(plugin, data)
+                try:
+                    result = cb_main.run_simulation(data, pm, reg, llm, cb_config.SIMULATION_CONFIG,
+                                                    agent_class=ReactAgent)
+                except (CodexUsageLimit, CodexBudgetExceeded):
+                    raise
+                except Exception as e:  # keep going; record as a failed run
+                    result = {"error": str(e), "traceback": traceback.format_exc(), "evaluation": {}}
+                done.parent.mkdir(parents=True, exist_ok=True)
+                done.write_text(json.dumps({"result": result, "channel_events": events}, default=str,
+                                           ensure_ascii=False, indent=1), encoding="utf-8")
+                rows.append(task_row(cond, task, result, events))
+                print(f"[{i+1}/{len(files)}] {cond:14s} {task} cov={rows[-1]['coverage_success']} "
+                      f"q={rows[-1]['questions']} calls={budget.used}", flush=True)
+    except CodexUsageLimit as e:
+        status = f"stopped: Codex usage limit ({e})"
+    except CodexBudgetExceeded as e:
+        status = f"stopped: {e}"
+
+    # keep only tasks finished under every condition (paired comparison)
+    by_task: dict = {}
+    for r in rows:
+        by_task.setdefault(r["task"], {})[r["condition"]] = r
+    paired = [t for t, d in by_task.items() if len(d) == len(conditions)]
+    with open(OUT / "per_task.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["condition"])
+        w.writeheader()
+        w.writerows(r for r in rows if r["task"] in paired)
+
+    metrics = ["coverage_success", "coverage_rate", "tool_match_rate", "param_match_rate",
+               "execution_success", "success", "exact_match", "questions", "turns",
+               "n_null", "n_wrong", "n_normal"]
+    summary = {"status": status, "n_tasks_requested": args.n, "n_tasks_paired": len(paired),
+               "task_order": args.order, "paired_tasks": paired,
+               "conditions": {c: vars(ch) for c, ch in conditions.items()},
+               "agent_model": args.agent_model, "sim_model": args.sim_model, "effort": args.effort,
+               "codex": budget.summary(), "wall_time_s": round(time.time() - t0, 1), "means": {}}
+    for cond in conditions:
+        rs = [by_task[t][cond] for t in paired]
+        summary["means"][cond] = {m: (sum(r[m] for r in rs) / len(rs) if rs else None) for m in metrics}
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()

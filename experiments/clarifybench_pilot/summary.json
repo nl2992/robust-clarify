@@ -1,0 +1,80 @@
+{
+ "status": "stopped: Codex usage limit (ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 6:18 PM.)",
+ "n_tasks_requested": 20,
+ "n_tasks_paired": 17,
+ "task_order": "fewest-followups",
+ "paired_tasks": [
+  "3bea76af",
+  "448fca88",
+  "470c3800",
+  "4df228b6",
+  "618e3498",
+  "64abbd0e",
+  "922a8007",
+  "99ab3677",
+  "a4be4e91",
+  "b5156d65",
+  "ce547438",
+  "d0802430",
+  "eb9e6b55",
+  "f6a577b1",
+  "07f3d861",
+  "0926ce79",
+  "188313c5"
+ ],
+ "conditions": {
+  "clean": {
+   "s": 1.0,
+   "eta": 0.0,
+   "seed": 0
+  },
+  "s0.5_eta0.1": {
+   "s": 0.5,
+   "eta": 0.1,
+   "seed": 0
+  }
+ },
+ "agent_model": "gpt-6.1-sol",
+ "sim_model": "gpt-6-luna",
+ "effort": "low",
+ "codex": {
+  "live_calls": 161,
+  "cache_hits": 68,
+  "by_model": {
+   "gpt-6.1-sol": 142,
+   "gpt-6-luna": 19
+  },
+  "max_calls": 260
+ },
+ "wall_time_s": 752.1,
+ "means": {
+  "clean": {
+   "coverage_success": 0.29411764705882354,
+   "coverage_rate": 0.3431372549019608,
+   "tool_match_rate": 0.4117647058823529,
+   "param_match_rate": 0.334733893557423,
+   "execution_success": 1.0,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 0.7647058823529411,
+   "turns": 3.8823529411764706,
+   "n_null": 0.0,
+   "n_wrong": 0.0,
+   "n_normal": 0.7647058823529411
+  },
+  "s0.5_eta0.1": {
+   "coverage_success": 0.29411764705882354,
+   "coverage_rate": 0.3431372549019608,
+   "tool_match_rate": 0.38235294117647056,
+   "param_match_rate": 0.3431372549019608,
+   "execution_success": 1.0,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 1.2352941176470589,
+   "turns": 4.823529411764706,
+   "n_null": 0.7058823529411765,
+   "n_wrong": 0.11764705882352941,
+   "n_normal": 0.4117647058823529
+  }
+ }
+}
