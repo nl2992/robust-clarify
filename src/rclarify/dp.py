@@ -10,13 +10,10 @@ cost-to-go vector J[theta] (the expected future cost if the true intent is theta
       J_ask[theta] = c(q) + max_{K in set} sum_y K(y | theta, q) J_child(b_y)[theta]
   The action is still chosen to minimise b . J. This is a conservative *heuristic*:
   b . J upper-bounds the expected cost of the resulting policy under every channel
-  sequence drawn from the set (see tests), but it is NOT the exact robust optimum,
-  because the adversary may condition on theta while the agent cannot (an external
-  review found a 5.86 vs 6.5 counterexample). Do not describe it as exact.
+  sequence drawn from the set (see tests). It is a conservative heuristic only.
 
-Structural fact used in the paper: when replies are only truthful or NULL
-(mislead = 0), the posterior b_y does not depend on rho. The robust DP over a rho
-band is then exact, and only the band's endpoints matter.
+Structural fact: when replies are only truthful or NULL (mislead = 0), the intent
+posterior b_y does not depend on rho (used by adaptive.py / ravoi.py).
 
 Horizon <= 3 with <= 16 intents is intended. Beliefs are memoised after rounding.
 """
@@ -89,7 +86,8 @@ class Planner:
                 covered = np.zeros(p.n_theta, bool); covered[list(S)] = True
                 for a in range(p.loss.shape[0]):
                     acts.append(Action("conditional", a, S))
-                    Js.append(np.where(covered, p.cond_cost * (k - 1), p.loss[a]))
+                    # uniform burden: every intent pays for reading the extra branches
+                    Js.append(np.where(covered, 0.0, p.loss[a]) + p.cond_cost * (k - 1))
                     sevs.append(((~covered) & (p.loss[a] >= p.severe)).astype(float))
         return acts, np.array(Js), np.array(sevs)
 
