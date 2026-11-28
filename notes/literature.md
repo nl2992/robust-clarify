@@ -38,6 +38,6 @@ PDFs are in `papers/pdf/<key>.pdf` (local only). Every title below was checked a
 - OR-Clarify (HF `AIOR-Research/OR-Clarify`): confirm licence and size
 
 ## Novelty risk checklist
-- [ ] Does Dong et al. or SAGE already include a noisy or partial-answer reply model?
-- [ ] Does Ask2Decide v2 propose a policy, or only measurement plus a calibrated simulator?
-- [ ] arXiv search: "robust value of information" + clarification / "distributionally robust" + "clarifying questions", 2026 onward.
+- [x] Does Dong et al. or SAGE already include a noisy or partial-answer reply model? **No** (see `notes/novelty.md`)
+- [x] Does Ask2Decide v2 propose a policy, or only measurement plus a calibrated simulator? **Only benchmark + CalOp; no code or traces listed**
+- [x] arXiv search: "robust value of information" + clarification / "distributionally robust" + "clarifying questions", 2026 onward. **No robust-channel policy found; RegretBench personas and ClarifyAgent are the closest (see `notes/novelty.md`)**
