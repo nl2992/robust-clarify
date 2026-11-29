@@ -62,3 +62,15 @@ Within one dialogue the grouped model helps the users it targets (−6.2% on clo
 | cooperative | 4.21 | 4.74 | **4.38** | 4.21 |
 
 A larger budget does not rescue the grouped model within one session. It probes more (2.20 questions on TEST against 2.15 at T = 3) and costs a little more (10.59 against 10.35), while the shared-s agent is flat in T, as Proposition 2 predicts. Nominal VoI gets worse with T (11.38 → 12.02). This supports the narrower claim: question-dependent answerability is a cross-session result, plus a gain on cooperative users (−7.6% against shared s here).
+
+## Six sessions
+The 6-session run (`SESSIONS=6`) was split in two because the full run exceeds the container's time limit: `experiments/answerability/sessions_part1.csv` (TEST and closed-only, parsed from the run log) and `sessions_part2.csv` (the other two populations, without the slow u-only variant), merged into `sessions.csv`.
+
+| population | shared s + η, S6 | grouped u + η, S6 | change |
+|---|---|---|---|
+| TEST | 8.68 | **8.25** | −4.9% |
+| closed-only | 10.24 | **8.97** | −12.4% |
+| no group difference | **8.43** | 8.46 | +0.4% |
+| cooperative | 4.53 | **4.42** | −2.4% |
+
+On TEST, grouped RA-VoI at session 6 is 27.5% below nominal VoI (11.38) and 4.9% above the per-user oracle (7.87). The gap to shared s keeps widening with sessions (−4.0% at S4, −4.9% at S6), and the price when question types do not differ stays below 0.5%.

@@ -166,12 +166,14 @@ def fig_answerability():
     pops = [("TEST", "Held-out population"), ("closed-only users", "Users who answer only yes/no"),
             ("TEST, shared s", "No difference between question types")]
     fig, ax = plt.subplots(1, 3, figsize=(24, 6.6))
-    s = np.arange(1, 5)
+    s = np.arange(1, 1 + max(int(x['session']) for x in r))
     for i, (a, (pk, title)) in enumerate(zip(ax, pops)):
         get = lambda pol: [float(x["cost"]) for x in r if x["population"] == pk and x["policy"] == pol]
         ref_line(a, a1[(pk, "nominal VoI")], color=PINK, alpha=0.9)
         ref_line(a, a1[(pk, "per-user oracle")])
-        fade_line(a, s, get("RA-VoI, carry grouped u only"), "#B5B5B5", marker="^")
+        uo = get("RA-VoI, carry grouped u only")
+        if uo:
+            fade_line(a, s, uo, "#B5B5B5", marker="^")
         fade_line(a, s, get("RA-VoI, carry shared s + eta"), GREEN, marker="s")
         fade_line(a, s, get("RA-VoI, carry grouped u + eta (Ours)"), OURS)
         a.set_title(title, fontsize=23); a.set_xlabel("Session with the same user"); a.set_xticks(s)
