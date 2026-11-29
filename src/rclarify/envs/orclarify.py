@@ -1,0 +1,199 @@
+"""OR-Clarify adapter (AIOR-Research/OR-Clarify, CC BY-NC 4.0; data in data/raw/orclarify/).
+
+Each case is an incomplete optimisation brief (`public_brief`) with 1-5 withheld requirements
+(`hidden_slots`, severity P0/P1/P2). The hidden slots are the user's intent. The agent sees
+only the brief and the dialogue; it asks questions or declares it is ready to model.
+
+User simulator (fact-bounded, as in the benchmark): a cheap LLM *router* maps each question
+to the hidden slots it targets, using each slot's `semantic_hit_rule` (one call per
+question). The reply is then built from the slots' `simulator_answer` texts, so no
+free-form generation is needed for truthful replies. Our reply channel sits in between:
+  * prob 1 - s       canned non-answer (NULL); no slot is resolved;
+  * prob s * eta     a confident WRONG value for the targeted slot (LLM, one call); the slot
+                     is marked corrupted (a silent wrong assumption downstream);
+  * terse            only the first targeted slot is answered;
+  * otherwise        the true `simulator_answer`(s).
+The draw is persistent per case (seeded by case_id), as in clarifybench.py.
+
+Scoring needs no judge beyond the router:
+  * asked     a question hit the slot (the benchmark's recovery criterion);
+  * resolved  the slot was asked AND truthfully answered;
+  * corrupted the slot was answered with a wrong value.
+Decision cost = sum over slots not resolved of SEVERITY_LOSS[severity] + c * questions.
+OR-Clarify has no solver ground truth (no optimal objective per case), so plan regret is
+not available; slot recovery weighted by severity is the outcome measure.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from .clarifybench import NULL_REPLIES, ReplyChannelConfig
+from .ravoi_agent import is_non_answer
+from .baseline_agents import PERSONA_NOTE
+
+DATA = Path(__file__).resolve().parents[3] / "data" / "raw" / "orclarify" / "data" / "or_clarify.jsonl"
+SEVERITY_LOSS = {"P0": 10.0, "P1": 5.0, "P2": 2.0}
+NO_INFO_REPLY = "I don't have anything to add on that beyond what is in the brief."
+
+
+def load_cases(path: Path = DATA) -> List[Dict[str, Any]]:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def _json(text: str) -> Dict[str, Any]:
+    m = re.search(r"\{.*\}", text or "", re.S)
+    try:
+        return json.loads(m.group(0)) if m else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+# ------------------------------------------------------------------ simulated user
+ROUTER_PROMPT = """You are grading which withheld requirements an assistant's clarifying question targets.
+
+Business brief shown to the assistant:
+{brief}
+
+Withheld requirements (id: rule for a hit):
+{rules}
+
+Assistant's question:
+"{question}"
+
+A requirement is hit only if the question satisfies its rule. Respond in JSON:
+{{"hit": [list of requirement ids, possibly empty]}}"""
+
+WRONG_PROMPT = """You are a business stakeholder answering a consultant's question about an optimisation problem,
+but you are mistaken about one fact.
+
+The TRUE fact is: {truth}
+
+Question: "{question}"
+
+Answer confidently in one or two sentences, but state a plausible DIFFERENT value or rule instead of the true one.
+Do not hedge and do not mention that you might be wrong."""
+
+
+@dataclass
+class OrClarifyUser:
+    case: Dict[str, Any]
+    llm: Any                                  # .generate_text(prompt) -> str
+    channel: ReplyChannelConfig = ReplyChannelConfig()
+    events: List[Dict[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self):
+        self.slots = {s["slot_id"]: s for s in self.case["hidden_slots"]}
+        self.status = {sid: "open" for sid in self.slots}         # open | asked_null | resolved | corrupted
+        self.asked = set()
+        self._rng = random.Random(f"{self.channel.seed}|{self.case['case_id']}")
+
+    def route(self, question: str) -> List[str]:
+        rules = "\n".join(f"{sid}: {s['semantic_hit_rule']}" for sid, s in self.slots.items())
+        out = _json(self.llm.generate_text(ROUTER_PROMPT.format(brief=self.case["public_brief"], rules=rules,
+                                                                question=question)))
+        return [h for h in out.get("hit", []) if h in self.slots]
+
+    def answer(self, question: str) -> str:
+        hits = self.route(question)
+        self.asked.update(hits)
+        clean = self.channel.is_clean
+        if not clean and self._rng.random() >= self.channel.s:
+            reply, kind = self._rng.choice(NULL_REPLIES), "null"
+            for h in hits:
+                if self.status[h] == "open":
+                    self.status[h] = "asked_null"
+        elif not hits:
+            reply, kind = NO_INFO_REPLY, "no_slot"
+        elif not clean and self._rng.random() < self.channel.eta:
+            h = hits[0]
+            reply = self.llm.generate_text(WRONG_PROMPT.format(truth=self.slots[h]["simulator_answer"],
+                                                               question=question)).strip()
+            kind = "wrong"
+            if self.status[h] != "resolved":
+                self.status[h] = "corrupted"
+        else:
+            used = hits[:1] if self.channel.terse else hits
+            reply = " ".join(self.slots[h]["simulator_answer"] for h in used)
+            kind = "terse" if self.channel.terse and len(hits) > 1 else "normal"
+            for h in used:
+                self.status[h] = "resolved"
+        self.events.append({"kind": kind, "question": question, "hits": hits, "reply": reply})
+        return reply
+
+
+# ------------------------------------------------------------------ agents
+AGENT_PROMPT = """You are an operations-research consultant. Before writing an optimisation model you may ask the
+client clarifying questions about requirements that are missing from the brief and would change the model.
+Ask one focused question at a time. Stop as soon as you believe the specification is complete enough to model.
+
+Business brief:
+{brief}
+
+Dialogue so far:
+{dialogue}
+{note}
+Respond in JSON, either {{"action": "ask", "question": "..."}} or {{"action": "ready"}}."""
+
+GATE_NOTE = ("\nNOTE: The client has not been able to answer clarifying questions. Do not ask further questions "
+             "unless one is essential; prefer {\"action\": \"ready\"} with reasonable assumptions.\n")
+
+
+@dataclass
+class OrClarifyAgent:
+    llm: Any
+    kind: str = "baseline"          # baseline | ravoi | cap1 | persona
+    max_questions: int = 8
+    a0: float = 1.5
+    b0: float = 0.5
+    tau: float = 0.6
+    log: List[Dict[str, Any]] = field(default_factory=list)
+
+    def run(self, case: Dict[str, Any], user: OrClarifyUser) -> Dict[str, Any]:
+        dialogue: List[Dict[str, str]] = []
+        n_ans, n_null = 0, 0
+        stop_reason = "max_questions"
+        while len(dialogue) < self.max_questions:
+            if self.kind == "cap1" and len(dialogue) >= 1:
+                stop_reason = "cap"
+                break
+            note = PERSONA_NOTE + "\n" if self.kind == "persona" else ""
+            if self.kind == "ravoi" and (self.a0 + n_ans) / (self.a0 + n_ans + self.b0 + n_null) <= self.tau:
+                stop_reason = "gate"
+                self.log.append({"event": "blocked"})
+                break
+            text = "\n".join(f"Consultant: {d['q']}\nClient: {d['a']}" for d in dialogue) or "(none yet)"
+            out = _json(self.llm.generate_text(AGENT_PROMPT.format(brief=case["public_brief"], dialogue=text, note=note)))
+            if out.get("action") != "ask" or not str(out.get("question", "")).strip():
+                stop_reason = "ready"
+                break
+            q = str(out["question"]).strip()
+            a = user.answer(q)
+            if is_non_answer(a):
+                n_null += 1
+            else:
+                n_ans += 1
+            dialogue.append({"q": q, "a": a})
+        return {"dialogue": dialogue, "stop_reason": stop_reason}
+
+
+def score(case: Dict[str, Any], user: OrClarifyUser, n_questions: int, c: float = 1.0) -> Dict[str, Any]:
+    sev = {s["slot_id"]: s["severity"] for s in case["hidden_slots"]}
+    core = [sid for sid, v in sev.items() if v in ("P0", "P1")]
+    unresolved_loss = sum(SEVERITY_LOSS[sev[sid]] for sid, st in user.status.items() if st != "resolved")
+    return {
+        "n_slots": len(sev), "n_core": len(core),
+        "asked_all": int(all(sid in user.asked for sid in sev)),
+        "resolved_all": int(all(st == "resolved" for st in user.status.values())),
+        "resolved_core": int(all(user.status[sid] == "resolved" for sid in core)) if core else None,
+        "resolved_rate": sum(st == "resolved" for st in user.status.values()) / len(sev),
+        "corrupted": sum(st == "corrupted" for st in user.status.values()),
+        "questions": n_questions,
+        "unresolved_loss": unresolved_loss,
+        "decision_cost": unresolved_loss + c * n_questions,
+    }
