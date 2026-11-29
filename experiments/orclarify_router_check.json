@@ -1,0 +1,95 @@
+{
+ "status": "stopped: ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:48 PM.",
+ "model": "gpt-6-luna",
+ "n": 11,
+ "recall": 1.0,
+ "false_hit_rate_multi_slot_cases": 0.0,
+ "n_multi_slot": 9,
+ "codex": {
+  "live_calls": 12,
+  "cache_hits": 0,
+  "by_model": {
+   "gpt-6-luna": 12
+  },
+  "max_calls": 40
+ },
+ "rows": [
+  {
+   "case": "or_clarify_018",
+   "slot": "H2",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_044",
+   "slot": "H1",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_049",
+   "slot": "H2",
+   "n_slots": 5,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_017",
+   "slot": "H1",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_093",
+   "slot": "H2",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_029",
+   "slot": "H1",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_080",
+   "slot": "H1",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_073",
+   "slot": "H1",
+   "n_slots": 3,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_013",
+   "slot": "H2",
+   "n_slots": 2,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_035",
+   "slot": "H1",
+   "n_slots": 1,
+   "hit": true,
+   "false_hits": 0
+  },
+  {
+   "case": "or_clarify_079",
+   "slot": "H1",
+   "n_slots": 1,
+   "hit": true,
+   "false_hits": 0
+  }
+ ]
+}
