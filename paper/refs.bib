@@ -1,0 +1,144 @@
+% refs.bib -- every key cited in paper/main.tex. Verified 2026-11-29.
+% Sources per entry: first page of the local PDF (papers/pdf/<manifest key>.pdf, via pdftotext)
+% plus the official record (ACL Anthology .bib, PMLR, NeurIPS proceedings, arXiv abs page).
+% Nothing below was filled in from memory; fields not shown by a source are omitted.
+
+% papers/pdf/dong2026voi.pdf + arxiv.org/abs/2601.06407.
+% papers/manifest.csv lists "ACL 2026", but neither the arXiv page (no comments/journal-ref)
+% nor an Anthology record could confirm a venue, so it is cited as an arXiv preprint.
+@misc{dong2026voi,
+  title         = {Value of Information: A Framework for Human-Agent Communication},
+  author        = {Dong, Yijiang River and Hu, Tiancheng and Hui, Zheng and Zhang, Caiqi and Vuli{\'c}, Ivan and Bobu, Andreea and Collier, Nigel},
+  year          = {2026},
+  eprint        = {2601.06407},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2601.06407}
+}
+
+% papers/pdf/sage2026.pdf + aclanthology.org/2026.findings-acl.2028.bib.
+% This paper also introduces ClarifyBench, so main.tex cites it for the benchmark too.
+@inproceedings{sage2026,
+  title     = {Structured Uncertainty guided Clarification for {LLM} Agents},
+  author    = {Suri, Manan and Mathur, Puneet and Lipka, Nedim and Dernoncourt, Franck and Rossi, Ryan A. and Manocha, Dinesh},
+  booktitle = {Findings of the Association for Computational Linguistics: ACL 2026},
+  month     = jul,
+  year      = {2026},
+  address   = {San Diego, California, United States},
+  publisher = {Association for Computational Linguistics},
+  pages     = {40811--40838},
+  doi       = {10.18653/v1/2026.findings-acl.2028},
+  url       = {https://aclanthology.org/2026.findings-acl.2028/}
+}
+
+% papers/pdf/ask2decide2026.pdf (v2, "Work in progress") + arxiv.org/abs/2611.13015.
+@misc{ask2decide,
+  title         = {From Questions to Decisions: Benchmarking How {LLM} Agents Acquire Decision-Relevant Information from Human Beings},
+  author        = {Tang, Yuhan and Fan, Ke and Zou, Xinkai and Mo, Baichuan and Cui, Kangxin and Qu, Ao and Zheng, Ou and Yu, Jiangbo and Jiang, Xuan and Koutsopoulos, Haris N. and Zhao, Jinhua and Zhou, Yuan},
+  year          = {2026},
+  eprint        = {2611.13015},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2611.13015}
+}
+
+% papers/pdf/regretbench2026.pdf + arxiv.org/abs/2607.21143.
+@misc{regretbench,
+  title         = {One More Turn, Less Regret: A Regret-Based Multi-Turn Benchmark for {LLMs}' Clarification Policies},
+  author        = {Ta, Minh Ngoc and Nguyen, My Anh Tran and Nguyen, Duong D. and Wang, Yuxia and Nakov, Preslav},
+  year          = {2026},
+  eprint        = {2607.21143},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2607.21143}
+}
+
+% papers/pdf/clarifymt2025.pdf + arxiv.org/abs/2512.21120.
+@misc{clarifymt,
+  title         = {{ClarifyMT-Bench}: Benchmarking and Improving Multi-Turn Clarification for Conversational Large Language Models},
+  author        = {Luo, Sichun and Huang, Yi and Li, Mukai and Meng, Shichang and Liu, Fengyuan and Hu, Zefa and Feng, Junlan and Liu, Qi},
+  year          = {2025},
+  eprint        = {2512.21120},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2512.21120}
+}
+
+% papers/pdf/deng2026uncertainty.pdf + proceedings.mlr.press/v306/deng26l.html.
+@inproceedings{deng2026,
+  title     = {Uncertainty-Aware Clarification in {LLM} Agents with Information Gain},
+  author    = {Deng, Mengyi and Li, Zhiwei and Li, Xin and Zhu, Tingyu and Zhao, Ying and Guo, Zhijiang and Wang, Wei},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {306},
+  pages     = {24083--24102},
+  year      = {2026},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v306/deng26l.html}
+}
+
+% papers/pdf/cigask2026.pdf + aclanthology.org/2026.findings-emnlp.314.bib.
+% (The Anthology record's DOI field reads 10.18653/2026.findings-emnlp.314, without "v1/";
+%  omitted here rather than guessing the canonical form.)
+@inproceedings{cigask,
+  title     = {When and How Should an Agent Clarify? {CIGAsk}: Teaching {LLM}s to Clarify via Counterfactual Information Gain},
+  author    = {Li, Yunxiang and Wu, Xixin and Meng, Helen M.},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2026},
+  month     = oct,
+  year      = {2026},
+  address   = {Budapest, Hungary},
+  publisher = {Association for Computational Linguistics},
+  pages     = {6634--6646},
+  url       = {https://aclanthology.org/2026.findings-emnlp.314/}
+}
+
+% papers/pdf/askbench2026.pdf + aclanthology.org/2026.findings-acl.845.bib.
+@inproceedings{askbench,
+  title     = {When and What to Ask: {A}sk{B}ench and Rubric-Guided {RLVR} for {LLM} Clarification},
+  author    = {Zhao, Jiale and Fang, Ke and Cheng, Lu},
+  booktitle = {Findings of the Association for Computational Linguistics: ACL 2026},
+  month     = jul,
+  year      = {2026},
+  address   = {San Diego, California, United States},
+  publisher = {Association for Computational Linguistics},
+  pages     = {17120--17140},
+  doi       = {10.18653/v1/2026.findings-acl.845},
+  url       = {https://aclanthology.org/2026.findings-acl.845/}
+}
+
+% papers/pdf/dialoggrpo2026.pdf + aclanthology.org/2026.emnlp-main.1370.bib (DOI omitted, as for cigask).
+@inproceedings{dialoggrpo,
+  title     = {Don{'}t Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain {LLM} Conversations},
+  author    = {Zhang, Rongyu and Bao, Mutian and Zhang, Jinjian and Du, Yuetian and Xu, He and Zhou, Wei and Zhu, Xiaojun and Kong, Ming and Liu, Jie and Mo, Linjian and Zhu, Qiang},
+  booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
+  month     = oct,
+  year      = {2026},
+  address   = {Budapest, Hungary},
+  publisher = {Association for Computational Linguistics},
+  pages     = {31257--31282},
+  url       = {https://aclanthology.org/2026.emnlp-main.1370/}
+}
+
+% No local PDF. papers.nips.cc abstract page and official .bib (NIPS2007_3b3dbaf6); the record has no page range.
+@inproceedings{bapomdp,
+  title     = {Bayes-Adaptive {POMDP}s},
+  author    = {Ross, Stephane and Chaib-draa, Brahim and Pineau, Joelle},
+  booktitle = {Advances in Neural Information Processing Systems},
+  editor    = {Platt, J. and Koller, D. and Singer, Y. and Roweis, S.},
+  volume    = {20},
+  year      = {2007},
+  publisher = {Curran Associates, Inc.},
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2007/file/3b3dbaf68507998acd6a5a5254ab2d76-Paper.pdf}
+}
+
+% papers/pdf/nilim2005robustmdp.pdf (journal first page: Operations Research 53(5):780-798, doi 10.1287/opre.1050.0216).
+@article{robustmdp,
+  title   = {Robust Control of {M}arkov Decision Processes with Uncertain Transition Matrices},
+  author  = {Nilim, Arnab and El Ghaoui, Laurent},
+  journal = {Operations Research},
+  volume  = {53},
+  number  = {5},
+  pages   = {780--798},
+  year    = {2005},
+  doi     = {10.1287/opre.1050.0216}
+}
