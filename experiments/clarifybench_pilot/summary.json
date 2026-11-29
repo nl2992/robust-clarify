@@ -1,7 +1,7 @@
 {
- "status": "completed",
- "n_tasks_requested": 20,
- "n_tasks_paired": 20,
+ "status": "stopped: Codex usage limit (ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 11:21 PM.)",
+ "n_tasks_requested": 30,
+ "n_tasks_paired": 23,
  "task_order": "fewest-followups",
  "paired_tasks": [
   "3bea76af",
@@ -23,7 +23,10 @@
   "188313c5",
   "1a62cf1b",
   "1c3f9b25",
-  "20030cbb"
+  "20030cbb",
+  "387f5d54",
+  "3a4e1340",
+  "463a474f"
  ],
  "conditions": {
   "clean": {
@@ -47,43 +50,43 @@
  "sim_model": "gpt-6-luna",
  "effort": "low",
  "codex": {
-  "live_calls": 24,
-  "cache_hits": 24,
+  "live_calls": 78,
+  "cache_hits": 13,
   "by_model": {
-   "gpt-6.1-sol": 22,
-   "gpt-6-luna": 2
+   "gpt-6.1-sol": 65,
+   "gpt-6-luna": 13
   },
-  "max_calls": 300
+  "max_calls": 250
  },
- "wall_time_s": 118.2,
+ "wall_time_s": 466.8,
  "means": {
   "clean": {
-   "coverage_success": 0.3,
-   "coverage_rate": 0.4066666666666666,
-   "tool_match_rate": 0.5,
-   "param_match_rate": 0.4109126984126984,
-   "execution_success": 1.0,
+   "coverage_success": 0.2608695652173913,
+   "coverage_rate": 0.3934782608695652,
+   "tool_match_rate": 0.4963768115942029,
+   "param_match_rate": 0.4349551414768806,
+   "execution_success": 0.9565217391304348,
    "success": 0.0,
    "exact_match": 0.0,
-   "questions": 0.7,
-   "turns": 4.0,
+   "questions": 1.0434782608695652,
+   "turns": 4.782608695652174,
    "n_null": 0.0,
    "n_wrong": 0.0,
-   "n_normal": 0.7
+   "n_normal": 0.9565217391304348
   },
   "s0.5_eta0.1": {
-   "coverage_success": 0.3,
-   "coverage_rate": 0.4066666666666666,
-   "tool_match_rate": 0.475,
-   "param_match_rate": 0.4180555555555555,
-   "execution_success": 1.0,
+   "coverage_success": 0.2608695652173913,
+   "coverage_rate": 0.3934782608695652,
+   "tool_match_rate": 0.4746376811594203,
+   "param_match_rate": 0.44082125603864736,
+   "execution_success": 0.9565217391304348,
    "success": 0.0,
    "exact_match": 0.0,
-   "questions": 1.1,
-   "turns": 4.8,
-   "n_null": 0.6,
-   "n_wrong": 0.1,
-   "n_normal": 0.4
+   "questions": 1.434782608695652,
+   "turns": 5.608695652173913,
+   "n_null": 0.6956521739130435,
+   "n_wrong": 0.08695652173913043,
+   "n_normal": 0.6521739130434783
   }
  }
 }

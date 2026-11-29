@@ -82,3 +82,39 @@ On all 20 tasks the pattern is the same. Baseline asks 0.70 → 1.10 questions p
 - Extend to the 1- and 2-follow-up tasks over the next quota windows; the cache keeps finished work.
 - Add the decision-cost column (task loss + c × questions).
 - Run nominal VoI and SAGE for the rest of R008.
+
+## Batch 2: one-follow-up tasks and decision cost (2026-11-28, late evening)
+
+**What ran.** `--n 30` with the baseline agent first. It finished 3 more one-follow-up tasks (387f5d54, 3a4e1340, 463a474f) and then hit the **Codex usage limit after 78 live calls**; the limit resets at 11:21 PM local. ravoi, cap1 and persona did not get to the new tasks, and the `--n 40` round was not reached. Paired comparisons below therefore still use the 20 tasks every agent finished, 18 after excluding the mislabelled 448fca88 and 64abbd0e. Of those 18 tasks, 12 have no follow-up and 6 have one.
+
+**Decision cost.** Per task, cost = (1 − coverage_success) × L + c × questions, with **L = 10** (loss for an uncovered task) and **c = 1** (cost per clarification question). c = 0.5 and c = 2 are shown for sensitivity. The script is `scripts/clarifybench_decision_cost.py` (offline), and the output is in `experiments/clarifybench_summary/`.
+
+**All 18 paired tasks**
+
+| agent | user | coverage | questions/task | turns | cost c=0.5 | **cost c=1** | cost c=2 |
+|---|---|---|---|---|---|---|---|
+| baseline | cooperative | 0.333 | 0.72 | 4.11 | 7.03 | 7.39 | 8.11 |
+| baseline | noisy (s=.5, η=.1) | 0.333 | 1.06 | 4.78 | 7.19 | **7.72** | 8.78 |
+| **RA-VoI** | cooperative | 0.333 | 0.72 | 4.11 | 7.03 | 7.39 | 8.11 |
+| **RA-VoI** | noisy | 0.333 | 0.72 | 4.11 | 7.03 | **7.39 (−4.3%)** | 8.11 (−7.6%) |
+| cap-1 | cooperative | 0.333 | 0.67 | 4.00 | 7.00 | 7.33 | 8.00 |
+| cap-1 | noisy | 0.333 | 0.72 | 4.11 | 7.03 | 7.39 | 8.11 |
+| persona | cooperative | 0.389 | 0.83 | 4.33 | 6.53 | 6.94 | 7.78 |
+| persona | noisy | 0.333 | 0.72 | 4.11 | 7.03 | 7.39 | 8.11 |
+
+**By number of follow-ups (noisy user, cost at c = 1)**
+
+| split | n | baseline | RA-VoI | cap-1 | persona |
+|---|---|---|---|---|---|
+| no follow-up | 12 | cov 0.25, Q 0.92, cost 8.42 | cov 0.25, Q 0.75, cost 8.25 | 8.25 | 8.25 |
+| one follow-up | 6 | cov 0.50, Q 1.33, cost 6.33 | cov 0.50, Q 0.67, **cost 5.67 (−10.5%)** | 5.67 | 5.67 |
+
+With the cooperative user, RA-VoI equals the baseline in both splits (costs 7.33 and 7.50). cap-1 saves one question on the one-follow-up split (cost 7.33). persona is lowest on that split (5.83), because it covers one more task.
+
+**Reading**
+- Under the noisy user, RA-VoI lowers decision cost by 4.3% overall (c = 1) and 10.5% on one-follow-up tasks, purely by asking fewer questions at equal coverage. With the cooperative user it matches the baseline on every task.
+- The gain grows with c (−2.2% at c = 0.5, −7.6% at c = 2) and with dialogue length, which is where re-asking accumulates.
+- **cap-1 ties RA-VoI under the noisy user**, and **persona has the lowest cooperative cost** (one extra success). So at n = 18 the data do not separate RA-VoI from these baselines on cost. What separates them is behaviour: RA-VoI never drops a question with a cooperative user, while cap-1 does (188313c5), and it never asks more than the baseline, while persona does.
+- On its 3 new one-follow-up tasks, the baseline failed coverage in both conditions; 2 of them already ask 4–6 questions with the cooperative user. These long dialogues are where gating should matter most, and they need the other agents next.
+
+**Next.** After the 11:21 PM reset, rerun the same four commands with `--n 30`. The baseline is cached, so ravoi, cap1 and persona pay only for the new tasks. Then `--n 40`, then `scripts/clarifybench_decision_cost.py` and `paper/figures/fig_results.py`.

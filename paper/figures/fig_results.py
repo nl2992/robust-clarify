@@ -118,8 +118,10 @@ def fig_clarifybench():
     agents = [("baseline", "clarifybench_pilot", ROLE["baseline_light"], ""), ("cap-1", "clarifybench_cap1", P["neutral"], "//"),
               ("persona", "clarifybench_persona", P["green_2"], ""), ("RA-VoI", "clarifybench_ravoi_tau0.6_a1.5_b0.5", ROLE["ours"], "")]
     stats = {}
+    # paired comparison: only tasks finished by every agent (runs can stop at the Codex quota mid-batch)
+    common = set.intersection(*({x["task"] for x in rows(EXP / d / "per_task.csv")} for _, d, _, _ in agents)) - bad
     for name, d, _, _ in agents:
-        rr = [x for x in rows(EXP / d / "per_task.csv") if x["task"] not in bad]
+        rr = [x for x in rows(EXP / d / "per_task.csv") if x["task"] in common]
         for cond in ("clean", "s0.5_eta0.1"):
             c = [x for x in rr if x["condition"] == cond]
             stats[(name, cond)] = (np.mean([float(x["questions"]) for x in c]), np.mean([float(x["coverage_success"]) for x in c]), len(c))
