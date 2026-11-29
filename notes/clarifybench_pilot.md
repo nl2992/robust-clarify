@@ -118,3 +118,39 @@ With the cooperative user, RA-VoI equals the baseline in both splits (costs 7.33
 - On its 3 new one-follow-up tasks, the baseline failed coverage in both conditions; 2 of them already ask 4–6 questions with the cooperative user. These long dialogues are where gating should matter most, and they need the other agents next.
 
 **Next.** After the 11:21 PM reset, rerun the same four commands with `--n 30`. The baseline is cached, so ravoi, cap1 and persona pay only for the new tasks. Then `--n 40`, then `scripts/clarifybench_decision_cost.py` and `paper/figures/fig_results.py`.
+
+## Batch 3: n = 30 (2026-11-29, after the 04:21 UTC reset)
+
+**What ran.** `--n 30 --max-calls 250` in this order:
+- **ravoi:** completed, 125 live calls, 30 tasks paired across both conditions.
+- **cap1:** completed, 20 calls, 30 tasks.
+- **persona:** stopped at the **Codex usage limit** after 100 calls, with 27 tasks.
+
+That is **245 live calls** in total. The limit message says to retry at **4:23 AM local**. ravoi_eta, voi, ravoi_voi and every `--n 40` run were not reached. The baseline was not rerun at n = 30 (it is still at 23 tasks from batch 2), so ravoi and cap1 ran 7 tasks the baseline has not seen.
+
+**Paired comparison.** There are 21 tasks finished by all four agents under both conditions, excluding 448fca88 and 64abbd0e: 12 with no follow-up and 9 with one. Decision cost is (1 − coverage) × 10 + c × questions.
+
+| agent | user | coverage | questions/task | turns | cost c=0.5 | **cost c=1** | cost c=2 |
+|---|---|---|---|---|---|---|---|
+| baseline | cooperative | 0.286 | 1.10 | 4.95 | 7.69 | 8.24 | 9.33 |
+| baseline | noisy (s=.5, η=.1) | 0.286 | 1.43 | 5.67 | 7.86 | **8.57** | 10.00 |
+| RA-VoI | cooperative | 0.286 | 1.10 | 4.95 | 7.69 | 8.24 | 9.33 |
+| RA-VoI | noisy | 0.286 | 1.00 | 4.81 | 7.64 | **8.14 (−5.0%)** | 9.14 |
+| cap-1 | cooperative | 0.286 | 0.86 | 4.57 | 7.57 | 8.00 | 8.86 |
+| cap-1 | noisy | 0.286 | 0.90 | 4.67 | 7.60 | **8.05 (−6.1%)** | 8.95 |
+| persona | cooperative | 0.333 | 1.19 | 5.19 | 7.26 | 7.86 | 9.05 |
+| persona | noisy | 0.286 | 1.00 | 4.86 | 7.64 | 8.14 | 9.14 |
+
+**One-follow-up tasks, noisy user (n = 9):** questions per task are baseline 2.11, RA-VoI 1.33, persona 1.33, cap-1 1.11. Coverage is 0.333 for all four. Costs at c = 1 are 8.78, 8.00, 8.00 and 7.78. With the cooperative user, RA-VoI again matches the baseline exactly (1.67 questions per task, cost 9.44), while cap-1 asks 1.11 at the same coverage (0.222).
+
+**Reading**
+- Under the noisy user, RA-VoI cuts questions by 30% (1.43 → 1.00) and decision cost by 5.0% against the baseline, at equal coverage. With the cooperative user it is identical to the baseline on all 21 tasks.
+- **cap-1 is now the cheapest under both users** (8.05 noisy, 8.00 cooperative). On the longer one-follow-up tasks, the baseline's extra questions do not change coverage on this sample, so a hard cap of one question per request loses nothing and saves questions. RA-VoI only blocks questions after a non-answer, so it keeps those questions.
+- **persona** has the lowest cooperative cost (7.86) because it covers one more task.
+- This sample cannot tell whether the questions cap-1 removes are ever needed. Coverage is low (0.29) and does not respond to question count here. The case for RA-VoI over cap-1 needs tasks where a second or third question changes success.
+- **Single-agent check (28 tasks, no pairing).** RA-VoI asks 1.25 → 1.00 questions per task from cooperative to noisy. cap-1 stays at 0.93. Coverage is 0.214 for both.
+
+**Next.**
+- After the 4:23 AM reset: baseline at `--n 30` (7 new tasks), persona at `--n 30` (finishing), then ravoi_eta, voi and ravoi_voi at `--n 30`.
+- Then `--n 40` for all agents.
+- Look for tasks where the number of questions changes coverage, since only those can separate RA-VoI from cap-1.
