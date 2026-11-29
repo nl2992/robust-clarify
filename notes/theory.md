@@ -46,6 +46,15 @@ questions of a user who always replies NULL. A planner with s fixed at the same 
 
 *Reading.* The over-asking cost per question grows linearly in the relative overestimate 1 − E[s]/s_nom and is capped by the question cost. In the sandbox the bound holds on all 73 cases where nominal over-asks, and Δ matches the closed form to 4e-15. Over a longer horizon the excess compounds across turns. That is the empirical Fig. 1 (+25% at ρ = 0.2), where no convexity claim is made (A4).
 
+## P4. Switch, not stop (question-dependent answerability)
+**Setting.** Each question q has a group g(q). The user's propensity vector u = (s_1, …, s_G) is independent of (θ, η) under the agent's prior, and the reader is perfect.
+
+**Statement.** (a) One-step VoI(q) = E[s_{g(q)}] · G_q, with G_q as in P1. (b) If the groups are independent under the prior, a NULL on a question in group g leaves E[s_{g'}] and every G_q unchanged for g' ≠ g. So every question in another group that was worth asking before the NULL is still worth asking after it. (c) A shared-s agent lowers E[s] for every question after the same NULL, and by Corollary 1 it stops once a/(a + b + 1) ≤ τ, even if a question in another group is still worth asking.
+
+**Proof.** (a) The proof of P1 goes through with s replaced by s_{g(q)}, because the reply class still has probability 1 − s_{g(q)} whatever (θ, η) is. (b) A NULL on group g multiplies the type weight by (1 − s_g). Under an independent prior this factor changes only the marginal of s_g, so E[s_{g'}] is unchanged, and the (θ, η) belief is unchanged (step 1 of P1). Hence E[s_{g'}] G_{q'} − c(q') is unchanged for every q' in g'. (c) is Corollary 1 applied to the shared model.
+
+*Check.* `python scripts/check_prop4.py`: (a) 200/200 to 4.9e-15; (b) 200/200; (c) the grouped agent switches while the shared agent stops in 5 of the 111 problems where both start with the open question. Results are in `notes/answerability.md`.
+
 ## What is credited, not claimed
 - The Beta answer-rate factorisation is standard for erasure channels and Bayes-adaptive POMDPs (BA-POMDP, BALAF). The contribution here is its use as a decision gate for clarification with a conditional-answer menu, and the exact switch and count statements above.
 - Depth > 1 and reader confusion break the closed forms. Those cases are covered by the exact enumeration in `ravoi.py` and the R020 diagnostic, not by a theorem.

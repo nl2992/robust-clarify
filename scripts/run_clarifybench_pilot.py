@@ -80,12 +80,20 @@ def main() -> None:
     ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
     ap.add_argument("--a0", type=float, default=1.5)
     ap.add_argument("--b0", type=float, default=0.5)
+    ap.add_argument("--terse", action="store_true", help="stress user: answers only the first detail asked (T2)")
+    ap.add_argument("--null-style", choices=["canned", "llm"], default="canned",
+                    help="llm = non-answers written by the simulator in its own words (E3)")
+    ap.add_argument("--tasks", default="", help="comma-separated task ids to run instead of the first --n")
     args = ap.parse_args()
     global OUT, RAW
     if args.agent != "baseline":
         tag = (f"{args.agent}_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent.startswith("ravoi") else args.agent)
         OUT = OUT.parent / f"clarifybench_{tag}"
         RAW = RAW.parent / f"clarifybench_{tag}"
+    stress = ("_terse" if args.terse else "") + ("_llmnull" if args.null_style == "llm" else "")
+    if stress:
+        OUT = OUT.parent / (OUT.name + stress)
+        RAW = RAW.parent / (RAW.name + stress)
     gate_log: list = []
 
     os.chdir(CB)  # ClarifyBench loads config/plugins relative to its root (read-only use)
@@ -104,7 +112,11 @@ def main() -> None:
     cb_main.initialize_llm_provider = lambda _cfg: agent_llm
 
     conditions = {"clean": ReplyChannelConfig(1.0, 0.0, args.seed),
-                  f"s{args.s}_eta{args.eta}": ReplyChannelConfig(args.s, args.eta, args.seed)}
+                  f"s{args.s}_eta{args.eta}": ReplyChannelConfig(args.s, args.eta, args.seed, null_style=args.null_style)}
+    if args.terse:   # cooperative-but-terse user, and the same user behind the noisy channel
+        conditions = {"terse": ReplyChannelConfig(1.0, 0.0, args.seed, terse=True),
+                      f"terse_s{args.s}_eta{args.eta}": ReplyChannelConfig(args.s, args.eta, args.seed, terse=True,
+                                                                           null_style=args.null_style)}
 
     loader = SimulationDataLoader(str(CB / "ClarifyBench" / "ClarifyBench_A"))
     def n_followups(fp: str) -> int:
@@ -115,7 +127,11 @@ def main() -> None:
              if json.loads(Path(fp).read_text(encoding="utf-8")).get("ground_truth_tool_calls")]
     if args.order == "fewest-followups":   # multi-request tasks cost ~35 Codex calls each; pilot on short ones
         files = sorted(files, key=lambda fp: (n_followups(fp), Path(fp).name))
-    files = files[: args.n]
+    if args.tasks:
+        want = set(args.tasks.split(","))
+        files = [fp for fp in files if Path(fp).stem in want]
+    else:
+        files = files[: args.n]
     OUT.mkdir(parents=True, exist_ok=True)
     rows, status, t0 = [], "completed", time.time()
     try:
