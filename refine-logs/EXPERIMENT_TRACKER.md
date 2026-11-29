@@ -33,3 +33,4 @@
 | R031b | returning users, carry grouped u + η | done. Session 4: −4.0% vs carry shared s + η on TEST (8.50 vs 8.86), −9.4% on closed-only, +0.5% when groups do not differ. |
 | R032 | ClarifyBench stress options: terse user (T2), LLM-written non-answers (E3), --tasks | code done, tests pass; needs Codex |
 | R031c | answerability T = 4 ablation (single session) | done: grouped 10.59 vs shared 9.87 on TEST; grouped better on cooperative (4.38 vs 4.74). Claim stays cross-session. 6-session run in progress. |
+| R033 | N4 question-price frontier in the sandbox: RA-VoI vs caps (notes/frontier.md) | done. Caps beat single-session RA-VoI on TEST at c ≤ 2 but cost 26–107% over the oracle on cooperative users; at c = 3 RA-VoI beats cap-1 on both. |
