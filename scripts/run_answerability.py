@@ -93,7 +93,7 @@ def oracle(P, population):
 
 def main():
     t0 = time.time()
-    P = problem()
+    P = problem(int(__import__("os").environ.get("T", 3)))
     nominal = GroupedRAVoI(P, GROUPS, UserTypePrior(2, etas=(0.0,), point=(0.9, 0.9)), B, DEPTH)
     never = GroupedRAVoI(P, GROUPS, UserTypePrior(2, etas=(0.0,), point=(0.9, 0.9)), B, depth=0)
     rows = []
@@ -124,7 +124,7 @@ def main():
                          p_conditional=o.p_conditional, severe=o.severe))
         print(f"{pname:20s} {'per-user oracle':40s} cost {o.cost:7.3f} q {o.questions:.2f}", flush=True)
     keys = sorted({k for r in rows for k in r})
-    with open(OUT / "answerability.csv", "w", newline="") as f:
+    with open(OUT / ("answerability.csv" if __import__("os").environ.get("T", "3") == "3" else f"answerability_T{__import__('os').environ['T']}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, keys); w.writeheader(); w.writerows(rows)
     print(f"done in {time.time()-t0:.0f}s")
 

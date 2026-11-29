@@ -50,3 +50,15 @@ Within one dialogue the grouped model helps the users it targets (−6.2% on clo
 - (a) VoI(q) = E[s_g(q)] G_q holds per question to 4.9e-15 (200/200).
 - (b) With independent groups, a NULL on the open question leaves E[s_yes/no] unchanged, and every yes/no question that was worth asking stays worth asking (200/200).
 - (c) In 111 problems both agents open with the open question. In 5 of them the grouped agent switches to a yes/no question after a NULL while the shared-s agent stops. Switching mostly happens at depth 2 and across sessions, not in the one-step policy.
+
+## Budget ablation, single session (T = 4)
+`T=4 python scripts/run_answerability.py` → `experiments/answerability/answerability_T4.csv`.
+
+| population | nominal VoI | shared s | grouped u | oracle |
+|---|---|---|---|---|
+| TEST | 12.02 | **9.87** | 10.59 | 7.85 |
+| closed-only | 14.50 | 11.45 | **11.42** | 8.24 |
+| no group difference | 10.98 | **9.35** | 10.35 | 7.81 |
+| cooperative | 4.21 | 4.74 | **4.38** | 4.21 |
+
+A larger budget does not rescue the grouped model within one session. It probes more (2.20 questions on TEST against 2.15 at T = 3) and costs a little more (10.59 against 10.35), while the shared-s agent is flat in T, as Proposition 2 predicts. Nominal VoI gets worse with T (11.38 → 12.02). This supports the narrower claim: question-dependent answerability is a cross-session result, plus a gain on cooperative users (−7.6% against shared s here).

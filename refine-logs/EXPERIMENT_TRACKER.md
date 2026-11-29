@@ -32,3 +32,4 @@
 | R031 | novelty N1/N2: question-dependent answerability (grouped u), Proposition 4 | done 2026-11-29. Single session: −6.2% on closed-only users, +4.8% on mixed TEST. P4 checks 200/200 (notes/answerability.md). |
 | R031b | returning users, carry grouped u + η | done. Session 4: −4.0% vs carry shared s + η on TEST (8.50 vs 8.86), −9.4% on closed-only, +0.5% when groups do not differ. |
 | R032 | ClarifyBench stress options: terse user (T2), LLM-written non-answers (E3), --tasks | code done, tests pass; needs Codex |
+| R031c | answerability T = 4 ablation (single session) | done: grouped 10.59 vs shared 9.87 on TEST; grouped better on cooperative (4.38 vs 4.74). Claim stays cross-session. 6-session run in progress. |
