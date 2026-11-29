@@ -74,7 +74,7 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
-    ap.add_argument("--agent", choices=["baseline", "ravoi", "persona", "cap1", "never"], default="baseline",
+    ap.add_argument("--agent", choices=["baseline", "ravoi", "ravoi_eta", "persona", "cap1", "never"], default="baseline",
                     help="baseline = ClarifyBench ReactAgent; ravoi = RA-VoI NULL gate; persona = ClarifyAgent-style "
                          "persona prompt; cap1 = at most one question per task; never = never ask")
     ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
@@ -83,7 +83,7 @@ def main() -> None:
     args = ap.parse_args()
     global OUT, RAW
     if args.agent != "baseline":
-        tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent == "ravoi" else args.agent
+        tag = (f"{args.agent}_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent.startswith("ravoi") else args.agent)
         OUT = OUT.parent / f"clarifybench_{tag}"
         RAW = RAW.parent / f"clarifybench_{tag}"
     gate_log: list = []
@@ -135,6 +135,8 @@ def main() -> None:
                 agent_cls = {
                     "baseline": lambda: ReactAgent,
                     "ravoi": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log),
+                    "ravoi_eta": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log,
+                                                                use_eta=True),
                     "persona": lambda: make_persona_agent_class(ReactAgent, gate_log),
                     "cap1": lambda: make_cap_agent_class(ReactAgent, 1, gate_log),
                     "never": lambda: make_never_ask_agent_class(ReactAgent, gate_log),

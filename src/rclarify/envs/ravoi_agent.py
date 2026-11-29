@@ -37,8 +37,25 @@ def is_non_answer(reply: str | None) -> bool:
     return len(text) == 0 or bool(NON_ANSWER.search(text))
 
 
+ETAS = (0.0, 0.05, 0.15, 0.3)
+ETA_PRIOR = (0.9, 0.04, 0.03, 0.03)        # the sandbox's kappa = 0.1 shrinkage towards eta = 0
+
+
+def eta_mean(n_correct: int, n_wrong: int, etas=ETAS, prior=ETA_PRIOR) -> float:
+    import math
+    logw = []
+    for e, p in zip(etas, prior):
+        lw = math.log(p) + n_correct * math.log1p(-e)
+        if n_wrong:
+            lw = lw + n_wrong * math.log(e) if e > 0 else -math.inf
+        logw.append(lw)
+    m = max(logw)
+    w = [math.exp(x - m) for x in logw]
+    return sum(wi * e for wi, e in zip(w, etas)) / sum(w)
+
+
 def make_gated_agent_class(base_cls, a0: float = 1.5, b0: float = 0.5, tau: float = 0.6,
-                           log: List[Dict[str, Any]] | None = None):
+                           log: List[Dict[str, Any]] | None = None, use_eta: bool = False):
     """Subclass ClarifyBench's ReactAgent with the RA-VoI NULL gate.
 
     Defaults: prior mean 0.75 with strength 2 (the sandbox dev selection) and tau = 0.6,
@@ -50,15 +67,50 @@ def make_gated_agent_class(base_cls, a0: float = 1.5, b0: float = 0.5, tau: floa
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.n_answered, self.n_null = 0, 0
+            self.n_correct, self.n_wrong = 0, 0
+            self._pending_answer = False          # an answer whose correctness the next tool call will reveal
             self.gate_log = log
+            if use_eta and hasattr(self, "tool_executor"):
+                agent, ex = self, self.tool_executor
+
+                class _Watch:
+                    def __getattr__(self, k):
+                        return getattr(ex, k)
+
+                    def execute_tool_call(self, call):
+                        res = ex.execute_tool_call(call)
+                        agent._on_execution(bool(getattr(res, "success", True)))
+                        return res
+                self.tool_executor = _Watch()
+
+        def _on_execution(self, ok: bool):
+            """Execution feedback: a tool error right after an answer counts as evidence of a wrong answer."""
+            if self._pending_answer:
+                if ok:
+                    self.n_correct += 1
+                else:
+                    self.n_wrong += 1
+                self._pending_answer = False
+                log.append({"event": "feedback", "ok": ok, "mean_eta": self.mean_eta})
 
         @property
         def mean_s(self) -> float:
             return (a0 + self.n_answered) / (a0 + b0 + self.n_answered + self.n_null)
 
+        @property
+        def mean_eta(self) -> float:
+            return eta_mean(self.n_correct, self.n_wrong)
+
+        @property
+        def gate_value(self) -> float:
+            """E[s], discounted by the chance that a binary answer is wrong when eta is tracked
+            (a wrong answer cancels a right one: informativeness ~ 1 - 2 eta). Heuristic for LLM agents;
+            the exact treatment is the sandbox planner."""
+            return self.mean_s * (1 - 2 * self.mean_eta) if use_eta else self.mean_s
+
         def _reason(self, request, observations):
             reasoning, action, result = super()._reason(request, observations)
-            if action != "ask_question" or self.mean_s > tau:
+            if action != "ask_question" or self.gate_value > tau:
                 if action == "ask_question":
                     log.append({"event": "ask", "mean_s": self.mean_s})
                 return reasoning, action, result
@@ -73,6 +125,7 @@ def make_gated_agent_class(base_cls, a0: float = 1.5, b0: float = 0.5, tau: floa
                 self.n_null += 1
             else:
                 self.n_answered += 1
+                self._pending_answer = True
             log.append({"event": "reply", "null": is_non_answer(clarification), "mean_s": self.mean_s})
             return super().process_clarification(original_request, clarification, question)
 
