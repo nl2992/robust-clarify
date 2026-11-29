@@ -132,3 +132,8 @@ LLM access is only through **Codex on Nige's machine** (no API key). The Codex u
 3. Run `uv run python -I scripts/fetch_data.py` locally and finish `notes/env_audit.md` (P4.1).
 4. P4.2: a nominal VoI policy on ClarifyBench_A with one backbone, plus the channel wrapper around its LLM user simulator.
 5. Read the five new papers listed in `notes/novelty.md`; RegretBench code is public (github.com/ngocminhta/RegretBench), but Ask2Decide v2 lists no code or traces.
+
+## Writing and figures (all ACL-27 papers)
+Follow [../STYLE.md](../STYLE.md):
+- **Prose:** goes through the academic-humanizer pass (audit, rewrite, change log; numbers, cites and run IDs untouched).
+- **Figures:** use the figures4papers house style through the vendored `figures/figstyle.py`. Process and component figures follow its *Miscellaneous* schematics: tinted components, block arrows, dashed side signals, lettered panels.
