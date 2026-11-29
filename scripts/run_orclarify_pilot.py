@@ -141,7 +141,8 @@ def main() -> None:
         rs = [by[c][cond] for c in paired]
         summary["means"][cond] = {m: (sum(r[m] for r in rs) / len(rs) if rs else None) for m in metrics}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    print(json.dumps(summary["means"], indent=1))
+    print(json.dumps({k: summary[k] for k in ("status", "n_cases_paired", "codex")} | {"means": summary["means"]},
+                     indent=1))
 
 
 if __name__ == "__main__":
