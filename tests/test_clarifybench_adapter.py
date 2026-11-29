@@ -81,6 +81,29 @@ def test_channel_is_persistent_per_task():
     assert a == b
 
 
+class PromptLLM:
+    def __init__(self):
+        self.prompts = []
+
+    def generate_text(self, prompt, max_tokens=None, temperature=None):
+        self.prompts.append(prompt)
+        return "LLM REPLY"
+
+
+def test_terse_user_and_llm_non_answers():
+    llm = PromptLLM()
+    events = []
+    cls = make_channel_simulator_class(FakeSim, llm, ReplyChannelConfig(1.0, 0.0, terse=True), events)
+    sim = cls(None, {"user_query": "q"}, "intent")
+    assert sim.get_response_to_question("Which file and which format?") == "LLM REPLY"
+    assert events[-1]["kind"] == "terse" and "ONLY the first detail" in llm.prompts[-1]
+    assert not ReplyChannelConfig(1.0, 0.0, terse=True).is_clean
+    llm2, ev2 = PromptLLM(), []
+    cls2 = make_channel_simulator_class(FakeSim, llm2, ReplyChannelConfig(0.0, 0.0, null_style="llm"), ev2)
+    assert cls2(None, {"user_query": "q"}).get_response_to_question("Which file?") == "LLM REPLY"
+    assert ev2[-1]["kind"] == "null" and "cannot answer" in llm2.prompts[-1]
+
+
 @pytest.mark.skipif(os.environ.get("RCLARIFY_LIVE_CODEX") != "1", reason="live Codex call")
 def test_live_codex(tmp_path: Path):
     c = CodexChat(model="gpt-6-luna", budget=CodexBudget(1), cache_dir=tmp_path)

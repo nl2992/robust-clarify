@@ -158,5 +158,30 @@ def fig_clarifybench():
     finalize(fig, "fig_clarifybench", pad=1.5)
 
 
+
+# ---------- answerability (R031) ----------
+def fig_answerability():
+    r = rows(EXP / "answerability" / "sessions.csv")
+    a1 = {(x["population"], x["policy"]): float(x["cost"]) for x in rows(EXP / "answerability" / "answerability.csv")}
+    pops = [("TEST", "Held-out population"), ("closed-only users", "Users who answer only yes/no"),
+            ("TEST, shared s", "No difference between question types")]
+    fig, ax = plt.subplots(1, 3, figsize=(24, 6.6))
+    s = np.arange(1, 5)
+    for i, (a, (pk, title)) in enumerate(zip(ax, pops)):
+        get = lambda pol: [float(x["cost"]) for x in r if x["population"] == pk and x["policy"] == pol]
+        ref_line(a, a1[(pk, "nominal VoI")], color=PINK, alpha=0.9)
+        ref_line(a, a1[(pk, "per-user oracle")])
+        fade_line(a, s, get("RA-VoI, carry grouped u only"), "#B5B5B5", marker="^")
+        fade_line(a, s, get("RA-VoI, carry shared s + eta"), GREEN, marker="s")
+        fade_line(a, s, get("RA-VoI, carry grouped u + eta (Ours)"), OURS)
+        a.set_title(title, fontsize=23); a.set_xlabel("Session with the same user"); a.set_xticks(s)
+        if i == 0:
+            a.set_ylabel("Decision cost ↓")
+        letter(fig, i / 3 + 0.003, 1.02, "abc"[i])
+    fig.legend(handles=[h_ref("nominal VoI", PINK, 0.9), h_ref("per-user oracle"), h_line("#B5B5B5", "grouped u, no η carry", "^"),
+                        h_line(GREEN, r"shared $s$ + $\eta$ (RA-VoI)", "s"), h_line(OURS, r"grouped $u$ + $\eta$ (Ours)")],
+               loc="lower center", ncol=5, fontsize=18, bbox_to_anchor=(0.5, -0.08))
+    finalize(fig, "fig_answerability", pad=1.5)
+
 if __name__ == "__main__":
-    fig_theory(); fig_overasking(); fig_sessions(); fig_horizon(); fig_clarifybench()
+    fig_theory(); fig_overasking(); fig_sessions(); fig_horizon(); fig_clarifybench(); fig_answerability()
