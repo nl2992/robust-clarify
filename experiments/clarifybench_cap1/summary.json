@@ -1,0 +1,88 @@
+{
+ "status": "completed",
+ "n_tasks_requested": 20,
+ "n_tasks_paired": 20,
+ "task_order": "fewest-followups",
+ "paired_tasks": [
+  "3bea76af",
+  "448fca88",
+  "470c3800",
+  "4df228b6",
+  "618e3498",
+  "64abbd0e",
+  "922a8007",
+  "99ab3677",
+  "a4be4e91",
+  "b5156d65",
+  "ce547438",
+  "d0802430",
+  "eb9e6b55",
+  "f6a577b1",
+  "07f3d861",
+  "0926ce79",
+  "188313c5",
+  "1a62cf1b",
+  "1c3f9b25",
+  "20030cbb"
+ ],
+ "conditions": {
+  "clean": {
+   "s": 1.0,
+   "eta": 0.0,
+   "seed": 0
+  },
+  "s0.5_eta0.1": {
+   "s": 0.5,
+   "eta": 0.1,
+   "seed": 0
+  }
+ },
+ "agent": "cap1",
+ "gate": {
+  "tau": 0.6,
+  "a0": 1.5,
+  "b0": 0.5
+ },
+ "agent_model": "gpt-6.1-sol",
+ "sim_model": "gpt-6-luna",
+ "effort": "low",
+ "codex": {
+  "live_calls": 2,
+  "cache_hits": 255,
+  "by_model": {
+   "gpt-6.1-sol": 2
+  },
+  "max_calls": 300
+ },
+ "wall_time_s": 11.4,
+ "means": {
+  "clean": {
+   "coverage_success": 0.3,
+   "coverage_rate": 0.4066666666666666,
+   "tool_match_rate": 0.5,
+   "param_match_rate": 0.4109126984126984,
+   "execution_success": 1.0,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 0.65,
+   "turns": 3.9,
+   "n_null": 0.0,
+   "n_wrong": 0.0,
+   "n_normal": 0.65
+  },
+  "s0.5_eta0.1": {
+   "coverage_success": 0.3,
+   "coverage_rate": 0.4066666666666666,
+   "tool_match_rate": 0.475,
+   "param_match_rate": 0.4180555555555555,
+   "execution_success": 0.95,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 0.7,
+   "turns": 4.0,
+   "n_null": 0.4,
+   "n_wrong": 0.1,
+   "n_normal": 0.2
+  }
+ }
+}

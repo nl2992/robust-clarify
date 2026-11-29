@@ -14,7 +14,7 @@
 | R019 | M1 | mechanism | 2×2 {adaptive, fixed} × {conditional on, off} × μ∈{0,.1,.2} | sandbox | cost, conditional rate | MUST | DONE: complementary (4–5.5% on vs 1.8–3.1% off) | W6 |
 | R020 | M1 | mechanism | switch diagnostic at matched post-NULL histories | sandbox | switch rate vs Corollary 1 | MUST | DONE: Corollary 1 agrees 300/300 | R3-8 |
 | R021 | M1 | selection | λ and fixed comparator under the 2% cooperative constraint | sandbox dev | C_pop, C_coop | MUST | DONE: m0=.75, λ=2, κ=.1; coop +0.4% | R3-7 |
-| R008 | M2 | baseline | ClarifyBench baseline agent, clean vs (s=0.5, η=0.1) channel (pilot); nominal VoI / SAGE / ClarifyAgent still TODO | ClarifyBench_A (17 short tasks) | coverage, Q/task, turns | MUST | PARTIAL (pilot): questions/task +61% (0.76→1.24), coverage unchanged 0.29; Codex usage limit after 203 calls (`notes/clarifybench_pilot.md`) | reproduce one SAGE number still open |
+| R008 | M2 | baseline | ClarifyBench baseline, RA-VoI gate, cap1, persona; clean vs (s=0.5, η=0.1); nominal VoI / SAGE still TODO | ClarifyBench_A (20 short tasks, 18 headline) | coverage, Q/task, turns | MUST | PARTIAL: baseline Q/task +46% under channel; RA-VoI −32% vs baseline at equal coverage and = baseline on clean; 211 calls (`notes/clarifybench_pilot.md`) | reproduce one SAGE number still open |
 | R009 | M3 | anchor | RA-VoI, update-off, dev-fixed, oracle, max–min | ClarifyBench_A | decision cost + CI | MUST | TODO | 1 backbone, 3 seeds |
 | R022 | M3 | validity | conditional pilot under the execution contract | text-answer env (AskBench/OR-Clarify) | cost, judge-scored branch | MUST | TODO | needs local HF fetch |
 | R010 | M4 | transfer | held-out persona family | ClarifyBench_A + RegretBench | decision cost | MUST | TODO | prior not refit |

@@ -39,3 +39,46 @@ On the 9 tasks where the channel actually changed a reply:
   - get an API key or a local vLLM backend.
 - **Before scaling:** filter out tasks whose ground truth contradicts the query; add the decision-cost metric (questions × c + task loss) to the summary; and run SAGE / nominal VoI next to the baseline (the rest of R008).
 - **Re-run:** `uv run python scripts/run_clarifybench_pilot.py --n 20 --max-calls 300` resumes from saved transcripts and the cache, so the remaining 3 tasks cost only their own calls.
+
+## Agent comparison (2026-11-28 evening, after the quota reset)
+
+**What ran.** I finished the baseline pilot (the last 3 tasks), then ran the gated agents from `src/rclarify/envs/ravoi_agent.py` and `baseline_agents.py` on the same 20 tasks and both conditions:
+- **ravoi:** RA-VoI gate, τ=0.6, Beta(1.5, 0.5) prior on answer propensity.
+- **cap1:** at most one question per request.
+- **persona:** a ClarifyAgent-style persona forecast before asking.
+
+All 20 tasks are paired for every agent. Live Codex calls: baseline 24, ravoi 13, cap1 2, persona 172, so **211 in total**, with 615 cache hits. The usage limit was not hit.
+
+**Cache effect.** Responses are cached by exact prompt, so agents that build the same prompt get the same LLM reply. Trajectories therefore differ only after a gate decision changes what the agent does. This makes the comparison paired and deterministic. It also means the numbers below are single samples, with no sampling variance across agents.
+
+**Headline (18 tasks, excluding the mislabelled 448fca88 and 64abbd0e)**
+
+| agent | condition | coverage success | coverage rate | questions/task | turns/task |
+|---|---|---|---|---|---|
+| baseline | clean | 0.333 | 0.452 | 0.72 | 4.11 |
+| baseline | s=0.5, η=0.1 | 0.333 | 0.452 | **1.06 (+46%)** | 4.78 |
+| **ravoi** | clean | 0.333 | 0.452 | **0.72 (= baseline)** | 4.11 |
+| **ravoi** | s=0.5, η=0.1 | 0.333 | 0.452 | **0.72 (−32% vs baseline)** | 4.11 |
+| cap1 | clean | 0.333 | 0.452 | 0.67 | 4.00 |
+| cap1 | s=0.5, η=0.1 | 0.333 | 0.452 | 0.72 | 4.11 |
+| persona | clean | 0.389 | 0.463 | 0.83 | 4.33 |
+| persona | s=0.5, η=0.1 | 0.333 | 0.452 | 0.72 | 4.11 |
+
+On all 20 tasks the pattern is the same. Baseline asks 0.70 → 1.10 questions per task, while ravoi and cap1 stay at 0.70 under the channel, and coverage is 0.30 for every agent.
+
+**Reading**
+1. **RA-VoI removes the over-asking without losing coverage, and leaves cooperative users untouched.** Under the imperfect channel it cuts questions per task from 1.06 to 0.72 and turns from 4.78 to 4.11, at equal coverage success.
+   - With the clean simulator it is identical to the baseline on every task, so it passes non-inferiority on this sample.
+   - The saving comes from the gate blocking re-asks after a non-answer. In 0926ce79 the baseline asked 4 times after 3 non-answers; ravoi asked once.
+2. **cap1 matches ravoi under the channel, but costs a legitimate question with cooperative users.** On 188313c5 (clean) it asks 1 question where the baseline and ravoi ask 2. That is the fixed-rule failure mode the method is meant to avoid. Coverage is unchanged here, but the sample is too small to see whether that lost question ever matters.
+3. **persona** gains one task under the clean simulator (1a62cf1b, success after asking 1 question the others skipped), and asks more with cooperative users (0.83). Under the channel it behaves like cap1 / ravoi.
+4. **Limits:**
+   - n=18 short tasks, one sample each.
+   - Success is unchanged across agents in the channel condition, so the result is about interaction cost at equal success, not about accuracy.
+   - The ravoi-vs-cap1 difference rests on a single task.
+   - A bigger split, or a decision-cost metric that prices questions, is needed before making claims.
+
+**Next.**
+- Extend to the 1- and 2-follow-up tasks over the next quota windows; the cache keeps finished work.
+- Add the decision-cost column (task loss + c × questions).
+- Run nominal VoI and SAGE for the rest of R008.
