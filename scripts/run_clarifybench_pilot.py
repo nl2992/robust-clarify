@@ -91,6 +91,11 @@ def main() -> None:
         OUT = OUT.parent / f"clarifybench_{tag}"
         RAW = RAW.parent / f"clarifybench_{tag}"
     stress = ("_terse" if args.terse else "") + ("_llmnull" if args.null_style == "llm" else "")
+    # keep grid points and other backbones in their own output dirs (summaries would otherwise overwrite)
+    if (args.s, args.eta) != (0.5, 0.1):
+        stress += f"_s{args.s}_eta{args.eta}"
+    if args.agent_model != "gpt-6.1-sol":
+        stress += f"_{args.agent_model}"
     if stress:
         OUT = OUT.parent / (OUT.name + stress)
         RAW = RAW.parent / (RAW.name + stress)

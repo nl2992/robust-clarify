@@ -154,3 +154,36 @@ That is **245 live calls** in total. The limit message says to retry at **4:23 A
 - After the 4:23 AM reset: baseline at `--n 30` (7 new tasks), persona at `--n 30` (finishing), then ravoi_eta, voi and ravoi_voi at `--n 30`.
 - Then `--n 40` for all agents.
 - Look for tasks where the number of questions changes coverage, since only those can separate RA-VoI from cap-1.
+
+## Batch 4: finishing n = 30 (2026-11-29, after the 09:23 UTC reset)
+
+**What ran.**
+- **baseline `--n 30`:** completed with **0 live calls**. All 7 new tasks were served from the shared cache, because their prompts matched earlier ravoi and cap1 runs.
+- **persona `--n 30`:** stopped at the **Codex usage limit after 54 live calls**, with 28 tasks.
+
+The limit message now says to retry at **Dec 4th, 2026, 2:11 PM local**. That is a multi-day lockout, not the usual hourly reset. Everything else in the batch is blocked until then:
+- the OR-Clarify router check and pilot;
+- ravoi_eta, voi, ravoi_voi;
+- the terse, llm-null, (s, η)-grid and gpt-6-luna stress runs;
+- all `--n 40` runs.
+
+**Paired comparison.** There are 26 tasks finished by all four agents under both conditions, excluding 448fca88 and 64abbd0e: 12 with no follow-up and 14 with one. Cost is (1 − coverage) × 10 + c × questions.
+
+| agent | user | coverage | questions/task | turns | cost c=0.5 | **cost c=1** | cost c=2 |
+|---|---|---|---|---|---|---|---|
+| baseline | cooperative | 0.231 | 1.27 | 5.50 | 8.33 | 8.96 | 10.23 |
+| baseline | noisy (s=.5, η=.1) | 0.231 | 1.35 | 5.73 | 8.37 | **9.04** | 10.38 |
+| RA-VoI | cooperative | 0.231 | 1.27 | 5.50 | 8.33 | 8.96 | 10.23 |
+| RA-VoI | noisy | 0.231 | 1.00 | 5.04 | 8.19 | **8.69 (−3.9%)** | 9.69 |
+| cap-1 | cooperative | 0.231 | 0.92 | 4.92 | 8.15 | 8.62 | 9.54 |
+| cap-1 | noisy | 0.231 | 0.92 | 4.92 | 8.15 | **8.62 (−4.7%)** | 9.54 |
+| persona | cooperative | 0.269 | 1.46 | 5.88 | 8.04 | 8.77 | 10.23 |
+| persona | noisy | 0.231 | 1.04 | 5.15 | 8.21 | 8.73 | 9.77 |
+
+On the one-follow-up tasks with the noisy user (n = 14), questions per task are baseline 1.71, RA-VoI 1.21, persona 1.29 and cap-1 1.07, and coverage is 0.214 for all four.
+
+**Reading**
+- **The baseline's extra questions under noise shrink as tasks are added.** It now asks 1.27 → 1.35 per task (+6%), down from +46% on the first 18 tasks. Several new one-follow-up tasks ask more with the cooperative user than with the noisy one.
+- **RA-VoI** still asks 26% fewer questions than the baseline under noise (1.00 vs 1.35) at equal coverage, and it is identical to the baseline with the cooperative user.
+- **cap-1** stays the cheapest under both users. **persona** keeps its one extra cooperative success.
+- **Coverage** stays low (0.23) and flat across agents, so cost differences come only from questions asked.
