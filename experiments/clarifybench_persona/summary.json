@@ -1,7 +1,7 @@
 {
- "status": "stopped: Codex usage limit (ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 4:23 AM.)",
+ "status": "stopped: Codex usage limit (ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Dec 4th, 2026 2:11 PM.)",
  "n_tasks_requested": 30,
- "n_tasks_paired": 27,
+ "n_tasks_paired": 28,
  "task_order": "fewest-followups",
  "paired_tasks": [
   "3bea76af",
@@ -30,18 +30,23 @@
   "4c1ff7d6",
   "4d5b56af",
   "51fe1486",
-  "53ce2ba3"
+  "53ce2ba3",
+  "5958bed2"
  ],
  "conditions": {
   "clean": {
    "s": 1.0,
    "eta": 0.0,
-   "seed": 0
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned"
   },
   "s0.5_eta0.1": {
    "s": 0.5,
    "eta": 0.1,
-   "seed": 0
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned"
   }
  },
  "agent": "persona",
@@ -54,43 +59,43 @@
  "sim_model": "gpt-6-luna",
  "effort": "low",
  "codex": {
-  "live_calls": 100,
-  "cache_hits": 74,
+  "live_calls": 54,
+  "cache_hits": 12,
   "by_model": {
-   "gpt-6.1-sol": 90,
-   "gpt-6-luna": 10
+   "gpt-6.1-sol": 45,
+   "gpt-6-luna": 9
   },
   "max_calls": 250
  },
- "wall_time_s": 570.0,
+ "wall_time_s": 1048.7,
  "means": {
   "clean": {
-   "coverage_success": 0.25925925925925924,
-   "coverage_rate": 0.4035273368606702,
-   "tool_match_rate": 0.4876543209876543,
-   "param_match_rate": 0.3950617283950617,
-   "execution_success": 0.9259259259259259,
+   "coverage_success": 0.25,
+   "coverage_rate": 0.4010204081632653,
+   "tool_match_rate": 0.49404761904761907,
+   "param_match_rate": 0.4095238095238095,
+   "execution_success": 0.8928571428571429,
    "success": 0.0,
    "exact_match": 0.0,
-   "questions": 1.0740740740740742,
-   "turns": 5.074074074074074,
+   "questions": 1.3928571428571428,
+   "turns": 5.678571428571429,
    "n_null": 0.0,
    "n_wrong": 0.0,
-   "n_normal": 1.0740740740740742
+   "n_normal": 1.3928571428571428
   },
   "s0.5_eta0.1": {
-   "coverage_success": 0.2222222222222222,
-   "coverage_rate": 0.40537918871252204,
-   "tool_match_rate": 0.5061728395061729,
-   "param_match_rate": 0.3811728395061728,
-   "execution_success": 0.8888888888888888,
+   "coverage_success": 0.21428571428571427,
+   "coverage_rate": 0.40280612244897956,
+   "tool_match_rate": 0.5,
+   "param_match_rate": 0.4032738095238095,
+   "execution_success": 0.8571428571428571,
    "success": 0.0,
    "exact_match": 0.0,
-   "questions": 0.9259259259259259,
-   "turns": 4.814814814814815,
-   "n_null": 0.4444444444444444,
-   "n_wrong": 0.07407407407407407,
-   "n_normal": 0.4074074074074074
+   "questions": 1.0,
+   "turns": 5.0,
+   "n_null": 0.5357142857142857,
+   "n_wrong": 0.07142857142857142,
+   "n_normal": 0.39285714285714285
   }
  }
 }
