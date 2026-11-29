@@ -1,0 +1,88 @@
+% ACL 2027 submission draft. Needs acl.sty / acl_natbib.bst from the official ACL template
+% (https://github.com/acl-org/acl-style-files) copied next to this file.
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times,latexsym,amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\title{When to Stop Asking: Reply-History-Aware Communication Decisions for LLM Clarification}
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Value-of-information (VoI) clarification policies for LLM agents assume the user will answer the agent's question, and answer it correctly. Real users often reply ``not sure'', or confidently give a wrong detail. We show that nominal VoI then over-asks: in a controlled sandbox it pays up to 25\% more than an oracle and is worse than never asking whenever answers are unlikely. Max-min robustness does not fix this, because it collapses to never asking. We propose RA-VoI, which keeps a Bayesian belief over the user's answer propensity and error rate alongside the intent. It plans over a menu that includes conditional answers (``if you meant A, \ldots; otherwise \ldots''), and it carries that belief across sessions using outcome feedback. We prove that a single non-answer flips the decision from ask to stop exactly when the posterior mean answer rate crosses a closed-form threshold. We also bound the number of questions wasted on a non-answering user independently of the horizon. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session on, within 2\% of nominal on cooperative users. [ClarifyBench results: pending.]
+\end{abstract}
+
+\section{Introduction}
+% Story: (1) VoI clarification is the principled default (Dong et al.; SAGE-Agent).
+% (2) It inherits an assumption: the reply channel K(y|theta,q) is the agent's own model of a cooperative user.
+% (3) Benchmarks with persona-varied or human-calibrated users (RegretBench, ClarifyMT-Bench, Ask2Decide) show users withhold or misstate facts (43% withholding after a wrong plan in Ask2Decide).
+% (4) What goes wrong: over-asking (Fig. 1), and plain robustness collapses to never-ask.
+% (5) Our answer: learn the user's reply behaviour, gate questions on it, and fall back to conditional answers.
+% Contributions:
+%  C1 a reply-channel view of clarification with an identifiable user model (s, eta);
+%  C2 exact switch and stopping results (Lemma 1, Corollary 1, Prop. 2) and an over-asking bound (Prop. 3);
+%  C3 RA-VoI with cross-session outcome feedback, which makes eta learnable;
+%  C4 evidence in a controlled sandbox and on ClarifyBench with a reply-channel wrapper.
+
+\section{Related Work}
+% VoI / EVPI clarification: Dong et al. 2026; SAGE-Agent; Deng et al. ICML 2026; CIGAsk; AskBench; DialogGRPO.
+% Noisy / persona users: RegretBench (persona robustness), ClarifyMT-Bench + ClarifyAgent (persona forecaster), Ask2Decide (CalOp), over-cooperative simulator critiques.
+% Bayes-adaptive POMDPs, erasure channels, BALAF: credited for the Beta factorisation.
+% Robust MDPs / minimax regret: why they over-conserve here (Sec. 5.2).
+% Source: notes/novelty.md, notes/literature.md.
+
+\section{Problem: Clarification over an Imperfect Reply Channel}
+Intent $\theta \sim p$; question $q$ with labels $g_q(\theta)$ and cost $c(q)$; terminal menu $\mathcal{A}$ = answer, conditional answer with cover set $S$ and fallback, abstain; loss $L(a,\theta)$.
+A persistent user has answer propensity $s$ and conditional error $\eta$:
+\[
+K(\textsc{null})=1-s,\quad K(g_q(\theta))=s(1-\eta),\quad K(y')=\tfrac{s\eta}{m-1}.
+\]
+Only $s$ is identifiable from unlabelled replies within a dialogue. $\eta$ needs outcome feedback.
+
+\section{RA-VoI}
+\paragraph{Belief.} $s\sim\mathrm{Beta}(a,b)$, $\eta$ on a small grid; the exact posterior is a $(t{+}1)$-component Beta mixture under reader confusion. It collapses to $\mathrm{Beta}(a+\#\text{ans}, b+\#\textsc{null})\times p(\theta,\eta)$ with a perfect reader.
+\paragraph{Planning.} Receding-horizon Bayesian lookahead (depth 2) over ask / terminal actions.
+\paragraph{Across sessions.} After execution reveals $\theta$, every reply is NULL, correct or wrong, and the $(s,\eta)$ posterior updates in closed form.
+
+\section{Theory}
+\begin{lemma}[NULL gate]
+$\mathrm{VoI}(q)=\mathbb{E}[s]\,G_q$, where $G_q = R(p)-\sum_r P(r\mid\text{answered})R(p^{q,r})\ge 0$ does not depend on $(a,b)$.
+\end{lemma}
+\begin{corollary}
+With $\tau=\min_{q:G_q>0}c(q)/G_q$, one NULL flips ask$\to$stop iff $\frac{a}{a+b+1}\le\tau<\frac{a}{a+b}$.
+\end{corollary}
+\begin{proposition}
+A depth-1 agent asks a never-answering user exactly $k^*=\min(T,\max(0,\lceil a/\tau-a-b\rceil))$ questions; a fixed-$s$ planner asks $0$ or $T$.
+\end{proposition}
+\begin{proposition}
+If nominal ($s_{\text{nom}}\ge\mathbb{E}[s]$) asks $q^*$ where the true one-step policy stops, the excess is $c(q^*)-\mathbb{E}[s]G_{q^*}<c(q^*)(1-\mathbb{E}[s]/s_{\text{nom}})$.
+\end{proposition}
+% Proofs: Appendix A (from notes/theory.md). Numerical checks: 4e-15, 300/300, 73/73.
+
+\section{Experiments}
+\subsection{Controlled sandbox}
+% Fig. 1 over-asking (+25% at rho=.2; +15% / +39% with misleading replies).
+% Max-min collapses to never-ask; minimax regret only 9% better than never-ask.
+% C1 anchor (single session): -4.9% vs nominal at the 2% cooperative budget; Pareto frontier dominance.
+% Ablations: flat in T (-16.3% at T=5), depth 2 = exact, eta grid insensitive (notes/ablations.md).
+% Sessions: -19.6% from session 2, -26.6% by session 6, within 2.6% of oracle (notes/sessions.md, Fig. sessions).
+\subsection{ClarifyBench with a reply-channel wrapper}
+% Pilot: baseline questions/task +61% under (s=.5, eta=.1) with no coverage gain.
+% Agents: baseline ReAct, RA-VoI gate, cap-1, persona prompt (ClarifyAgent-style), never-ask. [pending Codex runs]
+
+\section{Limitations}
+% Single-dialogue eta is not identifiable; cross-session feedback is required.
+% Pattern reader for non-answers; LLM simulator users; one backbone so far; compute limited to Codex quota.
+
+\bibliography{refs}
+\appendix
+\section{Proofs}
+% Paste from notes/theory.md.
+\end{document}
