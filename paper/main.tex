@@ -126,6 +126,8 @@ Per-user oracle & 9.25 & 6.41 & 1.08 \\
 \label{fig:horizon}
 \end{figure}
 
+\paragraph{Fixed question caps.} A cap on the number of questions is a strong practical baseline. We sweep the question cost $c$ and compare RA-VoI with nominal VoI limited to one or two questions. At $c=1$ and $c=2$ the caps cost less than single-session RA-VoI on the test population, but they cost 26 to 107\% more than the oracle on cooperative users, where RA-VoI stays within 0.3\%. At $c=3$, RA-VoI beats the one-question cap on both populations (11.57 against 11.85 on test, 8.57 against 9.07 on cooperative users). No single cap is best across $c$, while RA-VoI needs no tuned budget.
+
 \paragraph{The $\eta$ limit.} A confident wrong answer looks like a correct one inside a short dialogue. With every user at $\eta=0.2$, never asking is the oracle (10.14), and single-session RA-VoI costs 15.0. Nominal VoI costs 15.9. Adding ``did you mean X?'' confirmation questions does not change this, because the planner still trusts the answers it receives.
 
 \paragraph{Returning users.} Outcome feedback fixes the $\eta$ limit (Figure~\ref{fig:sessions}). Each user returns for six sessions with a fresh intent, and execution reveals the intent after each one. Carrying $(s,\eta)$ forward cuts the test cost from 12.29 to 10.39 in session 2 ($-19.6\%$ against nominal VoI) and to 9.49 by session 6 ($-26.6\%$). Session 6 is 6.4\% below never asking and 2.6\% above the per-user oracle. Cooperative cost stays within the 2\% budget at every session, at worst +1.7\%. For users with $\eta=0.2$ the cost falls from 15.02 to 10.38, close to the oracle's 10.14. Carrying only $s$ plateaus at 10.82 on the test population, so most of the remaining gain comes from detecting wrong answers.
