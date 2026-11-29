@@ -64,3 +64,11 @@ def test_eta_feedback_closes_gate_after_tool_errors():
     ag.tool_executor.execute_tool_call("x")
     assert ag.n_wrong == 2 and ag.gate_value < 0.6
     assert ag._reason("r", [])[1] == "tool_call"                   # blocked by eta, not by s
+
+
+def test_hedged_answer_with_content_is_an_answer():
+    from rclarify.envs.ravoi_agent import is_non_answer
+    assert is_non_answer("Hmm, I'm not sure, sorry.")
+    assert not is_non_answer("I'm not sure exactly, but roughly 40 units per day should be fine.")
+    assert not is_non_answer("I don't remember the exact policy wording, but every warehouse has to ship from its own region first and "
+                             "overtime is allowed only on weekdays, with the planning horizon covering the whole quarter.")

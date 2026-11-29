@@ -34,7 +34,13 @@ def is_non_answer(reply: str | None) -> bool:
     if reply is None:
         return True
     text = reply.strip()
-    return len(text) == 0 or bool(NON_ANSWER.search(text))
+    if len(text) == 0:
+        return True
+    if not NON_ANSWER.search(text):
+        return False
+    # A hedge followed by real content ("I'm not sure, but it's about 40 units a day") is an answer:
+    # treat replies that carry a number or run long as answers (OR-Clarify cases 027 and 072).
+    return not (re.search(r"\d", text) or len(text.split()) > 25)
 
 
 ETAS = (0.0, 0.05, 0.15, 0.3)
