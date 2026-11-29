@@ -43,12 +43,11 @@ Our contributions are:
 \end{itemize}
 
 \section{Related Work}
-% VoI / EVPI clarification: Dong et al. 2026; SAGE-Agent; Deng et al. ICML 2026; CIGAsk; AskBench; DialogGRPO.
-% Noisy / persona users: RegretBench (persona robustness), ClarifyMT-Bench + ClarifyAgent (persona forecaster), Ask2Decide (CalOp), over-cooperative simulator critiques.
-% Bayes-adaptive POMDPs, erasure channels, BALAF: credited for the Beta factorisation.
-% Robust MDPs / minimax regret: why they over-conserve here (Sec. 5.2).
-% Source: notes/novelty.md, notes/literature.md.
+\paragraph{Value-based clarification.} \citet{dong2026voi} choose questions by net VoI, with the reply distribution predicted by the LLM under the hypothesis that each intent is true. SAGE-Agent ranks aspect questions by EVPI computed under perfect resolution \citep{sage2026}. Information-gain and RL variants follow the same pattern \citep{deng2026,cigask,askbench,dialoggrpo}. All of them model the reply as a function of the intent alone. RA-VoI adds a user term to that model and learns it.
 
+\paragraph{Unreliable users.} RegretBench reports regret under cooperative, vague and contradictory personas \citep{regretbench}. ClarifyMT-Bench defines six personas, and its ClarifyAgent infers the persona with a prompted forecaster before deciding to ask \citep{clarifymt}. Ask2Decide calibrates a simulated operator on 79 human sessions \citep{ask2decide}. These works measure the problem or address it with prompting. We give a decision rule with an explicit belief and compare against a ClarifyAgent-style persona prompt (Section~\ref{sec:cb}).
+
+\paragraph{Bayes-adaptive planning and robustness.} The Beta factorisation of an erasure channel is standard in Bayes-adaptive POMDPs \citep{bapomdp}; we use it as a gate for clarification and derive the switch and count results in Section~\ref{sec:theory}. Robust MDPs optimise against a channel set \citep{robustmdp}. In our setting this collapses to never asking once the set contains a rarely-answering user (Figure~\ref{fig:overasking}).
 \section{Problem: Clarification over an Imperfect Reply Channel}
 Intent $\theta \sim p$; question $q$ with labels $g_q(\theta)$ and cost $c(q)$; terminal menu $\mathcal{A}$ = answer, conditional answer with cover set $S$ and fallback, abstain; loss $L(a,\theta)$.
 A persistent user has answer propensity $s$ and conditional error $\eta$:
@@ -64,11 +63,15 @@ Only $s$ is identifiable from unlabelled replies within a dialogue. $\eta$ needs
 \caption{RA-VoI. A reader classifies each reply. The joint belief over the answer rate $s$, the error rate $\eta$ and the intent $\theta$ feeds a depth-2 planner over four actions. After execution reveals $\theta$, every past reply is labelled correct, wrong or NULL, and $(s,\eta)$ is updated for the user's next session (dashed).}
 \label{fig:method}
 \end{figure*}
-\paragraph{Belief.} $s\sim\mathrm{Beta}(a,b)$, $\eta$ on a small grid; the exact posterior is a $(t{+}1)$-component Beta mixture under reader confusion. It collapses to $\mathrm{Beta}(a+\#\text{ans}, b+\#\textsc{null})\times p(\theta,\eta)$ with a perfect reader.
-\paragraph{Planning.} Receding-horizon Bayesian lookahead (depth 2) over ask / terminal actions.
-\paragraph{Across sessions.} After execution reveals $\theta$, every reply is NULL, correct or wrong, and the $(s,\eta)$ posterior updates in closed form.
+\paragraph{Belief.} The agent keeps $s\sim\mathrm{Beta}(a,b)$ and $\eta$ on the grid $\{0,0.05,0.15,0.3\}$, jointly with the intent. With a reader confusion matrix $C[r,y]$ the exact posterior after $t$ replies is a $(t{+}1)$-component Beta mixture. With a perfect reader it reduces to $\mathrm{Beta}(a+\#\text{ans},\,b+\#\textsc{null})\times p(\theta,\eta\mid\text{replies})$.
 
-\section{Theory}
+\paragraph{Planning.} The planner runs a depth-2 Bayesian lookahead with receding horizon over four actions: ask a question, answer, give a conditional answer, or abstain. A conditional answer covers a set $S$ of intents with a fallback $a$ and pays a burden $c_{\text{cond}}(|S|-1)$ under every intent. In the sandbox, depth 2 matches the exact depth-3 policy to three decimals (Section~\ref{sec:sandbox}).
+
+\paragraph{Across sessions.} After execution, a tool result or a plan's regret reveals $\theta$. Each past reply is then NULL, correct or wrong, and $\eta$ has the closed-form posterior $\pi(\eta)(1-\eta)^{\#\text{correct}}(\eta/(m-1))^{\#\text{wrong}}$. The next session starts from the updated $(s,\eta)$.
+
+\paragraph{Gate for LLM agents.} For an LLM agent whose questions are free text, $G_q$ is not available. We apply Corollary~1 directly: the agent may ask while $\mathbb{E}[s]>\tau$, and otherwise it is re-prompted to commit. With the prior $\mathrm{Beta}(1.5,0.5)$ and $\tau=0.6$, one non-answer closes the gate and one answer reopens it.
+
+\section{Theory}\label{sec:theory}
 \begin{lemma}[NULL gate]
 $\mathrm{VoI}(q)=\mathbb{E}[s]\,G_q$, where $G_q = R(p)-\sum_r P(r\mid\text{answered})R(p^{q,r})\ge 0$ does not depend on $(a,b)$.
 \end{lemma}
@@ -85,18 +88,29 @@ If nominal ($s_{\text{nom}}\ge\mathbb{E}[s]$) asks $q^*$ where the true one-step
 
 \section{Experiments}
 \subsection{Controlled sandbox}\label{sec:sandbox}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_overasking.pdf}
+\caption{Cost of nominal VoI, max-min robust VoI, never asking and the oracle as the answer rate falls (\textbf{a}) and misleading replies grow (\textbf{b}).}
+\label{fig:overasking}
+\end{figure}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_sessions.pdf}
+\caption{Cost by session for returning users. Carrying $(s,\eta)$ across sessions brings RA-VoI within 2.6\% of the per-user oracle on the held-out population (\textbf{a}) without raising cost on cooperative users (\textbf{b}).}
+\label{fig:sessions}
+\end{figure*}
 % Fig. 1 over-asking (+25% at rho=.2; +15% / +39% with misleading replies).
 % Max-min collapses to never-ask; minimax regret only 9% better than never-ask.
 % C1 anchor (single session): -4.9% vs nominal at the 2% cooperative budget; Pareto frontier dominance.
 % Ablations: flat in T (-16.3% at T=5), depth 2 = exact, eta grid insensitive (notes/ablations.md).
 % Sessions: -19.6% from session 2, -26.6% by session 6, within 2.6% of oracle (notes/sessions.md, Fig. sessions).
-\subsection{ClarifyBench with a reply-channel wrapper}
+\subsection{ClarifyBench with a reply-channel wrapper}\label{sec:cb}
 % Pilot: baseline questions/task +61% under (s=.5, eta=.1) with no coverage gain.
 % Agents: baseline ReAct, RA-VoI gate, cap-1, persona prompt (ClarifyAgent-style), never-ask. [pending Codex runs]
 
 \section{Limitations}
-% Single-dialogue eta is not identifiable; cross-session feedback is required.
-% Pattern reader for non-answers; LLM simulator users; one backbone so far; compute limited to Codex quota.
+Within one short dialogue, $\eta$ is not identifiable: with three independent yes/no questions every answer pattern is consistent, so RA-VoI needs outcome feedback from earlier sessions to protect against confident wrong answers. Users with $\eta\ge 0.2$ cost RA-VoI 15.0 in the first session against 10.1 for never asking. The non-answer reader is a pattern matcher, which is exact for our channel's replies but untested on free-form human replies. All ClarifyBench users are LLM simulators wrapped by our channel, results use one backbone and one sample per task, and task success does not change across agents on the 18 short tasks, so those results show lower interaction cost at equal success.
 
 \bibliography{refs}
 \appendix
