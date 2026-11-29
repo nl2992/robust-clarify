@@ -137,21 +137,21 @@ Per-user oracle & 9.25 & 6.41 & 1.08 \\
 \centering\small
 \begin{tabular}{lcccc}
 \toprule
-Users & Policy & S1 & S2 & S4 \\
+Users & Policy & S1 & S4 & S6 \\
 \midrule
-Held-out & shared $s$ & 9.87 & 9.38 & 8.86 \\
-         & grouped $u$ & 10.35 & 9.39 & \textbf{8.50} \\
-Yes/no only & shared $s$ & 11.45 & 10.58 & 10.30 \\
-            & grouped $u$ & 10.73 & 10.74 & \textbf{9.33} \\
-No difference & shared $s$ & 9.35 & 9.09 & \textbf{8.60} \\
-              & grouped $u$ & 10.29 & 9.20 & 8.64 \\
+Held-out & shared $s$ & 9.87 & 8.86 & 8.68 \\
+         & grouped $u$ & 10.35 & 8.50 & \textbf{8.25} \\
+Yes/no only & shared $s$ & 11.45 & 10.30 & 10.24 \\
+            & grouped $u$ & 10.73 & 9.33 & \textbf{8.97} \\
+No difference & shared $s$ & 9.35 & 8.60 & \textbf{8.43} \\
+              & grouped $u$ & 10.29 & 8.64 & 8.46 \\
 \bottomrule
 \end{tabular}
-\caption{Decision cost by session (S1, S2, S4) when both agents carry their user belief and $\eta$ across sessions. Nominal VoI costs 11.38 on the held-out users and the per-user oracle 7.87.}
+\caption{Decision cost by session (S1, S4, S6) when both agents carry their user belief and $\eta$ across sessions. Nominal VoI costs 11.38 on the held-out users and the per-user oracle 7.87.}
 \label{tab:answerability}
 \end{table}
 
-\paragraph{Results.} Within one session the grouped model helps the users it targets: it costs 6.2\% less on users who answer only yes/no questions. On the mixed population it costs 4.8\% more, because telling these users apart from disengaged ones uses a turn of a three-question budget. Across sessions the grouped agent overtakes the shared-$s$ agent from session 3 (Table~\ref{tab:answerability}, Figure~\ref{fig:answerability}). By session 4 it costs 4.0\% less on the held-out population and 9.4\% less on yes/no-only users. When question types do not differ, the extra flexibility costs 0.5\%. Carrying $u$ without $\eta$ backfires on yes/no-only users (11.26 at session 4), because the agent learns to rely on answers that are wrong up to 30\% of the time. This matches the single-propensity result: answer rate and error rate have to be learned together.
+\paragraph{Results.} Within one session the grouped model helps the users it targets: it costs 6.2\% less on users who answer only yes/no questions. On the mixed population it costs 4.8\% more, because telling these users apart from disengaged ones uses a turn of a three-question budget. Across sessions the grouped agent overtakes the shared-$s$ agent from session 3 (Table~\ref{tab:answerability}, Figure~\ref{fig:answerability}). By session 6 it costs 4.9\% less on the held-out population (8.25 against 8.68) and 12.4\% less on yes/no-only users (8.97 against 10.24). On the held-out population this is 27.5\% below nominal VoI and 4.9\% above the per-user oracle. When question types do not differ, the extra flexibility costs at most 0.5\%. Carrying $u$ without $\eta$ backfires on yes/no-only users (11.24 at session 6), because the agent learns to rely on answers that are wrong up to 30\% of the time. This matches the single-propensity result: answer rate and error rate have to be learned together.
 
 \begin{figure*}[t]
 \centering
