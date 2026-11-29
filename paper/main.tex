@@ -16,20 +16,31 @@
 \maketitle
 
 \begin{abstract}
-Value-of-information (VoI) clarification policies for LLM agents assume the user will answer the agent's question, and answer it correctly. Real users often reply ``not sure'', or confidently give a wrong detail. We show that nominal VoI then over-asks: in a controlled sandbox it pays up to 25\% more than an oracle and is worse than never asking whenever answers are unlikely. Max-min robustness does not fix this, because it collapses to never asking. We propose RA-VoI, which keeps a Bayesian belief over the user's answer propensity and error rate alongside the intent. It plans over a menu that includes conditional answers (``if you meant A, \ldots; otherwise \ldots''), and it carries that belief across sessions using outcome feedback. We prove that a single non-answer flips the decision from ask to stop exactly when the posterior mean answer rate crosses a closed-form threshold. We also bound the number of questions wasted on a non-answering user independently of the horizon. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session on, within 2\% of nominal on cooperative users. [ClarifyBench results: pending.]
+Value-of-information (VoI) policies for clarifying questions assume that the user answers, and answers correctly. Users often reply ``not sure'' or give a confident wrong detail. Under such replies, nominal VoI over-asks. In a controlled sandbox it costs 25\% more than an oracle when the answer rate is 0.2, and it is worse than never asking whenever the answer rate is below 0.4. Max-min robust VoI avoids this only by never asking, which costs 58\% more on cooperative users. We propose RA-VoI, which keeps a Bayesian belief over the user's answer rate and error rate alongside the intent. It plans over a menu that includes conditional answers, and it carries the user belief across sessions through outcome feedback. We show that one non-answer flips the decision from asking to stopping exactly when the posterior mean answer rate crosses a closed-form threshold, and that the number of questions spent on a user who never answers does not grow with the question budget. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session onward and stays within 2\% of nominal VoI on cooperative users. On 18 ClarifyBench tasks with a simulated noisy user, it asks 32\% fewer questions than the benchmark's agent at equal task success.
 \end{abstract}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_teaser.pdf}
+\caption{\textbf{a} A user who cannot answer keeps receiving questions. \textbf{b} Nominal VoI keeps asking, and max-min robust VoI never asks. \textbf{c} RA-VoI lowers its belief about the user's answer rate after a non-answer and switches to a conditional answer once that belief falls below the threshold $\tau$ (Corollary~1).}
+\label{fig:teaser}
+\end{figure*}
+
 \section{Introduction}
-% Story: (1) VoI clarification is the principled default (Dong et al.; SAGE-Agent).
-% (2) It inherits an assumption: the reply channel K(y|theta,q) is the agent's own model of a cooperative user.
-% (3) Benchmarks with persona-varied or human-calibrated users (RegretBench, ClarifyMT-Bench, Ask2Decide) show users withhold or misstate facts (43% withholding after a wrong plan in Ask2Decide).
-% (4) What goes wrong: over-asking (Fig. 1), and plain robustness collapses to never-ask.
-% (5) Our answer: learn the user's reply behaviour, gate questions on it, and fall back to conditional answers.
-% Contributions:
-%  C1 a reply-channel view of clarification with an identifiable user model (s, eta);
-%  C2 exact switch and stopping results (Lemma 1, Corollary 1, Prop. 2) and an over-asking bound (Prop. 3);
-%  C3 RA-VoI with cross-session outcome feedback, which makes eta learnable;
-%  C4 evidence in a controlled sandbox and on ClarifyBench with a reply-channel wrapper.
+An LLM agent that receives an underspecified request can ask a clarifying question or act on its best guess. VoI and EVPI policies make this choice by comparing the expected loss reduction from a question with the question's cost \citep{dong2026voi,sage2026}. The reduction is computed under the agent's own model of the reply, and that model assumes a cooperative user who knows the answer.
+
+Benchmarks with persona-varied or human-calibrated users contradict this assumption. RegretBench and ClarifyMT-Bench include vague and contradictory personas, and agent rewards drop under them \citep{regretbench,clarifymt}. In Ask2Decide's human sessions, people withheld the correcting fact in 43\% of replies after a wrong plan \citep{ask2decide}.
+
+When replies are unreliable, a policy that assumes reliable replies asks questions that are not worth their cost (Figure~\ref{fig:teaser}b). The obvious fix, optimising against the worst reply channel in a set, collapses to never asking once the set contains a user who rarely answers (Section~\ref{sec:sandbox}). The agent has to learn how the user in front of it replies.
+
+RA-VoI does this with a joint belief over the intent and two user parameters: the probability $s$ that the user answers at all, and the probability $\eta$ that an answer is wrong (Figure~\ref{fig:method}). Non-answers identify $s$ within a dialogue. Wrong answers identify $\eta$ only once an outcome reveals the intent, so RA-VoI carries $(s,\eta)$ across sessions. When asking stops paying, the planner can commit, abstain, or give a conditional answer that covers the remaining intents.
+
+Our contributions are:
+\begin{itemize}
+\item a reply-channel model of clarification with an identifiable user part $(s,\eta)$, and RA-VoI, which plans over ask, answer, conditional answer and abstain under that model;
+\item exact results for when one non-answer stops the questions (Corollary~1), how many questions a non-answering user receives (Proposition~2), and how much nominal VoI loses per question (Proposition~3), each checked numerically on 300 random problems;
+\item sandbox evidence that cross-session outcome feedback cuts cost by 20--27\% relative to nominal VoI within the 2\% cooperative budget, and ClarifyBench evidence that the RA-VoI gate removes 32\% of questions at equal success.
+\end{itemize}
 
 \section{Related Work}
 % VoI / EVPI clarification: Dong et al. 2026; SAGE-Agent; Deng et al. ICML 2026; CIGAsk; AskBench; DialogGRPO.
@@ -47,6 +58,12 @@ K(\textsc{null})=1-s,\quad K(g_q(\theta))=s(1-\eta),\quad K(y')=\tfrac{s\eta}{m-
 Only $s$ is identifiable from unlabelled replies within a dialogue. $\eta$ needs outcome feedback.
 
 \section{RA-VoI}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_method.pdf}
+\caption{RA-VoI. A reader classifies each reply. The joint belief over the answer rate $s$, the error rate $\eta$ and the intent $\theta$ feeds a depth-2 planner over four actions. After execution reveals $\theta$, every past reply is labelled correct, wrong or NULL, and $(s,\eta)$ is updated for the user's next session (dashed).}
+\label{fig:method}
+\end{figure*}
 \paragraph{Belief.} $s\sim\mathrm{Beta}(a,b)$, $\eta$ on a small grid; the exact posterior is a $(t{+}1)$-component Beta mixture under reader confusion. It collapses to $\mathrm{Beta}(a+\#\text{ans}, b+\#\textsc{null})\times p(\theta,\eta)$ with a perfect reader.
 \paragraph{Planning.} Receding-horizon Bayesian lookahead (depth 2) over ask / terminal actions.
 \paragraph{Across sessions.} After execution reveals $\theta$, every reply is NULL, correct or wrong, and the $(s,\eta)$ posterior updates in closed form.
@@ -67,7 +84,7 @@ If nominal ($s_{\text{nom}}\ge\mathbb{E}[s]$) asks $q^*$ where the true one-step
 % Proofs: Appendix A (from notes/theory.md). Numerical checks: 4e-15, 300/300, 73/73.
 
 \section{Experiments}
-\subsection{Controlled sandbox}
+\subsection{Controlled sandbox}\label{sec:sandbox}
 % Fig. 1 over-asking (+25% at rho=.2; +15% / +39% with misleading replies).
 % Max-min collapses to never-ask; minimax regret only 9% better than never-ask.
 % C1 anchor (single session): -4.9% vs nominal at the 2% cooperative budget; Pareto frontier dominance.
