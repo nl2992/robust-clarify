@@ -22,6 +22,10 @@ GT = REPO / "external" / "ClarifyBench" / "ClarifyBench" / "ClarifyBench_A"
 OUT = EXP / "clarifybench_summary"
 AGENTS = {"baseline": "clarifybench_pilot", "cap1": "clarifybench_cap1", "persona": "clarifybench_persona",
           "ravoi": "clarifybench_ravoi_tau0.6_a1.5_b0.5"}
+# added once they have results (paired tasks are the intersection over all included agents)
+OPTIONAL = {"ravoi_eta": "clarifybench_ravoi_eta_tau0.6_a1.5_b0.5", "voi": "clarifybench_voi",
+            "ravoi_voi": "clarifybench_ravoi_voi_tau0.6_a1.5_b0.5"}
+AGENTS.update({k: v for k, v in OPTIONAL.items() if (EXP / v / "per_task.csv").exists()})
 MISLABELLED = {"448fca88", "64abbd0e"}
 L = 10.0
 C_VALUES = (0.5, 1.0, 2.0)
