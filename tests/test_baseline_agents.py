@@ -26,3 +26,19 @@ def test_persona_prompt_is_added():
     ag = make_persona_agent_class(FakeReact)()
     ag._reason("r", [])
     assert ag.prompts[-1].endswith(PERSONA_NOTE)
+
+
+def test_voi_agents_nominal_vs_adaptive():
+    from rclarify.envs.baseline_agents import make_voi_agent_class
+
+    class FakeVoI(FakeReact):
+        def _call_llm_with_tracking(self, prompt, interaction_type, **kw):
+            return {"p_now": 0.5, "p_after": 0.7}              # VoI = 0.2 * 10 = 2 > cost 1.2 at s = 1
+
+    nom = make_voi_agent_class(FakeVoI, loss=10, cost=1.2)()
+    ada = make_voi_agent_class(FakeVoI, loss=10, cost=1.2, adaptive=True)()
+    for ag in (nom, ada):
+        assert ag._reason("r", [])[1] == "ask_question"
+        ag.process_clarification("r", "Not sure, sorry.", "q")
+    assert nom._reason("r", [])[1] == "ask_question"          # nominal ignores the non-answer
+    assert ada._reason("r", [])[1] == "tool_call"             # E[s] = 0.5 -> 1.0 < 1.2: commit

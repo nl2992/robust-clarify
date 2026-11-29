@@ -31,7 +31,7 @@ sys.path.insert(0, str(CB))
 from rclarify.envs.clarifybench import ReplyChannelConfig, make_channel_simulator_class  # noqa: E402
 from rclarify.envs.ravoi_agent import make_gated_agent_class  # noqa: E402
 from rclarify.envs.baseline_agents import (make_cap_agent_class, make_never_ask_agent_class,  # noqa: E402
-                                           make_persona_agent_class)
+                                           make_persona_agent_class, make_voi_agent_class)
 from rclarify.llm.codex_provider import (CodexBudget, CodexBudgetExceeded, CodexChat,  # noqa: E402
                                          CodexUsageLimit, make_clarifybench_provider)
 
@@ -74,7 +74,7 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
-    ap.add_argument("--agent", choices=["baseline", "ravoi", "ravoi_eta", "persona", "cap1", "never"], default="baseline",
+    ap.add_argument("--agent", choices=["baseline", "ravoi", "ravoi_eta", "voi", "ravoi_voi", "persona", "cap1", "never"], default="baseline",
                     help="baseline = ClarifyBench ReactAgent; ravoi = RA-VoI NULL gate; persona = ClarifyAgent-style "
                          "persona prompt; cap1 = at most one question per task; never = never ask")
     ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
@@ -138,6 +138,9 @@ def main() -> None:
                     "ravoi_eta": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log,
                                                                 use_eta=True),
                     "persona": lambda: make_persona_agent_class(ReactAgent, gate_log),
+                    "voi": lambda: make_voi_agent_class(ReactAgent, log=gate_log),
+                    "ravoi_voi": lambda: make_voi_agent_class(ReactAgent, adaptive=True, a0=args.a0, b0=args.b0,
+                                                              log=gate_log),
                     "cap1": lambda: make_cap_agent_class(ReactAgent, 1, gate_log),
                     "never": lambda: make_never_ask_agent_class(ReactAgent, gate_log),
                 }[args.agent]()

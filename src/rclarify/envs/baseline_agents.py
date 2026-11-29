@@ -67,3 +67,70 @@ def make_persona_agent_class(base_cls, log: List[Dict[str, Any]] | None = None):
             return super().process_clarification(original_request, clarification, question)
 
     return PersonaAgent
+
+
+# ---------------- LLM-scored value of information (Dong et al. style) ----------------
+VOI_PROMPT = """You are deciding whether a clarifying question is worth asking.
+
+REQUEST AND CONTEXT:
+{request}
+
+CANDIDATE QUESTION: {question}
+
+Estimate two probabilities:
+- p_now: the probability that you would complete the user's request correctly if you acted NOW on your best guess.
+- p_after: the probability you would complete it correctly AFTER the user gives a clear answer to the question.
+
+Respond in JSON: {{"p_now": number between 0 and 1, "p_after": number between 0 and 1}}"""
+
+
+def make_voi_agent_class(base_cls, loss: float = 10.0, cost: float = 1.0, adaptive: bool = False,
+                         a0: float = 1.5, b0: float = 0.5, log: List[Dict[str, Any]] | None = None):
+    """Ask only if expected net value is positive: E[s] * (p_after - p_now) * loss > cost.
+
+    adaptive=False is nominal VoI (Dong et al.: the user is assumed to answer, E[s] = 1).
+    adaptive=True multiplies by the RA-VoI posterior mean answer rate (Lemma 1), so it is the
+    LLM-scored version of RA-VoI. One extra LLM call per question the base agent wants to ask."""
+    log = log if log is not None else []
+
+    class VoIAgent(base_cls):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            self.n_answered, self.n_null = 0, 0
+
+        @property
+        def mean_s(self) -> float:
+            return (a0 + self.n_answered) / (a0 + b0 + self.n_answered + self.n_null) if adaptive else 1.0
+
+        def _voi(self, request, question):
+            try:
+                r = self._call_llm_with_tracking(prompt=VOI_PROMPT.format(request=request, question=question),
+                                                 interaction_type="voi_estimate",
+                                                 response_model={"p_now": "number", "p_after": "number"},
+                                                 max_tokens=200)
+                p_now = min(max(float(r.get("p_now", 0.5)), 0.0), 1.0)
+                p_after = min(max(float(r.get("p_after", 0.5)), 0.0), 1.0)
+            except Exception:
+                p_now, p_after = 0.5, 0.5
+            return p_now, p_after
+
+        def _reason(self, request, observations):
+            reasoning, action, result = super()._reason(request, observations)
+            if action != "ask_question":
+                return reasoning, action, result
+            p_now, p_after = self._voi(request, result)
+            net = self.mean_s * (p_after - p_now) * loss - cost
+            log.append({"event": "voi", "p_now": p_now, "p_after": p_after, "mean_s": self.mean_s, "net": net})
+            if net > 0:
+                return reasoning, action, result
+            log.append({"event": "blocked"})
+            return super()._reason(request + COMMIT_NOTE, observations)
+
+        def process_clarification(self, original_request, clarification, question):
+            if is_non_answer(clarification):
+                self.n_null += 1
+            else:
+                self.n_answered += 1
+            return super().process_clarification(original_request, clarification, question)
+
+    return VoIAgent
