@@ -16,7 +16,7 @@
 \maketitle
 
 \begin{abstract}
-Value-of-information (VoI) policies for clarifying questions assume that the user answers, and answers correctly. Users often reply ``not sure'' or give a confident wrong detail. Under such replies, nominal VoI over-asks. In a controlled sandbox it costs 25\% more than an oracle when the answer rate is 0.2, and it is worse than never asking whenever the answer rate is below 0.4. Max-min robust VoI avoids this only by never asking, which costs 58\% more on cooperative users. We propose RA-VoI, which keeps a Bayesian belief over the user's answer rate and error rate alongside the intent. It plans over a menu that includes conditional answers, and it carries the user belief across sessions through outcome feedback. We show that one non-answer flips the decision from asking to stopping exactly when the posterior mean answer rate crosses a closed-form threshold, and that the number of questions spent on a user who never answers does not grow with the question budget. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session onward and stays within 2\% of nominal VoI on cooperative users. On 26 ClarifyBench tasks with a simulated noisy user, it asks 26\% fewer questions than the benchmark's agent at equal task success, and it behaves exactly like that agent with a cooperative user.
+Value-of-information (VoI) policies for clarifying questions assume that the user answers, and answers correctly. Users often reply ``not sure'' or give a confident wrong detail. Under such replies, nominal VoI over-asks. In a controlled sandbox it costs 25\% more than an oracle when the answer rate is 0.2, and it is worse than never asking whenever the answer rate is below 0.4. Max-min robust VoI avoids this only by never asking, which costs 58\% more on cooperative users. We propose RA-VoI, which keeps a Bayesian belief over the user's answer rate and error rate alongside the intent. It plans over a menu that includes conditional answers, and it carries the user belief across sessions through outcome feedback. We show that one non-answer flips the decision from asking to stopping exactly when the posterior mean answer rate crosses a closed-form threshold, and that the number of questions spent on a user who never answers does not grow with the question budget. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session onward and stays within 2\% of nominal VoI on cooperative users. On 26 ClarifyBench tasks with a simulated noisy user, it asks 26\% fewer questions than the benchmark's agent at equal task success, and it behaves exactly like that agent with a cooperative user. With a second backbone it is cheaper than that agent in all five noisy settings we tried. On OR-Clarify, with a planning step shared by all agents, it cuts decision cost by 23\% under a noisy client.
 \end{abstract}
 
 \begin{figure*}[t]
@@ -187,6 +187,27 @@ RA-VoI   & coop. & 0.231 & 1.27 & 8.96 \\
 
 \paragraph{Results.} The noisy user raises the baseline's questions from 1.27 to 1.35 per task (+6\%) with no change in coverage success (Table~\ref{tab:cb}, Figure~\ref{fig:cb}). On the first 18 tasks the rise was +46\% (0.72 to 1.06), so the size of this effect varies across tasks. RA-VoI asks 1.00 questions under the noisy user, 26\% fewer than the baseline, at the same coverage. Its decision cost is 3.9\% below the baseline. With the cooperative user it matches the baseline on every task. On the 14 one-follow-up tasks the gap in questions is wider: 1.21 for RA-VoI against 1.71 for the baseline. The strongest competitor on cost is the cap of one question per request, at 8.62 under both users ($-4.7\%$ against the baseline under noise). Coverage is flat at 0.23 for every agent except one extra persona success, so on this sample cost differences come only from the number of questions, and a cap loses nothing by removing them. The persona prompt has the lowest cooperative cost (8.77 against 8.96) for the same reason. Separating the gates on cost needs tasks where a second question changes success, which the terse-user and OR-Clarify runs are designed to supply.
 
+\paragraph{Second backbone and stress tests.} We repeat the comparison with gpt-6-luna as agent and user simulator on 28 paired tasks (Table~\ref{tab:cb-luna}). This backbone asks more under the noisy user (1.71 to 2.21 questions) and its coverage is lower (0.07 to 0.25), so its numbers are not comparable with Table~\ref{tab:cb}. RA-VoI is again identical to the baseline with the cooperative user. Under the noisy user it asks 1.00 questions against 2.21 and costs 10.29 against 11.14 ($-7.7\%$). It is cheaper than the baseline in all five noisy settings we tried, by 2\% to 8\%: a terse user who answers only the first detail of a question (10.89 against 11.36), $s=0.3$ (11.00 against 11.96), $s=0.8$ (10.11 against 10.32), and $\eta=0.2$ (10.29 against 11.18). The persona prompt is the strongest agent on this backbone (9.00 cooperative, 9.93 noisy), because its targeting raises coverage to 0.25, and the one-question cap is within 0.2 of RA-VoI in most settings. The two methods act on different things: the persona prompt changes which question is asked, and the gate changes whether to ask again. Combining them is a prompt change on top of the same gate. When the simulator writes its own non-answers instead of canned ones, the pattern reader misses them and RA-VoI reduces to the baseline (10.89 for both). A model-based reader is the fix (Section~\ref{sec:limits}).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+User & Baseline & RA-VoI \\
+\midrule
+cooperative & 9.93 & 9.93 \\
+noisy ($s=0.5,\eta=0.1$) & 11.14 & \textbf{10.29} \\
+terse & 11.36 & \textbf{10.89} \\
+$s=0.3,\eta=0.1$ & 11.96 & \textbf{11.00} \\
+$s=0.8,\eta=0.1$ & 10.32 & \textbf{10.11} \\
+$s=0.5,\eta=0.2$ & 11.18 & \textbf{10.29} \\
+LLM-written non-answers & 10.89 & 10.89 \\
+\bottomrule
+\end{tabular}
+\caption{ClarifyBench decision cost with gpt-6-luna as agent and user, 28 paired tasks. For reference, under the default noisy user the one-question cap costs 10.18 and the persona prompt 9.93.}
+\label{tab:cb-luna}
+\end{table}
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_clarifybench.pdf}
@@ -201,7 +222,7 @@ RA-VoI   & coop. & 0.231 & 1.27 & 8.96 \\
 
 \paragraph{With a shared planning step.} The planning step is one extra model call, identical for every agent, that lists up to six requirements missing from the brief. It fixes targeting with the clean client: the baseline resolves 10 of 18 requirements instead of 4, and its cost falls from 10.1 to 8.4, below the one-question cap (9.1). It also makes the agent ask more, 5.3 questions per case with the clean client and 6.3 with the noisy one, where the baseline's cost rises to 13.4 (Figure~\ref{fig:or}). With the same step, RA-VoI asks 3.2 questions under the noisy client, resolves the same requirements as the baseline, and costs 10.3 ($-23\%$). With the clean client it is identical to the baseline (8.4), the lowest cost of the four agents. The cap is the strongest competitor under noise (9.6, against 10.3 for RA-VoI), but it resolves 4 of 18 requirements with the clean client against 10 for RA-VoI. RA-VoI is therefore the only agent within 8\% of the best cost in both conditions. These are 10 cases, so the gaps are within about one standard error per case.
 
-\paragraph{Open-hard client.} We also simulate a client who answers closed questions with probability 0.9 and open ones with probability 0.3 ($\eta=0.1$). Here the persona prompt is cheapest (10.3), ahead of RA-VoI (10.6) and the baseline (10.8). A variant that combines persona targeting with the RA-VoI gate and a closed follow-up after an open non-answer matched the persona prompt exactly, because the agent model ended the dialogue before the gate offered the closed question. Testing the switch rule with an LLM agent needs a forced follow-up and is left to the next run.
+\paragraph{Open-hard client.} We also simulate a client who answers closed questions with probability 0.9 and open ones with probability 0.3 ($\eta=0.1$). Without the planning step the persona prompt is cheapest (10.3), ahead of RA-VoI (10.6) and the baseline (10.8). With the planning step RA-VoI is cheapest (11.1), ahead of the persona prompt (11.8) and the baseline (12.1). So with the shared step, RA-VoI has the lowest cost under both noisy clients. We also test the switch rule of Proposition~4 directly: an agent with persona targeting and the RA-VoI gate is asked for one closed question after an open non-answer, before it may stop. It does switch, asking 1.6 questions against 1.2 for the persona prompt on the open-hard client, but its closed questions hit a withheld requirement less often (0.38 against 0.50) and its cost is 10.7 against 10.3. The switch needs the closed question to target the requirement the open question missed. Building it from the planning step's list is the next step.
 
 \begin{figure*}[t]
 \centering
@@ -210,8 +231,8 @@ RA-VoI   & coop. & 0.231 & 1.27 & 8.96 \\
 \label{fig:or}
 \end{figure*}
 
-\section{Limitations}
-Within one short dialogue, $\eta$ is not identifiable: with three independent yes/no questions every answer pattern is consistent, so RA-VoI needs outcome feedback from earlier sessions to protect against confident wrong answers. Users with $\eta\ge 0.2$ cost RA-VoI 15.0 in the first session against 10.1 for never asking. The non-answer reader is a pattern matcher, which is exact for our channel's replies but untested on free-form human replies. All ClarifyBench users are LLM simulators wrapped by our channel, results use one backbone and one sample per task, and task success does not change across agents on the 26 tasks, so those results show lower interaction cost at equal success.
+\section{Limitations}\label{sec:limits}
+Within one short dialogue, $\eta$ is not identifiable: with three independent yes/no questions every answer pattern is consistent, so RA-VoI needs outcome feedback from earlier sessions to protect against confident wrong answers. Users with $\eta\ge 0.2$ cost RA-VoI 15.0 in the first session against 10.1 for never asking. The non-answer reader is a pattern matcher. It is exact for our channel's canned replies, but it missed the non-answers that the simulator wrote in its own words, and on those RA-VoI behaved like the baseline. A model-based reader with a confusion model is needed before deployment. All ClarifyBench users are LLM simulators wrapped by our channel, results use one sample per task with two backbones of the same family, and task success does not change across agents on the 26 tasks, so those results show lower interaction cost at equal success.
 
 \bibliography{refs}
 \appendix
