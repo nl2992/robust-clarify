@@ -63,3 +63,32 @@ The limit message says to retry at **Nov 30th, 2026, 3:52 AM** local.
 | cap-1 | both | 0.29 | 0.29 |
 
 **Fix 2 implemented:** `--scaffold` adds one shared planning call before the dialogue ("list the requirements missing from the brief", up to 6 items), and its list goes into every agent prompt. The step is identical for baseline, RA-VoI, cap-1 and persona. Scaffolded runs go to `experiments/orclarify_<agent>[_<model>]_scaffold/`. Without the flag the prompts are byte-identical to before, so cached calls stay valid.
+
+## Pilot 1 completed: persona added (2026-11-30, 3:56-4:02 AM ET)
+
+**Models:** agent, simulator and router gpt-6-luna, reasoning effort low.
+
+**What ran:**
+- **persona:** finished its 10 cases with 31 live calls.
+- **baseline, RA-VoI, cap-1:** reran from cache with 0 calls.
+- **`--scaffold` baseline:** started, then hit the **Codex usage limit after 49 calls** with 1 case. The retry is **8:54 AM** local. That partial run is not reported.
+
+**All four agents, 10 paired cases (18 slots: 6 P0, 8 P1, 4 P2).** Cost = unresolved loss (P0 = 10, P1 = 5, P2 = 2) + 1 per question.
+
+| agent | client | questions | hit rate | resolved / question | P0 / P1 / P2 resolved | corrupted | **decision cost** |
+|---|---|---|---|---|---|---|---|
+| baseline | clean | 2.0 | 0.40 | 0.20 | 1 / 3 / 0 | 0 | 10.1 |
+| baseline | noisy | 1.8 | 0.11 | 0.11 | 1 / 1 / 0 | 0 | 10.9 |
+| RA-VoI | clean | 2.0 | 0.40 | 0.20 | 1 / 3 / 0 | 0 | 10.1 |
+| RA-VoI | noisy | 1.4 | 0.14 | 0.14 | 1 / 1 / 0 | 0 | 10.5 |
+| cap-1 | clean | 0.7 | 0.29 | 0.29 | 1 / 1 / 0 | 0 | 9.8 |
+| cap-1 | noisy | 0.7 | 0.29 | 0.29 | 1 / 1 / 0 | 0 | 9.8 |
+| persona | clean | 1.5 | 0.47 | 0.40 | 2 / 4 / 0 | 0 | **8.1** |
+| persona | noisy | 1.1 | 0.55 | 0.09 | 0 / 1 / 0 | 0 | 11.2 |
+
+**Reading**
+- **Persona is best with the clean client** (cost 8.1). Its prompt makes the agent think about the client before asking, and that improves targeting: hit rate 0.47, and the most slots resolved (6 of 18).
+- **Under noise, persona targets well (0.55) but resolves little** (0.09 per question). Its questions often met non-answers, and it never re-asked.
+- **RA-VoI** still saves questions under noise at equal recovery, matching the earlier result.
+- **These two point to a combination worth testing:** persona-style targeting plus the RA-VoI gate. That is a prompt change on top of the same gate, with no new module. Run it as `ravoi + persona note` (a small agent kind) next to the `--scaffold` runs, which test the same targeting idea in a method-neutral form.
+- **n = 10 is small.** The ranking between baseline, RA-VoI and cap-1 under noise moves by about one question per case, so the next step is `--n 20` once quota allows.
