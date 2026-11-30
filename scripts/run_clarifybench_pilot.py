@@ -74,7 +74,7 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--order", choices=["filename", "fewest-followups"], default="fewest-followups")
-    ap.add_argument("--agent", choices=["baseline", "ravoi", "ravoi_eta", "voi", "ravoi_voi", "persona", "cap1", "never"], default="baseline",
+    ap.add_argument("--agent", choices=["baseline", "ravoi", "ravoi_eta", "voi", "ravoi_voi", "persona", "ravoi_persona", "cap1", "never"], default="baseline",
                     help="baseline = ClarifyBench ReactAgent; ravoi = RA-VoI NULL gate; persona = ClarifyAgent-style "
                          "persona prompt; cap1 = at most one question per task; never = never ask")
     ap.add_argument("--tau", type=float, default=0.6, help="RA-VoI gate threshold on E[s]")
@@ -83,6 +83,8 @@ def main() -> None:
     ap.add_argument("--terse", action="store_true", help="stress user: answers only the first detail asked (T2)")
     ap.add_argument("--null-style", choices=["canned", "llm"], default="canned",
                     help="llm = non-answers written by the simulator in its own words (E3)")
+    ap.add_argument("--reader", choices=["narrow", "wide"], default="narrow",
+                    help="non-answer reader for the RA-VoI gate; wide also catches LLM-written deferrals")
     ap.add_argument("--tasks", default="", help="comma-separated task ids to run instead of the first --n")
     args = ap.parse_args()
     global OUT, RAW
@@ -96,6 +98,8 @@ def main() -> None:
         stress += f"_s{args.s}_eta{args.eta}"
     if args.agent_model != "gpt-6.1-sol":
         stress += f"_{args.agent_model}"
+    if args.reader != "narrow":
+        stress += f"_{args.reader}reader"
     if stress:
         OUT = OUT.parent / (OUT.name + stress)
         RAW = RAW.parent / (RAW.name + stress)
@@ -155,9 +159,14 @@ def main() -> None:
                 gate_log.clear()
                 agent_cls = {
                     "baseline": lambda: ReactAgent,
-                    "ravoi": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log),
+                    "ravoi": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log,
+                                                            reader=args.reader),
+                    # persona-style targeting under the RA-VoI gate (prompt-only change on top of the gate)
+                    "ravoi_persona": lambda: make_gated_agent_class(make_persona_agent_class(ReactAgent, gate_log),
+                                                                    args.a0, args.b0, args.tau, gate_log,
+                                                                    reader=args.reader),
                     "ravoi_eta": lambda: make_gated_agent_class(ReactAgent, args.a0, args.b0, args.tau, gate_log,
-                                                                use_eta=True),
+                                                                use_eta=True, reader=args.reader),
                     "persona": lambda: make_persona_agent_class(ReactAgent, gate_log),
                     "voi": lambda: make_voi_agent_class(ReactAgent, log=gate_log),
                     "ravoi_voi": lambda: make_voi_agent_class(ReactAgent, adaptive=True, a0=args.a0, b0=args.b0,
@@ -200,7 +209,7 @@ def main() -> None:
     summary = {"status": status, "n_tasks_requested": args.n, "n_tasks_paired": len(paired),
                "task_order": args.order, "paired_tasks": paired,
                "conditions": {c: vars(ch) for c, ch in conditions.items()},
-               "agent": args.agent, "gate": {"tau": args.tau, "a0": args.a0, "b0": args.b0},
+               "agent": args.agent, "gate": {"tau": args.tau, "a0": args.a0, "b0": args.b0, "reader": args.reader},
                "agent_model": args.agent_model, "sim_model": args.sim_model, "effort": args.effort,
                "codex": budget.summary(), "wall_time_s": round(time.time() - t0, 1), "means": {}}
     for cond in conditions:

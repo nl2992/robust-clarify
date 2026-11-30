@@ -246,3 +246,13 @@ def test_other_agents_do_not_reprompt():
         llm = StopAfterNullStub(CASE)
         res = OrClarifyAgent(llm, kind).run(CASE, OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0)))
         assert len(res["dialogue"]) == 1 and not any("Do not stop yet" in p for p in llm.prompts)
+
+
+def test_switch_reasks_the_same_requirement_with_plan_values():
+    from rclarify.envs.orclarify import reask_note
+    llm = StopAfterNullStub(CASE)
+    user = OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0, eta=0.0, s_closed=1.0))
+    OrClarifyAgent(llm, "ravoi_switch").run(CASE, user)
+    reprompt = [p for p in llm.prompts if "Do not stop yet" in p][0]
+    assert reask_note("What is the weekly capacity?", []).strip() in reprompt
+    assert "Take the candidate values" in reask_note("q", ["x"]) and "Take the candidate values" not in reask_note("q", [])
