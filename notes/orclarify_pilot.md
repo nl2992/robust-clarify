@@ -92,3 +92,64 @@ The limit message says to retry at **Nov 30th, 2026, 3:52 AM** local.
 - **RA-VoI** still saves questions under noise at equal recovery, matching the earlier result.
 - **These two point to a combination worth testing:** persona-style targeting plus the RA-VoI gate. That is a prompt change on top of the same gate, with no new module. Run it as `ravoi + persona note` (a small agent kind) next to the `--scaffold` runs, which test the same targeting idea in a method-neutral form.
 - **n = 10 is small.** The ranking between baseline, RA-VoI and cap-1 under noise moves by about one question per case, so the next step is `--n 20` once quota allows.
+
+## Batch 3: ravoi_switch, open-hard client, shared planning step (2026-11-30, from 8:57 AM ET)
+
+**Models:** agent, simulator and router gpt-6-luna, reasoning effort low.
+
+**Live Codex calls:**
+
+| run | calls |
+|---|---|
+| ravoi_switch, default noise | 1 |
+| open-hard: ravoi_switch / RA-VoI / baseline / persona | 4 / 9 / 0 / 0 |
+| `--scaffold` baseline | 170 |
+| `--scaffold` RA-VoI | 0 |
+| `--scaffold` cap-1 | 0 |
+| `--scaffold` persona | 161 |
+
+All runs have 10 paired cases. Cost = unresolved loss (P0 = 10, P1 = 5, P2 = 2) + 1 per question.
+
+### A. Default noisy client (s = 0.5, η = 0.1), with ravoi_switch added
+| agent | client | questions | hit rate | P0/P1/P2 resolved | cost |
+|---|---|---|---|---|---|
+| baseline | noisy | 1.8 | 0.11 | 1/1/0 | 10.9 |
+| RA-VoI | noisy | 1.4 | 0.14 | 1/1/0 | 10.5 |
+| persona | noisy | 1.1 | 0.55 | 0/1/0 | 11.2 |
+| ravoi_switch | noisy | 1.1 | 0.55 | 0/1/0 | 11.2 |
+| ravoi_switch | clean | 1.5 | 0.47 | 2/4/0 | 8.1 (= persona) |
+
+### B. Open-hard client (open s = 0.3, closed s = 0.9, η = 0.1)
+| agent | questions | hit rate | resolved / question | P0/P1/P2 resolved | corrupted | cost |
+|---|---|---|---|---|---|---|
+| baseline | 2.2 | 0.14 | 0.14 | 1/2/0 | 0 | 10.8 |
+| RA-VoI | 2.0 | 0.15 | 0.15 | 1/2/0 | 0 | 10.6 |
+| persona | 1.2 | 0.50 | 0.17 | 1/1/0 | 1 | **10.3** |
+| ravoi_switch | 1.2 | 0.50 | 0.17 | 1/1/0 | 1 | **10.3** (= persona) |
+
+### C. Shared planning step (`--scaffold`, same for every agent)
+| agent | client | questions | hit rate | P0/P1/P2 resolved | cost |
+|---|---|---|---|---|---|
+| baseline | clean | 5.3 | 0.23 | 5/5/0 | **8.4** |
+| RA-VoI | clean | 5.3 | 0.23 | 5/5/0 | **8.4** (= baseline) |
+| cap-1 | clean | 1.0 | 0.40 | 1/3/0 | 9.1 |
+| persona | clean | 5.4 | 0.19 | 4/5/0 | 9.5 |
+| baseline | noisy | 6.3 | 0.19 | 2/3/0 | 13.4 |
+| **RA-VoI** | noisy | **3.2** | 0.34 | 2/3/0 | **10.3 (−23% vs baseline)** |
+| cap-1 | noisy | 1.0 | 0.40 | 1/2/0 | 9.6 |
+| persona | noisy | 4.3 | 0.28 | 2/3/0 | 11.4 |
+
+**Reading**
+- **The planning step fixes targeting:**
+  - With the clean client the baseline now resolves 10 of 18 slots (up from 4), and its cost falls from 10.1 to 8.4, better than cap-1 (9.1).
+  - It also makes the agent ask a lot (5–6 questions), which is costly under noise: the baseline reaches 13.4.
+- **This is where RA-VoI pays off.** With the same scaffold and the noisy client, RA-VoI asks half as many questions as the baseline (3.2 vs 6.3) and recovers the same slots, cutting cost by 23% (13.4 → 10.3).
+  - With the clean client it is identical to the baseline (8.4).
+  - So RA-VoI is the piece that makes aggressive, well-targeted asking safe when the client is unreliable.
+  - cap-1 is still cheaper under noise (9.6), but it gives up 5 resolved slots with a clean client. The paper's claim should be the pair: equal to the best clean-client cost, and far better than the asking baseline under noise.
+- **ravoi_switch never actually switched.**
+  - With the luna agent and the persona note, the agent declares "ready" by itself after a non-answer, before the gate ever offers a closed question.
+  - So ravoi_switch is identical to persona in every condition.
+  - The open-hard client did help persona-style targeting relative to the baseline (10.3 vs 10.8), but the switching mechanism is untested.
+  - **Fix:** when the last open question got a non-answer and E[s_closed] > τ, re-prompt once with the closed-question note *before* accepting "ready". This is a one-call change in the agent loop, and it also combines naturally with `--scaffold`. Rerun on open-hard afterwards.
+- **Caveat:** n = 10 cases. The scaffold results are the strongest signal so far and should be repeated at `--n 20`.

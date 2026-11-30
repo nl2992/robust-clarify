@@ -1,0 +1,67 @@
+{
+ "status": "completed",
+ "agent": "baseline",
+ "dry_run": false,
+ "n_cases_paired": 10,
+ "scaffold": true,
+ "models": {
+  "agent": "gpt-6-luna",
+  "simulator": "gpt-6-luna",
+  "router": "gpt-6-luna",
+  "reasoning_effort": "low"
+ },
+ "conditions": {
+  "clean": {
+   "s": 1.0,
+   "eta": 0.0,
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned",
+   "s_closed": null
+  },
+  "s0.5_eta0.1": {
+   "s": 0.5,
+   "eta": 0.1,
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned",
+   "s_closed": null
+  }
+ },
+ "c": 1.0,
+ "codex": {
+  "live_calls": 170,
+  "cache_hits": 54,
+  "by_model": {
+   "gpt-6-luna": 170
+  },
+  "max_calls": 250
+ },
+ "wall_time_s": 885.4,
+ "means": {
+  "clean": {
+   "asked_all": 0.4,
+   "resolved_all": 0.4,
+   "resolved_rate": 0.6166666666666667,
+   "corrupted": 0.0,
+   "questions": 5.3,
+   "unresolved_loss": 3.1,
+   "decision_cost": 8.4,
+   "n_null": 0.0,
+   "n_wrong": 0.0,
+   "llm_calls": 12.5
+  },
+  "s0.5_eta0.1": {
+   "asked_all": 0.3,
+   "resolved_all": 0.0,
+   "resolved_rate": 0.23333333333333334,
+   "corrupted": 0.0,
+   "questions": 6.3,
+   "unresolved_loss": 7.1,
+   "decision_cost": 13.4,
+   "n_null": 3.0,
+   "n_wrong": 0.0,
+   "llm_calls": 14.6
+  }
+ }
+}
