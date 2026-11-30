@@ -140,6 +140,18 @@ Dialogue so far:
 {note}
 Respond in JSON, either {{"action": "ask", "question": "..."}} or {{"action": "ready"}}."""
 
+PLAN_PROMPT = """You are an operations-research consultant reading an incomplete business brief before modelling it.
+
+Business brief:
+{brief}
+
+List the requirements that are MISSING from the brief and that could change the optimisation model
+(constraints, objective terms, data, operating rules). Do not list facts the brief already states.
+Respond in JSON: {{"missing": ["short description", ...]}} with at most 6 items, most important first."""
+
+SCAFFOLD_NOTE = ("\nRequirements you identified as possibly missing before the dialogue (ask about these first, "
+                 "skip any the brief or the client has already settled):\n{items}\n")
+
 GATE_NOTE = ("\nNOTE: The client has not been able to answer clarifying questions. Do not ask further questions "
              "unless one is essential; prefer {\"action\": \"ready\"} with reasonable assumptions.\n")
 
@@ -152,17 +164,25 @@ class OrClarifyAgent:
     a0: float = 1.5
     b0: float = 0.5
     tau: float = 0.6
+    scaffold: bool = False          # shared planning step (identical for every agent kind)
     log: List[Dict[str, Any]] = field(default_factory=list)
+
+    def plan(self, case: Dict[str, Any]) -> List[str]:
+        out = _json(self.llm.generate_text(PLAN_PROMPT.format(brief=case["public_brief"])))
+        items = out.get("missing", [])
+        return [str(x).strip() for x in items if str(x).strip()][:6] if isinstance(items, list) else []
 
     def run(self, case: Dict[str, Any], user: OrClarifyUser) -> Dict[str, Any]:
         dialogue: List[Dict[str, str]] = []
         n_ans, n_null = 0, 0
         stop_reason = "max_questions"
+        plan = self.plan(case) if self.scaffold else []
+        plan_note = SCAFFOLD_NOTE.format(items="\n".join(f"- {x}" for x in plan)) if plan else ""
         while len(dialogue) < self.max_questions:
             if self.kind == "cap1" and len(dialogue) >= 1:
                 stop_reason = "cap"
                 break
-            note = PERSONA_NOTE + "\n" if self.kind == "persona" else ""
+            note = plan_note + (PERSONA_NOTE + "\n" if self.kind == "persona" else "")
             if self.kind == "ravoi" and (self.a0 + n_ans) / (self.a0 + n_ans + self.b0 + n_null) <= self.tau:
                 stop_reason = "gate"
                 self.log.append({"event": "blocked"})
@@ -179,7 +199,7 @@ class OrClarifyAgent:
             else:
                 n_ans += 1
             dialogue.append({"q": q, "a": a})
-        return {"dialogue": dialogue, "stop_reason": stop_reason}
+        return {"dialogue": dialogue, "stop_reason": stop_reason, "plan": plan}
 
 
 def score(case: Dict[str, Any], user: OrClarifyUser, n_questions: int, c: float = 1.0) -> Dict[str, Any]:
