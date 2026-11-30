@@ -140,3 +140,5 @@ def test_summary_hit_rate_and_resolved_per_question(tmp_path, monkeypatch):
     assert out.returncode == 0, out.stderr
     first = eval(out.stdout.strip().splitlines()[0])
     assert first["question_hit_rate"] == 0.5 and first["resolved_per_question"] == 0.5
+    import shutil
+    shutil.rmtree(repo / "experiments" / "orclarify_summary_t", ignore_errors=True)

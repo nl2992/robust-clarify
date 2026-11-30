@@ -125,6 +125,44 @@
    "P2_resolved": 0,
    "P2_corrupted": 0,
    "P2_unresolved": 3
+  },
+  {
+   "agent": "persona",
+   "condition": "clean",
+   "n_cases": 10,
+   "questions": 1.5,
+   "decision_cost": 8.1,
+   "unresolved_loss": 6.6,
+   "question_hit_rate": 0.467,
+   "resolved_per_question": 0.4,
+   "P0_resolved": 2,
+   "P0_corrupted": 0,
+   "P0_unresolved": 4,
+   "P1_resolved": 4,
+   "P1_corrupted": 0,
+   "P1_unresolved": 4,
+   "P2_resolved": 0,
+   "P2_corrupted": 0,
+   "P2_unresolved": 3
+  },
+  {
+   "agent": "persona",
+   "condition": "s0.5_eta0.1",
+   "n_cases": 10,
+   "questions": 1.1,
+   "decision_cost": 11.2,
+   "unresolved_loss": 10.1,
+   "question_hit_rate": 0.545,
+   "resolved_per_question": 0.091,
+   "P0_resolved": 0,
+   "P0_corrupted": 0,
+   "P0_unresolved": 6,
+   "P1_resolved": 1,
+   "P1_corrupted": 0,
+   "P1_unresolved": 7,
+   "P2_resolved": 0,
+   "P2_corrupted": 0,
+   "P2_unresolved": 3
   }
  ]
 }

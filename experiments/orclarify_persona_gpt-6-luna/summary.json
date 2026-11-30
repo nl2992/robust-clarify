@@ -1,8 +1,9 @@
 {
- "status": "stopped: Codex usage limit (ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 30th, 2026 3:52 AM.)",
+ "status": "completed",
  "agent": "persona",
  "dry_run": false,
- "n_cases_paired": 1,
+ "n_cases_paired": 10,
+ "scaffold": false,
  "models": {
   "agent": "gpt-6-luna",
   "simulator": "gpt-6-luna",
@@ -27,38 +28,38 @@
  },
  "c": 1.0,
  "codex": {
-  "live_calls": 16,
-  "cache_hits": 8,
+  "live_calls": 31,
+  "cache_hits": 22,
   "by_model": {
-   "gpt-6-luna": 16
+   "gpt-6-luna": 31
   },
   "max_calls": 250
  },
- "wall_time_s": 358.3,
+ "wall_time_s": 116.5,
  "means": {
   "clean": {
-   "asked_all": 0.0,
-   "resolved_all": 0.0,
-   "resolved_rate": 0.5,
+   "asked_all": 0.2,
+   "resolved_all": 0.2,
+   "resolved_rate": 0.36666666666666664,
    "corrupted": 0.0,
-   "questions": 3.0,
-   "unresolved_loss": 10.0,
-   "decision_cost": 13.0,
+   "questions": 1.5,
+   "unresolved_loss": 6.6,
+   "decision_cost": 8.1,
    "n_null": 0.0,
    "n_wrong": 0.0,
-   "llm_calls": 7.0
+   "llm_calls": 4.0
   },
   "s0.5_eta0.1": {
-   "asked_all": 0.0,
+   "asked_all": 0.2,
    "resolved_all": 0.0,
-   "resolved_rate": 0.0,
+   "resolved_rate": 0.05,
    "corrupted": 0.0,
-   "questions": 2.0,
-   "unresolved_loss": 15.0,
-   "decision_cost": 17.0,
-   "n_null": 1.0,
+   "questions": 1.1,
+   "unresolved_loss": 10.1,
+   "decision_cost": 11.2,
+   "n_null": 0.6,
    "n_wrong": 0.0,
-   "llm_calls": 5.0
+   "llm_calls": 3.2
   }
  }
 }
