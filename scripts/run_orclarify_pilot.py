@@ -69,6 +69,8 @@ def main() -> None:
     ap.add_argument("--agent", choices=["baseline", "ravoi", "cap1", "persona", "ravoi_switch"], default="baseline")
     ap.add_argument("--s", type=float, default=0.5)
     ap.add_argument("--eta", type=float, default=0.1)
+    ap.add_argument("--s-closed", type=float, default=None,
+                    help="answer propensity for closed questions (default: same as --s); e.g. open-hard = --s 0.3 --s-closed 0.9")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--tau", type=float, default=0.6)
     ap.add_argument("--a0", type=float, default=1.5)
@@ -84,6 +86,8 @@ def main() -> None:
 
     tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent == "ravoi" else args.agent
     # non-default models / channel get their own dirs so results never mix across backbones
+    if args.s_closed is not None:
+        tag += f"_sc{args.s_closed}"
     if (args.s, args.eta) != (0.5, 0.1):
         tag += f"_s{args.s}_eta{args.eta}"
     if args.agent_model != "gpt-6.1-sol":
@@ -93,7 +97,7 @@ def main() -> None:
     out_dir = REPO / "experiments" / (f"orclarify_dryrun_{tag}" if args.dry_run else f"orclarify_{tag}")
     raw_dir = REPO / "experiments" / "results" / out_dir.name
     conditions = {"clean": ReplyChannelConfig(1.0, 0.0, args.seed),
-                  f"s{args.s}_eta{args.eta}": ReplyChannelConfig(args.s, args.eta, args.seed)}
+                  f"s{args.s}_eta{args.eta}" + (f"_sc{args.s_closed}" if args.s_closed is not None else ""): ReplyChannelConfig(args.s, args.eta, args.seed, s_closed=args.s_closed)}
 
     budget = CodexBudget(args.max_calls)
     if not args.dry_run:
