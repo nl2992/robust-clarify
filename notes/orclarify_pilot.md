@@ -51,3 +51,15 @@ The limit message says to retry at **Nov 30th, 2026, 3:52 AM** local.
   2. Give every agent the same short "list the missing requirements first" step before asking. This is shared scaffolding, not part of RA-VoI, so the comparison stays fair.
   3. Report slot recall per question next to cost, so targeting and robustness are measured separately.
 - **Router:** earlier it scored 11/11 on reference questions. The no-slot replies here look correct on inspection: for example, "Is the 50-worker training target cumulative...?" asks about a visible fact. A wider check is still pending (19 more router calls).
+
+**Targeting metrics** (added to `scripts/orclarify_summary.py`): question hit rate is the share of questions that hit a withheld requirement; resolved per question is slots resolved ÷ questions.
+
+| agent | client | hit rate | resolved / question |
+|---|---|---|---|
+| baseline | clean | 0.40 | 0.20 |
+| baseline | noisy | 0.11 | 0.11 |
+| RA-VoI | clean | 0.40 | 0.20 |
+| RA-VoI | noisy | 0.14 | 0.14 |
+| cap-1 | both | 0.29 | 0.29 |
+
+**Fix 2 implemented:** `--scaffold` adds one shared planning call before the dialogue ("list the requirements missing from the brief", up to 6 items), and its list goes into every agent prompt. The step is identical for baseline, RA-VoI, cap-1 and persona. Scaffolded runs go to `experiments/orclarify_<agent>[_<model>]_scaffold/`. Without the flag the prompts are byte-identical to before, so cached calls stay valid.

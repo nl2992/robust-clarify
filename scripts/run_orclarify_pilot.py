@@ -48,6 +48,8 @@ class StubLLM:
     def generate_text(self, prompt: str, **_) -> str:
         self.calls += 1
         slots = self.case["hidden_slots"]
+        if prompt.startswith("You are an operations-research consultant reading"):
+            return json.dumps({"missing": [s["name"] for s in slots]})
         if prompt.startswith("You are an operations-research consultant"):
             if self.i < len(slots):
                 q = slots[self.i]["reference_acceptable_questions"][0]
@@ -76,6 +78,8 @@ def main() -> None:
     ap.add_argument("--sim-model", default="gpt-6-luna")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--scaffold", action="store_true",
+                    help="shared 'list the missing requirements first' planning step for every agent")
     args = ap.parse_args()
 
     tag = f"ravoi_tau{args.tau}_a{args.a0}_b{args.b0}" if args.agent == "ravoi" else args.agent
@@ -84,6 +88,8 @@ def main() -> None:
         tag += f"_s{args.s}_eta{args.eta}"
     if args.agent_model != "gpt-6.1-sol":
         tag += f"_{args.agent_model}"
+    if args.scaffold:
+        tag += "_scaffold"
     out_dir = REPO / "experiments" / (f"orclarify_dryrun_{tag}" if args.dry_run else f"orclarify_{tag}")
     raw_dir = REPO / "experiments" / "results" / out_dir.name
     conditions = {"clean": ReplyChannelConfig(1.0, 0.0, args.seed),
@@ -107,7 +113,8 @@ def main() -> None:
                     agent_llm = sim_llm = StubLLM(case)
                 a0, s0 = agent_llm.calls, sim_llm.calls
                 user = OrClarifyUser(case, sim_llm, ch)
-                agent = OrClarifyAgent(agent_llm, args.agent, a0=args.a0, b0=args.b0, tau=args.tau)
+                agent = OrClarifyAgent(agent_llm, args.agent, a0=args.a0, b0=args.b0, tau=args.tau,
+                                       scaffold=args.scaffold)
                 res = agent.run(case, user)
                 row = {"condition": cond, "case": case["case_id"], **score(case, user, len(res["dialogue"]), args.c),
                        "stop_reason": res["stop_reason"],
@@ -116,7 +123,8 @@ def main() -> None:
                        "llm_calls": (agent_llm.calls - a0) + (sim_llm.calls - s0 if sim_llm is not agent_llm else 0)}
                 if not args.dry_run:
                     done.parent.mkdir(parents=True, exist_ok=True)
-                    done.write_text(json.dumps({"row": row, "dialogue": res["dialogue"], "events": user.events},
+                    done.write_text(json.dumps({"row": row, "dialogue": res["dialogue"], "events": user.events,
+                                                "plan": res.get("plan", [])},
                                                ensure_ascii=False, indent=1), encoding="utf-8")
                 rows.append(row)
                 print(f"[{i+1}/{len(cases)}] {cond:14s} {case['case_id']} resolved={row['resolved_rate']:.2f} "
@@ -140,7 +148,7 @@ def main() -> None:
     metrics = ["asked_all", "resolved_all", "resolved_rate", "corrupted", "questions", "unresolved_loss",
                "decision_cost", "n_null", "n_wrong", "llm_calls"]
     summary = {"status": status, "agent": args.agent, "dry_run": args.dry_run, "n_cases_paired": len(paired),
-               "models": {"agent": args.agent_model, "simulator": args.sim_model, "router": args.sim_model,
+               "scaffold": args.scaffold, "models": {"agent": args.agent_model, "simulator": args.sim_model, "router": args.sim_model,
                           "reasoning_effort": args.effort},
                "conditions": {c: vars(ch) for c, ch in conditions.items()}, "c": args.c,
                "codex": budget.summary(), "wall_time_s": round(time.time() - t0, 1), "means": {}}

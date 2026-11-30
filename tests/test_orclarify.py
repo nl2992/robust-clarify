@@ -85,3 +85,58 @@ def test_release_loads():
     cases = load_cases()
     assert len(cases) == 100 and sum(len(c["hidden_slots"]) for c in cases) == 178
     assert {s["severity"] for c in cases for s in c["hidden_slots"]} <= set(SEVERITY_LOSS)
+
+
+class ScaffoldStub(Stub):
+    def __init__(self, case):
+        super().__init__(case)
+        self.prompts = []
+
+    def generate_text(self, prompt, **kw):
+        self.prompts.append(prompt)
+        if prompt.startswith("You are an operations-research consultant reading"):
+            self.calls += 1
+            return json.dumps({"missing": ["weekly capacity", "storage rules"]})
+        return super().generate_text(prompt, **kw)
+
+
+@pytest.mark.parametrize("kind", ["baseline", "ravoi", "cap1", "persona"])
+def test_scaffold_is_shared_and_feeds_the_agent_prompt(kind):
+    llm = ScaffoldStub(CASE)
+    user = OrClarifyUser(CASE, llm, ReplyChannelConfig())
+    res = OrClarifyAgent(llm, kind, scaffold=True).run(CASE, user)
+    assert res["plan"] == ["weekly capacity", "storage rules"]
+    assert llm.prompts[0].startswith("You are an operations-research consultant reading")
+    agent_prompts = [p for p in llm.prompts if p.startswith("You are an operations-research consultant.")]
+    assert agent_prompts and all("- weekly capacity" in p for p in agent_prompts)
+
+
+def test_no_scaffold_leaves_prompts_unchanged():
+    llm = ScaffoldStub(CASE)
+    OrClarifyAgent(llm, "baseline").run(CASE, OrClarifyUser(CASE, llm, ReplyChannelConfig()))
+    assert not any(p.startswith("You are an operations-research consultant reading") for p in llm.prompts)
+    assert not any("possibly missing" in p for p in llm.prompts)
+
+
+def test_summary_hit_rate_and_resolved_per_question(tmp_path, monkeypatch):
+    import subprocess, sys
+    from pathlib import Path
+    from rclarify.envs import orclarify as oc
+    repo = Path(__file__).resolve().parents[1]
+    case = oc.load_cases()[0] if oc.DATA.exists() else None
+    if case is None:
+        pytest.skip("OR-Clarify not fetched")
+    sid = case["hidden_slots"][0]["slot_id"]
+    for agent_dir in ("orclarify_baseline_t", "orclarify_ravoi_tau0.6_a1.5_b0.5_t",
+                      "orclarify_cap1_t", "orclarify_persona_t"):
+        for cond in ("clean", "noisy"):
+            d = tmp_path / agent_dir / cond
+            d.mkdir(parents=True)
+            ev = [{"kind": "normal", "hits": [sid]}, {"kind": "no_slot", "hits": []}]
+            (d / f"{case['case_id']}.json").write_text(json.dumps(
+                {"row": {}, "dialogue": [{"q": "a", "a": "b"}, {"q": "c", "a": "d"}], "events": ev}))
+    out = subprocess.run([sys.executable, str(repo / "scripts" / "orclarify_summary.py"), "--suffix", "_t",
+                          "--raw-root", str(tmp_path)], capture_output=True, text=True, cwd=repo)
+    assert out.returncode == 0, out.stderr
+    first = eval(out.stdout.strip().splitlines()[0])
+    assert first["question_hit_rate"] == 0.5 and first["resolved_per_question"] == 0.5

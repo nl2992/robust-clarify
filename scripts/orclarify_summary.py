@@ -44,13 +44,14 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--suffix", default="", help="e.g. _gpt-6-luna for runs with a non-default agent model")
+    ap.add_argument("--raw-root", default=str(RAW), help=argparse.SUPPRESS)
     ap.add_argument("--agents", default=",".join(AGENTS), help="comma-separated subset (pairing is over these)")
     args = ap.parse_args()
     use = {a: AGENTS[a] + args.suffix for a in args.agents.split(",")}
     cases = {c["case_id"]: c for c in load_cases()}
     runs = {}
     for agent, d in use.items():
-        base = RAW / d
+        base = Path(args.raw_root) / d
         if not base.exists():
             continue
         for cond_dir in base.iterdir():
@@ -63,7 +64,8 @@ def main() -> None:
     for a in agents:
         for k in conds:
             tot = {"agent": a, "condition": k, "n_cases": len(paired), "questions": 0.0, "decision_cost": 0.0,
-                   "unresolved_loss": 0.0}
+                   "unresolved_loss": 0.0, "question_hit_rate": 0.0, "resolved_per_question": 0.0}
+            n_q, n_hit_q, n_resolved = 0, 0, 0
             for sev in SEVERITY_LOSS:
                 for st in ("resolved", "corrupted", "unresolved"):
                     tot[f"{sev}_{st}"] = 0
@@ -79,9 +81,15 @@ def main() -> None:
                     if st != "resolved":
                         loss += SEVERITY_LOSS[s["severity"]]
                 tot["questions"] += q
+                n_q += q
+                n_hit_q += sum(1 for e in r["events"] if e.get("hits"))
+                n_resolved += sum(st == "resolved" for st in status.values())
                 tot["unresolved_loss"] += loss
                 tot["decision_cost"] += loss + C * q
             n = max(len(paired), 1)
+            # targeting vs robustness: share of questions that hit a withheld requirement, and slots resolved per question
+            tot["question_hit_rate"] = round(n_hit_q / n_q, 3) if n_q else None
+            tot["resolved_per_question"] = round(n_resolved / n_q, 3) if n_q else None
             for m in ("questions", "unresolved_loss", "decision_cost"):
                 tot[m] = round(tot[m] / n, 3)
             rows.append(tot)

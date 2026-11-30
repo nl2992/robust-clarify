@@ -1,7 +1,7 @@
-agent,condition,n_cases,questions,decision_cost,unresolved_loss,P0_resolved,P0_corrupted,P0_unresolved,P1_resolved,P1_corrupted,P1_unresolved,P2_resolved,P2_corrupted,P2_unresolved
-baseline,clean,10,2.0,10.1,8.1,1,0,5,3,0,5,0,0,3
-baseline,s0.5_eta0.1,10,1.8,10.9,9.1,1,0,5,1,0,7,0,0,3
-ravoi,clean,10,2.0,10.1,8.1,1,0,5,3,0,5,0,0,3
-ravoi,s0.5_eta0.1,10,1.4,10.5,9.1,1,0,5,1,0,7,0,0,3
-cap1,clean,10,0.7,9.8,9.1,1,0,5,1,0,7,0,0,3
-cap1,s0.5_eta0.1,10,0.7,9.8,9.1,1,0,5,1,0,7,0,0,3
+agent,condition,n_cases,questions,decision_cost,unresolved_loss,question_hit_rate,resolved_per_question,P0_resolved,P0_corrupted,P0_unresolved,P1_resolved,P1_corrupted,P1_unresolved,P2_resolved,P2_corrupted,P2_unresolved
+baseline,clean,10,2.0,10.1,8.1,0.4,0.2,1,0,5,3,0,5,0,0,3
+baseline,s0.5_eta0.1,10,1.8,10.9,9.1,0.111,0.111,1,0,5,1,0,7,0,0,3
+ravoi,clean,10,2.0,10.1,8.1,0.4,0.2,1,0,5,3,0,5,0,0,3
+ravoi,s0.5_eta0.1,10,1.4,10.5,9.1,0.143,0.143,1,0,5,1,0,7,0,0,3
+cap1,clean,10,0.7,9.8,9.1,0.286,0.286,1,0,5,1,0,7,0,0,3
+cap1,s0.5_eta0.1,10,0.7,9.8,9.1,0.286,0.286,1,0,5,1,0,7,0,0,3
