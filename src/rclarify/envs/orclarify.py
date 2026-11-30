@@ -172,6 +172,15 @@ SWITCH_NOTE = ("\nThe client could not answer your last question. Do not stop ye
                "plausible values. Only answer {\"action\": \"ready\"} if no requirement is still missing.\n")
 
 
+def reask_note(last_question: str, plan: List[str]) -> str:
+    """Point the closed question at the requirement the unanswered open question targeted (answerability fix 4)."""
+    note = ("\nYour last question was not answered: \"" + last_question + "\". Re-ask about the SAME requirement, "
+            "this time as a closed question (yes/no, or 2-4 explicit plausible values).")
+    if plan:
+        note += " Take the candidate values from the requirements you listed as possibly missing."
+    return note + "\n"
+
+
 def is_closed_question(q: str) -> bool:
     """Yes/no questions and questions offering explicit options count as closed (answerability R031)."""
     return bool(_CLOSED.search(q or ""))
@@ -216,6 +225,8 @@ class OrClarifyAgent:
                         self.log.append({"event": "blocked"})
                         break
                     note += CLOSED_NOTE
+                    if dialogue and is_non_answer(dialogue[-1]["a"]):
+                        note += reask_note(dialogue[-1]["q"], plan)
             if self.kind == "ravoi" and (self.a0 + n_ans) / (self.a0 + n_ans + self.b0 + n_null) <= self.tau:
                 stop_reason = "gate"
                 self.log.append({"event": "blocked"})
@@ -229,7 +240,8 @@ class OrClarifyAgent:
                 reprompted_at = len(dialogue)
                 self.log.append({"event": "switch_reprompt"})
                 out = _json(self.llm.generate_text(AGENT_PROMPT.format(
-                    brief=case["public_brief"], dialogue=text, note=note + SWITCH_NOTE)))
+                    brief=case["public_brief"], dialogue=text,
+                    note=note + SWITCH_NOTE + reask_note(dialogue[-1]["q"], plan))))
                 wants_stop = out.get("action") != "ask" or not str(out.get("question", "")).strip()
             if wants_stop:
                 stop_reason = "ready"

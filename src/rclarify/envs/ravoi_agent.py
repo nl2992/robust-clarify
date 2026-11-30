@@ -30,9 +30,24 @@ COMMIT_NOTE = ("\n\nNOTE: The user has not been able to answer clarifying questi
                "or call final_answer if nothing more can be done.")
 
 
-def is_non_answer(reply: str | None) -> bool:
+# Wider reader (opt-in, reader="wide"): also catches deferrals and refusals that LLM-written
+# non-answers use ("I can't check that right now", "let's come back to this later"), and
+# normalises curly apostrophes, which the narrow pattern misses.
+WIDE_NON_ANSWER = re.compile(
+    r"\b(can'?t check|cannot check|unable to (check|say|tell|confirm)|can'?t (say|tell|confirm|decide|get into)|"
+    r"come back to (this|that|it)|get back to you|circle back|(leave|skip) (that|this|it|the [a-z\- ]+) for (now|later)|"
+    r"for later|hold off|not ready to (decide|say)|another time|let'?s skip)\b", re.I)
+
+
+def is_non_answer(reply: str | None, wide: bool = False) -> bool:
     if reply is None:
         return True
+    if wide:
+        norm = reply.replace("\u2019", "'").replace("\u2018", "'")
+        if is_non_answer(norm, wide=False):
+            return True
+        text = norm.strip()
+        return bool(WIDE_NON_ANSWER.search(text)) and not (re.search(r"\d", text) or len(text.split()) > 25)
     text = reply.strip()
     if len(text) == 0:
         return True
@@ -61,7 +76,8 @@ def eta_mean(n_correct: int, n_wrong: int, etas=ETAS, prior=ETA_PRIOR) -> float:
 
 
 def make_gated_agent_class(base_cls, a0: float = 1.5, b0: float = 0.5, tau: float = 0.6,
-                           log: List[Dict[str, Any]] | None = None, use_eta: bool = False):
+                           log: List[Dict[str, Any]] | None = None, use_eta: bool = False,
+                           reader: str = "narrow"):
     """Subclass ClarifyBench's ReactAgent with the RA-VoI NULL gate.
 
     Defaults: prior mean 0.75 with strength 2 (the sandbox dev selection) and tau = 0.6,
@@ -127,12 +143,13 @@ def make_gated_agent_class(base_cls, a0: float = 1.5, b0: float = 0.5, tau: floa
             return reasoning2, action2, result2
 
         def process_clarification(self, original_request, clarification, question):
-            if is_non_answer(clarification):
+            if is_non_answer(clarification, wide=(reader == "wide")):
                 self.n_null += 1
             else:
                 self.n_answered += 1
                 self._pending_answer = True
-            log.append({"event": "reply", "null": is_non_answer(clarification), "mean_s": self.mean_s})
+            log.append({"event": "reply", "null": is_non_answer(clarification, wide=(reader == "wide")),
+                        "mean_s": self.mean_s})
             return super().process_clarification(original_request, clarification, question)
 
     return RAVoIGatedAgent

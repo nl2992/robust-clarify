@@ -24,7 +24,8 @@ AGENTS = {"baseline": "clarifybench_pilot", "cap1": "clarifybench_cap1", "person
           "ravoi": "clarifybench_ravoi_tau0.6_a1.5_b0.5"}
 # added once they have results (paired tasks are the intersection over all included agents)
 OPTIONAL = {"ravoi_eta": "clarifybench_ravoi_eta_tau0.6_a1.5_b0.5", "voi": "clarifybench_voi",
-            "ravoi_voi": "clarifybench_ravoi_voi_tau0.6_a1.5_b0.5"}
+            "ravoi_voi": "clarifybench_ravoi_voi_tau0.6_a1.5_b0.5",
+            "ravoi_persona": "clarifybench_ravoi_persona_tau0.6_a1.5_b0.5"}
 ALL_AGENTS = {**AGENTS, **OPTIONAL}
 MISLABELLED = {"448fca88", "64abbd0e"}
 L = 10.0
