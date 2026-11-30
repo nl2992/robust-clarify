@@ -3,6 +3,7 @@
  "agent": "cap1",
  "dry_run": false,
  "n_cases_paired": 10,
+ "scaffold": false,
  "models": {
   "agent": "gpt-6-luna",
   "simulator": "gpt-6-luna",
@@ -28,7 +29,7 @@
  "c": 1.0,
  "codex": {
   "live_calls": 0,
-  "cache_hits": 34,
+  "cache_hits": 0,
   "by_model": {},
   "max_calls": 250
  },
