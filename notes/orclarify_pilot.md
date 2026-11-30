@@ -153,3 +153,32 @@ All runs have 10 paired cases. Cost = unresolved loss (P0 = 10, P1 = 5, P2 = 2) 
   - The open-hard client did help persona-style targeting relative to the baseline (10.3 vs 10.8), but the switching mechanism is untested.
   - **Fix:** when the last open question got a non-answer and E[s_closed] > τ, re-prompt once with the closed-question note *before* accepting "ready". This is a one-call change in the agent loop, and it also combines naturally with `--scaffold`. Rerun on open-hard afterwards.
 - **Caveat:** n = 10 cases. The scaffold results are the strongest signal so far and should be repeated at `--n 20`.
+
+## Batch 4: ravoi_switch with the closed-question re-prompt (2026-11-30, 12:10-12:40 PM ET)
+
+**Models:** agent, simulator and router gpt-6-luna, reasoning effort low.
+
+**What ran:** after the fix (fa039d3), ravoi_switch was rerun on 10 cases: 12 calls with the default noisy client, 1 on open-hard, 22 with the scaffold and 35 with scaffold plus open-hard. The scaffolded open-hard runs for RA-VoI, baseline and persona took 50, 8 and 8 calls.
+
+**ravoi_switch now does switch.** It asks 1.5 questions against persona's 1.1 under the default noisy client, and 1.6 vs 1.2 on open-hard. The extra closed questions do not resolve more slots yet:
+
+| client | persona | ravoi_switch | RA-VoI | baseline |
+|---|---|---|---|---|
+| default noisy | 11.2 | 11.6 | 10.5 | 10.9 |
+| open-hard | 10.3 | 10.7 | 10.6 | 10.8 |
+| scaffold, default noisy | 11.4 | 11.5 | **10.3** | 13.4 |
+| scaffold, open-hard | 11.8 | 12.0 | **11.1** | 12.1 |
+| clean client (any) | 8.1 | 8.1 | 10.1 | 10.1 |
+| clean client, scaffold | 9.5 | 9.5 | 8.4 | 8.4 |
+
+All numbers are decision cost; see `experiments/orclarify_summary*`.
+
+**Reading, each weakness with its fix:**
+- **RA-VoI is the most consistent win.** With the scaffold it is the cheapest agent under both noisy clients (10.3 and 11.1, against 13.4 and 12.1 for the baseline). With a clean client it ties the baseline.
+- **The closed-question switch fires but does not recover requirements.** The closed questions have a lower hit rate than persona's open ones (0.38 vs 0.50 on open-hard), so they are often about the wrong detail. Fixes:
+  1. Build the closed question from the planning step's missing-requirement list, so the options come from the brief rather than a free guess.
+  2. Allow the switch only for the requirement the unanswered open question targeted (re-ask the same thing in closed form).
+  3. Count a closed answer that confirms or rejects a value as partial recovery in the summary, so the gain is visible.
+
+  All three are small agent-side changes. Rerun on open-hard with the scaffold, where the effect should be largest.
+- **n = 10.** Repeat the scaffold rows at `--n 20` when quota allows.

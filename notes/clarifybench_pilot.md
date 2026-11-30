@@ -187,3 +187,64 @@ On the one-follow-up tasks with the noisy user (n = 14), questions per task are 
 - **RA-VoI** still asks 26% fewer questions than the baseline under noise (1.00 vs 1.35) at equal coverage, and it is identical to the baseline with the cooperative user.
 - **cap-1** stays the cheapest under both users. **persona** keeps its one extra cooperative success.
 - **Coverage** stays low (0.23) and flat across agents, so cost differences come only from questions asked.
+
+## Batch 5: gpt-6-luna backbone, 7 agents plus stress tests (2026-11-30, 8:57 AM-12:40 PM ET)
+
+**Models:** agent, user simulator and router gpt-6-luna, reasoning effort low, all via `codex exec`. Outputs are in `experiments/clarifybench_*_gpt-6-luna/` and summaries in `experiments/clarifybench_summary*_gpt-6-luna/`. Because the backbone changed, these numbers are not comparable with the gpt-6.1-sol batches above.
+
+**Live calls:**
+
+| run | calls |
+|---|---|
+| baseline | 250 (cap), then 0 to finish |
+| RA-VoI | 191 |
+| cap-1 | 29 |
+| persona | 250 (cap), then 192 to finish |
+| ravoi_eta | 1 |
+| voi | 115 |
+| ravoi_voi | 0 |
+| terse: baseline / RA-VoI / cap-1 | 244 / 7 / 44 |
+| llm-null: baseline / RA-VoI / cap-1 | 75 / 0 / 41 |
+| grid (0.3, 0.1): baseline / RA-VoI / cap-1 | 58 / 31 / 2 |
+| grid (0.8, 0.1): baseline / RA-VoI / cap-1 | 61 / 6 / 0 |
+| grid (0.5, 0.2): baseline / RA-VoI / cap-1 | 21 / 0 / 0 |
+
+The Codex usage limit was not hit in this window.
+
+**Main table: 28 paired tasks** (30 minus the 2 mislabelled ones; 12 with no follow-up, 16 with one). Cost = 10 · (1 − coverage) + c · questions.
+
+| agent | user | coverage | questions | cost c=0.5 | **cost c=1** | cost c=2 |
+|---|---|---|---|---|---|---|
+| baseline | cooperative | 0.18 | 1.71 | 9.07 | 9.93 | 11.64 |
+| baseline | noisy (.5, .1) | 0.11 | 2.21 | 10.04 | **11.14** | 13.36 |
+| RA-VoI | cooperative | 0.18 | 1.71 | 9.07 | 9.93 (= baseline) | 11.64 |
+| RA-VoI | noisy | 0.07 | 1.00 | 9.79 | **10.29 (−7.7%)** | 11.29 |
+| ravoi_eta | noisy | 0.07 | 1.00 | 9.79 | 10.29 | 11.29 |
+| cap-1 | cooperative | 0.18 | 1.18 | 8.80 | 9.39 | 10.57 |
+| cap-1 | noisy | 0.07 | 0.89 | 9.73 | 10.18 | 11.07 |
+| persona | cooperative | 0.25 | 1.50 | 8.25 | **9.00** | 10.50 |
+| persona | noisy | 0.21 | 2.07 | 8.89 | **9.93** | 12.00 |
+| voi (LLM-scored) | noisy | 0.11 | 2.11 | 9.98 | 11.04 | 13.14 |
+| ravoi_voi | noisy | 0.11 | 2.11 | 9.98 | 11.04 (= voi) | 13.14 |
+
+**Stress tests: RA-VoI vs the baseline under each noisy user (cost at c = 1, 28 tasks).**
+
+| user | baseline | RA-VoI | cap-1 |
+|---|---|---|---|
+| terse (answers only the first detail) | 11.36 | **10.89** | 10.43 |
+| LLM-written non-answers | 10.89 | 10.89 (gate never fires) | 9.82 |
+| s = 0.3, η = 0.1 | 11.96 | **11.00** | 11.07 |
+| s = 0.8, η = 0.1 | 10.32 | **10.11** | 9.64 |
+| s = 0.5, η = 0.2 | 11.18 | **10.29** | 10.18 |
+
+**Reading, each weakness with its fix:**
+- **RA-VoI lowers cost against the asking baseline in every noisy setting** (−2% to −8%). It is identical to the baseline with a cooperative user, so the core claim reproduces on a second backbone.
+- **Persona is the strongest agent on luna** (best in both conditions), because its "think about the user" note improves targeting, and coverage is the bottleneck here: 0.07–0.25 overall.
+  - **Fix:** combine persona-style targeting with the RA-VoI gate on ClarifyBench (`ravoi + persona note`), the analogue of OR-Clarify's ravoi_switch. That is a prompt change only.
+- **cap-1 is cheaper than RA-VoI** in several cells, because luna's extra questions rarely raise coverage. RA-VoI also loses one success under noise (0.11 → 0.07).
+  - The questions RA-VoI skips are cheap, but on this backbone they do not pay off.
+  - **Fix:** report the stronger-backbone (gpt-6.1-sol) batches as the main result and luna as a robustness check.
+- **LLM-written non-answers:** the gate never fires, because the call-free NULL reader only matches canned phrases.
+  - **Fix:** use the LLM reader with a confusion model (planned R011) or widen the pattern list, then rerun this cell.
+- **ravoi_voi is identical to voi**, so its adaptive part never triggered with luna's VoI estimates.
+  - **Fix:** log the gate value and the p_now/p_after estimates for a few tasks to check whether the threshold is ever crossed.

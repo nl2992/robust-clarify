@@ -163,6 +163,44 @@
    "P2_resolved": 0,
    "P2_corrupted": 0,
    "P2_unresolved": 3
+  },
+  {
+   "agent": "ravoi_switch",
+   "condition": "clean",
+   "n_cases": 10,
+   "questions": 5.4,
+   "decision_cost": 9.5,
+   "unresolved_loss": 4.1,
+   "question_hit_rate": 0.185,
+   "resolved_per_question": 0.167,
+   "P0_resolved": 4,
+   "P0_corrupted": 0,
+   "P0_unresolved": 2,
+   "P1_resolved": 5,
+   "P1_corrupted": 0,
+   "P1_unresolved": 3,
+   "P2_resolved": 0,
+   "P2_corrupted": 0,
+   "P2_unresolved": 3
+  },
+  {
+   "agent": "ravoi_switch",
+   "condition": "s0.5_eta0.1",
+   "n_cases": 10,
+   "questions": 4.4,
+   "decision_cost": 11.5,
+   "unresolved_loss": 7.1,
+   "question_hit_rate": 0.295,
+   "resolved_per_question": 0.114,
+   "P0_resolved": 2,
+   "P0_corrupted": 0,
+   "P0_unresolved": 4,
+   "P1_resolved": 3,
+   "P1_corrupted": 0,
+   "P1_unresolved": 5,
+   "P2_resolved": 0,
+   "P2_corrupted": 0,
+   "P2_unresolved": 3
   }
  ]
 }
