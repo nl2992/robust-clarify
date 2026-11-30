@@ -41,9 +41,15 @@ def replay(events):
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suffix", default="", help="e.g. _gpt-6-luna for runs with a non-default agent model")
+    ap.add_argument("--agents", default=",".join(AGENTS), help="comma-separated subset (pairing is over these)")
+    args = ap.parse_args()
+    use = {a: AGENTS[a] + args.suffix for a in args.agents.split(",")}
     cases = {c["case_id"]: c for c in load_cases()}
     runs = {}
-    for agent, d in AGENTS.items():
+    for agent, d in use.items():
         base = RAW / d
         if not base.exists():
             continue
@@ -79,7 +85,7 @@ def main() -> None:
             for m in ("questions", "unresolved_loss", "decision_cost"):
                 tot[m] = round(tot[m] / n, 3)
             rows.append(tot)
-    out = REPO / "experiments" / "orclarify_summary"
+    out = REPO / "experiments" / f"orclarify_summary{args.suffix}"
     out.mkdir(parents=True, exist_ok=True)
     if rows:
         with open(out / "table.csv", "w", newline="", encoding="utf-8") as f:

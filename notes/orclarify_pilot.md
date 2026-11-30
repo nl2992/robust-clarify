@@ -1,6 +1,6 @@
 # OR-Clarify pilot
 
-**Status (2026-11-29): not run yet.** The Codex usage limit, hit during ClarifyBench batch 4, locks Codex until **Dec 4th, 2026, 2:11 PM local**. No OR-Clarify calls have been made.
+**Status:** first pilot run on 2026-11-29 (see the gpt-6-luna section below). Original status line: The Codex usage limit, hit during ClarifyBench batch 4, locks Codex until **Dec 4th, 2026, 2:11 PM local**. No OR-Clarify calls have been made.
 
 Ready to run once the limit lifts (setup and call estimates are in `notes/env_audit.md`):
 1. Router check on the dataset's reference questions (about 30 gpt-6-luna calls):
@@ -18,3 +18,36 @@ This note will get the per-agent table (questions, resolved slots by severity, d
 - **False hits:** 0 / 9 on multi-slot cases. No other slot of the same case was hit.
 
 These are encouraging but small numbers. The remaining 19 run from the cache plus about 19 calls when the limit lifts. Results are in `experiments/orclarify_router_check.json`.
+
+## Pilot 1: gpt-6-luna, 10 cases (2026-11-29, 10:54-11:20 PM ET)
+
+**Models:** agent gpt-6-luna; simulator and router gpt-6-luna; reasoning effort low (via `codex exec`). Results are in `experiments/orclarify_*_gpt-6-luna/`, and the table is in `experiments/orclarify_summary_gpt-6-luna/`.
+
+**What ran:**
+- **baseline:** 10 cases, 71 live calls.
+- **ravoi and cap1:** 10 cases, **0 live calls**, because every prompt was already cached from the baseline (the gate and the cap only cut dialogues short).
+- **persona:** stopped at the Codex usage limit after 16 calls with 1 case, so it is left out of the paired table.
+
+The limit message says to retry at **Nov 30th, 2026, 3:52 AM** local.
+
+**Paired table (10 cases, 18 hidden slots: 6 P0, 8 P1, 4 P2).** Decision cost = unresolved loss (P0 = 10, P1 = 5, P2 = 2) + 1 per question.
+
+| agent | client | questions | P0 resolved | P1 resolved | P2 resolved | corrupted | unresolved loss | **decision cost** |
+|---|---|---|---|---|---|---|---|---|
+| baseline | clean | 2.0 | 1/6 | 3/8 | 0/4 | 0 | 8.1 | 10.1 |
+| baseline | noisy (s=.5, η=.1) | 1.8 | 1/6 | 1/8 | 0/4 | 0 | 9.1 | **10.9** |
+| RA-VoI | clean | 2.0 | 1/6 | 3/8 | 0/4 | 0 | 8.1 | 10.1 (= baseline) |
+| RA-VoI | noisy | 1.4 | 1/6 | 1/8 | 0/4 | 0 | 9.1 | **10.5 (−3.7%)** |
+| cap-1 | clean | 0.7 | 1/6 | 1/8 | 0/4 | 0 | 9.1 | 9.8 |
+| cap-1 | noisy | 0.7 | 1/6 | 1/8 | 0/4 | 0 | 9.1 | 9.8 |
+
+**Reading**
+- **RA-VoI behaves as designed.** With the noisy client it asks 22% fewer questions (1.4 vs 1.8) and recovers the same slots. With the clean client it is identical to the baseline.
+- **The main bottleneck is question targeting, not the reply channel.**
+  - With the clean client, 12 of the baseline's 20 questions hit no hidden slot. They ask about things already in the brief or not withheld, and get the fact-bounded "nothing to add" reply.
+  - So only 4 of 18 slots are resolved even with a perfect client. Asking is worth little here, which is why cap-1 is cheapest.
+- **Fixes, in order of cost:**
+  1. Rerun the agent on gpt-6.1-sol when quota allows. A stronger model should ask about the withheld requirements more often (luna was used only to save quota).
+  2. Give every agent the same short "list the missing requirements first" step before asking. This is shared scaffolding, not part of RA-VoI, so the comparison stays fair.
+  3. Report slot recall per question next to cost, so targeting and robustness are measured separately.
+- **Router:** earlier it scored 11/11 on reference questions. The no-slot replies here look correct on inspection: for example, "Is the 50-worker training target cumulative...?" asks about a visible fact. A wider check is still pending (19 more router calls).
