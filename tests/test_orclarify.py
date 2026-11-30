@@ -142,3 +142,51 @@ def test_summary_hit_rate_and_resolved_per_question(tmp_path, monkeypatch):
     assert first["question_hit_rate"] == 0.5 and first["resolved_per_question"] == 0.5
     import shutil
     shutil.rmtree(repo / "experiments" / "orclarify_summary_t", ignore_errors=True)
+
+
+from rclarify.envs.orclarify import CLOSED_NOTE, is_closed_question  # noqa: E402
+
+
+def test_closed_question_classifier():
+    assert is_closed_question("Is storage allowed?")
+    assert is_closed_question("Should overtime cost 1.5x or 2x the normal rate?")
+    assert is_closed_question("Which applies: (a) fixed, (b) variable?")
+    assert not is_closed_question("What is the weekly capacity?")
+    assert not is_closed_question("How many trainees can each worker train?")
+
+
+class SwitchStub:
+    """Agent asks an open question first, then a closed one whenever the closed note is present."""
+
+    def __init__(self, case):
+        self.case, self.calls, self.prompts = case, 0, []
+
+    def generate_text(self, prompt, **_):
+        self.calls += 1
+        self.prompts.append(prompt)
+        if prompt.startswith("You are an operations-research consultant."):
+            if "ask a CLOSED question" in prompt:
+                return json.dumps({"action": "ask", "question": "Is the weekly capacity 40 or 60 hours?"})
+            return json.dumps({"action": "ask", "question": "What is the weekly capacity?"})
+        if prompt.startswith("You are grading"):
+            return json.dumps({"hit": ["H1"]})
+        return "x"
+
+
+def test_ravoi_switch_moves_to_closed_after_open_null_then_stops():
+    llm = SwitchStub(CASE)
+    user = OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0))      # every reply is a non-answer
+    res = OrClarifyAgent(llm, "ravoi_switch").run(CASE, user)
+    qs = [d["q"] for d in res["dialogue"]]
+    # open NULL -> E[s_open] = 0.6 (closed gate still 0.75) -> one closed question -> NULL -> both gates shut
+    assert qs == ["What is the weekly capacity?", "Is the weekly capacity 40 or 60 hours?"]
+    assert res["stop_reason"] == "gate"
+    agent_prompts = [p for p in llm.prompts if p.startswith("You are an operations-research consultant.")]
+    assert all("persona" in p.lower() for p in agent_prompts)          # persona-style targeting note
+    assert CLOSED_NOTE.strip() in agent_prompts[1] and CLOSED_NOTE.strip() not in agent_prompts[0]
+
+
+def test_ravoi_switch_with_cooperative_client_matches_open_asking():
+    llm = SwitchStub(CASE)
+    res = OrClarifyAgent(llm, "ravoi_switch", max_questions=3).run(CASE, OrClarifyUser(CASE, llm, ReplyChannelConfig()))
+    assert all(d["q"] == "What is the weekly capacity?" for d in res["dialogue"])

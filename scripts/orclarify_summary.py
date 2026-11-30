@@ -20,7 +20,7 @@ from rclarify.envs.orclarify import SEVERITY_LOSS, load_cases  # noqa: E402
 
 RAW = REPO / "experiments" / "results"
 AGENTS = {"baseline": "orclarify_baseline", "ravoi": "orclarify_ravoi_tau0.6_a1.5_b0.5",
-          "cap1": "orclarify_cap1", "persona": "orclarify_persona"}
+          "cap1": "orclarify_cap1", "persona": "orclarify_persona", "ravoi_switch": "orclarify_ravoi_switch"}
 C = 1.0
 
 
