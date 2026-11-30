@@ -16,26 +16,26 @@
    "eta": 0.0,
    "seed": 0,
    "terse": false,
-   "null_style": "canned"
+   "null_style": "canned",
+   "s_closed": null
   },
   "s0.5_eta0.1": {
    "s": 0.5,
    "eta": 0.1,
    "seed": 0,
    "terse": false,
-   "null_style": "canned"
+   "null_style": "canned",
+   "s_closed": null
   }
  },
  "c": 1.0,
  "codex": {
-  "live_calls": 31,
-  "cache_hits": 22,
-  "by_model": {
-   "gpt-6-luna": 31
-  },
+  "live_calls": 0,
+  "cache_hits": 0,
+  "by_model": {},
   "max_calls": 250
  },
- "wall_time_s": 116.5,
+ "wall_time_s": 0.0,
  "means": {
   "clean": {
    "asked_all": 0.2,
