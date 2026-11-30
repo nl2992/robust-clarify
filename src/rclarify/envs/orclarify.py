@@ -156,10 +156,23 @@ GATE_NOTE = ("\nNOTE: The client has not been able to answer clarifying question
              "unless one is essential; prefer {\"action\": \"ready\"} with reasonable assumptions.\n")
 
 
+CLOSED_NOTE = ("\nThe client could not answer an open question. If you still need information, ask a CLOSED question: "
+               "either a yes/no question or a choice between 2-4 explicit options that list plausible values "
+               "(for example: \"Is it A, B or C?\").\n")
+
+_CLOSED = re.compile(r"^\s*(is|are|do|does|did|can|could|will|would|should|shall|has|have|had|was|were|must|may)\b"
+                     r"|\byes or no\b|\b(either|whether)\b|\(?\b[a-d1-4]\)\s|\bor\b[^?]*\?", re.I)
+
+
+def is_closed_question(q: str) -> bool:
+    """Yes/no questions and questions offering explicit options count as closed (answerability R031)."""
+    return bool(_CLOSED.search(q or ""))
+
+
 @dataclass
 class OrClarifyAgent:
     llm: Any
-    kind: str = "baseline"          # baseline | ravoi | cap1 | persona
+    kind: str = "baseline"          # baseline | ravoi | cap1 | persona | ravoi_switch
     max_questions: int = 8
     a0: float = 1.5
     b0: float = 0.5
@@ -175,6 +188,7 @@ class OrClarifyAgent:
     def run(self, case: Dict[str, Any], user: OrClarifyUser) -> Dict[str, Any]:
         dialogue: List[Dict[str, str]] = []
         n_ans, n_null = 0, 0
+        counts = {"open": [0, 0], "closed": [0, 0]}     # ravoi_switch: [answered, non-answers] per question type
         stop_reason = "max_questions"
         plan = self.plan(case) if self.scaffold else []
         plan_note = SCAFFOLD_NOTE.format(items="\n".join(f"- {x}" for x in plan)) if plan else ""
@@ -182,7 +196,16 @@ class OrClarifyAgent:
             if self.kind == "cap1" and len(dialogue) >= 1:
                 stop_reason = "cap"
                 break
-            note = plan_note + (PERSONA_NOTE + "\n" if self.kind == "persona" else "")
+            note = plan_note + (PERSONA_NOTE + "\n" if self.kind in ("persona", "ravoi_switch") else "")
+            if self.kind == "ravoi_switch":
+                # separate answer-propensity beliefs for open and closed questions; switch to closed after open NULLs
+                e = {t: (self.a0 + c[0]) / (self.a0 + c[0] + self.b0 + c[1]) for t, c in counts.items()}
+                if e["open"] <= self.tau:
+                    if e["closed"] <= self.tau:
+                        stop_reason = "gate"
+                        self.log.append({"event": "blocked"})
+                        break
+                    note += CLOSED_NOTE
             if self.kind == "ravoi" and (self.a0 + n_ans) / (self.a0 + n_ans + self.b0 + n_null) <= self.tau:
                 stop_reason = "gate"
                 self.log.append({"event": "blocked"})
@@ -194,10 +217,12 @@ class OrClarifyAgent:
                 break
             q = str(out["question"]).strip()
             a = user.answer(q)
-            if is_non_answer(a):
+            null = is_non_answer(a)
+            if null:
                 n_null += 1
             else:
                 n_ans += 1
+            counts["closed" if is_closed_question(q) else "open"][1 if null else 0] += 1
             dialogue.append({"q": q, "a": a})
         return {"dialogue": dialogue, "stop_reason": stop_reason, "plan": plan}
 

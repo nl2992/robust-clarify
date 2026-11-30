@@ -66,7 +66,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=20)
     ap.add_argument("--max-calls", type=int, default=250)
-    ap.add_argument("--agent", choices=["baseline", "ravoi", "cap1", "persona"], default="baseline")
+    ap.add_argument("--agent", choices=["baseline", "ravoi", "cap1", "persona", "ravoi_switch"], default="baseline")
     ap.add_argument("--s", type=float, default=0.5)
     ap.add_argument("--eta", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=0)
