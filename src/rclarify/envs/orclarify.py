@@ -103,7 +103,10 @@ class OrClarifyUser:
         hits = self.route(question)
         self.asked.update(hits)
         clean = self.channel.is_clean
-        if not clean and self._rng.random() >= self.channel.s:
+        s_eff = self.channel.s
+        if self.channel.s_closed is not None and is_closed_question(question):
+            s_eff = self.channel.s_closed      # realistic client: closed questions are easier to answer
+        if not clean and self._rng.random() >= s_eff:
             reply, kind = self._rng.choice(NULL_REPLIES), "null"
             for h in hits:
                 if self.status[h] == "open":

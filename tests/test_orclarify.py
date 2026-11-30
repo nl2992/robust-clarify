@@ -190,3 +190,28 @@ def test_ravoi_switch_with_cooperative_client_matches_open_asking():
     llm = SwitchStub(CASE)
     res = OrClarifyAgent(llm, "ravoi_switch", max_questions=3).run(CASE, OrClarifyUser(CASE, llm, ReplyChannelConfig()))
     assert all(d["q"] == "What is the weekly capacity?" for d in res["dialogue"])
+
+
+def test_open_hard_client_answers_closed_but_not_open_questions():
+    ch = ReplyChannelConfig(s=0.0, eta=0.0, s_closed=1.0)
+    assert not ch.is_clean
+    user = OrClarifyUser(CASE, SwitchStub(CASE), ch)
+    assert user.answer("What is the weekly capacity?") in NULL_REPLIES
+    assert user.answer("Is the weekly capacity 40 or 60 hours?") == "Capacity is 40 hours."
+    assert user.status["H1"] == "resolved"
+
+
+def test_s_closed_none_keeps_old_behaviour():
+    assert ReplyChannelConfig(1.0, 0.0).is_clean and ReplyChannelConfig(1.0, 0.0, s_closed=None).is_clean
+    a = [OrClarifyUser(CASE, SwitchStub(CASE), ReplyChannelConfig(0.5, 0.1, seed=3)).answer("Is it open?")
+         for _ in range(1)]
+    b = [OrClarifyUser(CASE, SwitchStub(CASE), ReplyChannelConfig(0.5, 0.1, seed=3, s_closed=None)).answer("Is it open?")
+         for _ in range(1)]
+    assert a == b
+
+
+def test_ravoi_switch_recovers_slot_from_open_hard_client():
+    llm = SwitchStub(CASE)
+    user = OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0, eta=0.0, s_closed=1.0))
+    OrClarifyAgent(llm, "ravoi_switch", max_questions=3).run(CASE, user)
+    assert user.status["H1"] == "resolved"

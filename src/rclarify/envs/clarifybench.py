@@ -41,10 +41,12 @@ class ReplyChannelConfig:
     seed: int = 0
     terse: bool = False   # answer only the first detail of a multi-part question
     null_style: str = "canned"   # "canned" | "llm"
+    s_closed: Optional[float] = None   # OR-Clarify only: answer propensity for closed questions (None = same as s)
 
     @property
     def is_clean(self) -> bool:
-        return self.s >= 1.0 and self.eta <= 0.0 and not self.terse
+        return (self.s >= 1.0 and self.eta <= 0.0 and not self.terse
+                and (self.s_closed is None or self.s_closed >= 1.0))
 
 
 def make_channel_simulator_class(base_cls, sim_provider, channel: ReplyChannelConfig, events: List[Dict[str, Any]]):
