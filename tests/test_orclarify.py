@@ -215,3 +215,34 @@ def test_ravoi_switch_recovers_slot_from_open_hard_client():
     user = OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0, eta=0.0, s_closed=1.0))
     OrClarifyAgent(llm, "ravoi_switch", max_questions=3).run(CASE, user)
     assert user.status["H1"] == "resolved"
+
+
+class StopAfterNullStub(SwitchStub):
+    """Asks one open question, then tries to stop; only the switch re-prompt makes it ask a closed question."""
+
+    def generate_text(self, prompt, **kw):
+        if prompt.startswith("You are an operations-research consultant.") and "Consultant:" in prompt:
+            self.calls += 1
+            self.prompts.append(prompt)
+            if "Do not stop yet" in prompt:
+                return json.dumps({"action": "ask", "question": "Is the weekly capacity 40 or 60 hours?"})
+            return json.dumps({"action": "ready"})
+        return super().generate_text(prompt, **kw)
+
+
+def test_ravoi_switch_reprompts_once_after_a_non_answer():
+    llm = StopAfterNullStub(CASE)
+    user = OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0, eta=0.0, s_closed=1.0))   # open-hard extreme
+    agent = OrClarifyAgent(llm, "ravoi_switch")
+    res = agent.run(CASE, user)
+    assert [d["q"] for d in res["dialogue"]] == ["What is the weekly capacity?", "Is the weekly capacity 40 or 60 hours?"]
+    assert user.status["H1"] == "resolved"
+    assert sum(e["event"] == "switch_reprompt" for e in agent.log) == 1
+    assert res["stop_reason"] == "ready"
+
+
+def test_other_agents_do_not_reprompt():
+    for kind in ("baseline", "ravoi", "persona"):
+        llm = StopAfterNullStub(CASE)
+        res = OrClarifyAgent(llm, kind).run(CASE, OrClarifyUser(CASE, llm, ReplyChannelConfig(s=0.0)))
+        assert len(res["dialogue"]) == 1 and not any("Do not stop yet" in p for p in llm.prompts)

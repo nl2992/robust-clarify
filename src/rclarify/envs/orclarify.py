@@ -167,6 +167,11 @@ _CLOSED = re.compile(r"^\s*(is|are|do|does|did|can|could|will|would|should|shall
                      r"|\byes or no\b|\b(either|whether)\b|\(?\b[a-d1-4]\)\s|\bor\b[^?]*\?", re.I)
 
 
+SWITCH_NOTE = ("\nThe client could not answer your last question. Do not stop yet: ask exactly ONE closed question "
+               "about the most important missing requirement, either yes/no or a choice between 2-4 explicit "
+               "plausible values. Only answer {\"action\": \"ready\"} if no requirement is still missing.\n")
+
+
 def is_closed_question(q: str) -> bool:
     """Yes/no questions and questions offering explicit options count as closed (answerability R031)."""
     return bool(_CLOSED.search(q or ""))
@@ -192,6 +197,8 @@ class OrClarifyAgent:
         dialogue: List[Dict[str, str]] = []
         n_ans, n_null = 0, 0
         counts = {"open": [0, 0], "closed": [0, 0]}     # ravoi_switch: [answered, non-answers] per question type
+        reprompted_at = -1                                 # ravoi_switch: dialogue length at the last switch re-prompt
+        e = {"open": 1.0, "closed": 1.0}
         stop_reason = "max_questions"
         plan = self.plan(case) if self.scaffold else []
         plan_note = SCAFFOLD_NOTE.format(items="\n".join(f"- {x}" for x in plan)) if plan else ""
@@ -215,7 +222,16 @@ class OrClarifyAgent:
                 break
             text = "\n".join(f"Consultant: {d['q']}\nClient: {d['a']}" for d in dialogue) or "(none yet)"
             out = _json(self.llm.generate_text(AGENT_PROMPT.format(brief=case["public_brief"], dialogue=text, note=note)))
-            if out.get("action") != "ask" or not str(out.get("question", "")).strip():
+            wants_stop = out.get("action") != "ask" or not str(out.get("question", "")).strip()
+            if (wants_stop and self.kind == "ravoi_switch" and dialogue and is_non_answer(dialogue[-1]["a"])
+                    and e["closed"] > self.tau and reprompted_at != len(dialogue)):
+                # the agent tends to stop right after a non-answer; offer the closed-question switch once
+                reprompted_at = len(dialogue)
+                self.log.append({"event": "switch_reprompt"})
+                out = _json(self.llm.generate_text(AGENT_PROMPT.format(
+                    brief=case["public_brief"], dialogue=text, note=note + SWITCH_NOTE)))
+                wants_stop = out.get("action") != "ask" or not str(out.get("question", "")).strip()
+            if wants_stop:
                 stop_reason = "ready"
                 break
             q = str(out["question"]).strip()
