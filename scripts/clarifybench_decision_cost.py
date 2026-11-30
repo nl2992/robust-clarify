@@ -25,7 +25,7 @@ AGENTS = {"baseline": "clarifybench_pilot", "cap1": "clarifybench_cap1", "person
 # added once they have results (paired tasks are the intersection over all included agents)
 OPTIONAL = {"ravoi_eta": "clarifybench_ravoi_eta_tau0.6_a1.5_b0.5", "voi": "clarifybench_voi",
             "ravoi_voi": "clarifybench_ravoi_voi_tau0.6_a1.5_b0.5"}
-AGENTS.update({k: v for k, v in OPTIONAL.items() if (EXP / v / "per_task.csv").exists()})
+ALL_AGENTS = {**AGENTS, **OPTIONAL}
 MISLABELLED = {"448fca88", "64abbd0e"}
 L = 10.0
 C_VALUES = (0.5, 1.0, 2.0)
@@ -38,15 +38,25 @@ def n_followups(task: str) -> int:
 
 
 def main() -> None:
+    import argparse
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suffix", default="", help="output-dir suffix of a run family, e.g. _gpt-6-luna or _terse_gpt-6-luna")
+    ap.add_argument("--agents", default="", help="comma-separated subset; default = every agent with results")
+    args = ap.parse_args()
+    want = args.agents.split(",") if args.agents else list(ALL_AGENTS)
+    agents = {a: ALL_AGENTS[a] + args.suffix for a in want
+              if (EXP / (ALL_AGENTS[a] + args.suffix) / "per_task.csv").exists()}
+    OUT = EXP / f"clarifybench_summary{args.suffix}"
     data = {}
-    for agent, d in AGENTS.items():
+    for agent, d in agents.items():
         with open(EXP / d / "per_task.csv", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 data[(agent, r["condition"], r["task"])] = r
     conds = sorted({k[1] for k in data})
     tasks = sorted({k[2] for k in data})
     paired = [t for t in tasks if t not in MISLABELLED
-              and all((a, c, t) in data for a in AGENTS for c in conds)]
+              and all((a, c, t) in data for a in agents for c in conds)]
     fu = {t: n_followups(t) for t in paired}
     splits = {"all": paired}
     for k in sorted(set(fu.values())):
@@ -57,7 +67,7 @@ def main() -> None:
     for split, ts in splits.items():
         if not ts:
             continue
-        for agent in AGENTS:
+        for agent in agents:
             for cond in conds:
                 rs = [data[(agent, cond, t)] for t in ts]
                 row = {"split": split, "n": len(ts), "agent": agent, "condition": cond}

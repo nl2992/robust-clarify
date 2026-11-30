@@ -1,0 +1,104 @@
+{
+ "status": "completed",
+ "n_tasks_requested": 30,
+ "n_tasks_paired": 30,
+ "task_order": "fewest-followups",
+ "paired_tasks": [
+  "3bea76af",
+  "448fca88",
+  "470c3800",
+  "4df228b6",
+  "618e3498",
+  "64abbd0e",
+  "922a8007",
+  "99ab3677",
+  "a4be4e91",
+  "b5156d65",
+  "ce547438",
+  "d0802430",
+  "eb9e6b55",
+  "f6a577b1",
+  "07f3d861",
+  "0926ce79",
+  "188313c5",
+  "1a62cf1b",
+  "1c3f9b25",
+  "20030cbb",
+  "387f5d54",
+  "3a4e1340",
+  "463a474f",
+  "4c1ff7d6",
+  "4d5b56af",
+  "51fe1486",
+  "53ce2ba3",
+  "5958bed2",
+  "60e333d7",
+  "67af92a6"
+ ],
+ "conditions": {
+  "clean": {
+   "s": 1.0,
+   "eta": 0.0,
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned",
+   "s_closed": null
+  },
+  "s0.3_eta0.1": {
+   "s": 0.3,
+   "eta": 0.1,
+   "seed": 0,
+   "terse": false,
+   "null_style": "canned",
+   "s_closed": null
+  }
+ },
+ "agent": "cap1",
+ "gate": {
+  "tau": 0.6,
+  "a0": 1.5,
+  "b0": 0.5
+ },
+ "agent_model": "gpt-6-luna",
+ "sim_model": "gpt-6-luna",
+ "effort": "low",
+ "codex": {
+  "live_calls": 2,
+  "cache_hits": 538,
+  "by_model": {
+   "gpt-6-luna": 2
+  },
+  "max_calls": 250
+ },
+ "wall_time_s": 10.2,
+ "means": {
+  "clean": {
+   "coverage_success": 0.16666666666666666,
+   "coverage_rate": 0.34206349206349207,
+   "tool_match_rate": 0.4472222222222222,
+   "param_match_rate": 0.4398015873015873,
+   "execution_success": 0.8666666666666667,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 1.1333333333333333,
+   "turns": 5.233333333333333,
+   "n_null": 0.0,
+   "n_wrong": 0.0,
+   "n_normal": 1.1333333333333333
+  },
+  "s0.3_eta0.1": {
+   "coverage_success": 0.0,
+   "coverage_rate": 0.22333333333333333,
+   "tool_match_rate": 0.28388888888888886,
+   "param_match_rate": 0.30873015873015874,
+   "execution_success": 0.8666666666666667,
+   "success": 0.0,
+   "exact_match": 0.0,
+   "questions": 1.0333333333333334,
+   "turns": 5.1,
+   "n_null": 0.8666666666666667,
+   "n_wrong": 0.0,
+   "n_normal": 0.16666666666666666
+  }
+ }
+}
