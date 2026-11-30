@@ -1,0 +1,3 @@
+condition,case,n_slots,n_core,asked_all,resolved_all,resolved_core,resolved_rate,corrupted,questions,unresolved_loss,decision_cost,stop_reason,n_null,n_wrong,llm_calls
+clean,or_clarify_001,2,2,0,0,0,0.5,0,3,10.0,13.0,ready,0,0,7
+s0.5_eta0.1,or_clarify_001,2,2,0,0,0,0.0,0,2,15.0,17.0,ready,1,0,5
