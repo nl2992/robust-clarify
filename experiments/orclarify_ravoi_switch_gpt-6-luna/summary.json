@@ -30,14 +30,14 @@
  },
  "c": 1.0,
  "codex": {
-  "live_calls": 12,
-  "cache_hits": 72,
+  "live_calls": 15,
+  "cache_hits": 71,
   "by_model": {
-   "gpt-6-luna": 12
+   "gpt-6-luna": 15
   },
   "max_calls": 250
  },
- "wall_time_s": 61.7,
+ "wall_time_s": 278.6,
  "means": {
   "clean": {
    "asked_all": 0.2,
@@ -54,14 +54,14 @@
   "s0.5_eta0.1": {
    "asked_all": 0.2,
    "resolved_all": 0.0,
-   "resolved_rate": 0.05,
+   "resolved_rate": 0.1,
    "corrupted": 0.0,
-   "questions": 1.5,
-   "unresolved_loss": 10.1,
-   "decision_cost": 11.6,
+   "questions": 1.6,
+   "unresolved_loss": 9.6,
+   "decision_cost": 11.2,
    "n_null": 0.8,
-   "n_wrong": 0.0,
-   "llm_calls": 4.4
+   "n_wrong": 0.1,
+   "llm_calls": 4.6
   }
  }
 }

@@ -248,3 +248,33 @@ The Codex usage limit was not hit in this window.
   - **Fix:** use the LLM reader with a confusion model (planned R011) or widen the pattern list, then rerun this cell.
 - **ravoi_voi is identical to voi**, so its adaptive part never triggered with luna's VoI estimates.
   - **Fix:** log the gate value and the p_now/p_after estimates for a few tasks to check whether the threshold is ever crossed.
+
+## Batch 6: fixes 1 and 3 (2026-11-30, 6:12 PM ET onward)
+
+**Models:** agent, user simulator and router gpt-6-luna, reasoning effort low (`codex exec`). The code is in 3c1d164.
+
+**Live calls:**
+
+| run | calls |
+|---|---|
+| ravoi_persona, 30 tasks | 40 |
+| llm-null with the wide reader: RA-VoI / ravoi_persona | 0 / 57 |
+| RA-VoI with the wide reader, standard noisy user | 0 |
+
+The Codex limit was not hit.
+
+**28 paired tasks; cost = 10 · (1 − coverage) + questions.**
+
+| agent | cooperative user | noisy user (s = .5, η = .1) | llm-written non-answers |
+|---|---|---|---|
+| baseline | 9.93 | 11.14 | 10.89 |
+| RA-VoI (narrow reader) | 9.93 | 10.29 | 10.89 (gate never fired) |
+| RA-VoI, `--reader wide` | 9.93 | 10.29 | **9.86 (−9.5%)** |
+| cap-1 | 9.39 | 10.18 | 9.82 |
+| persona | **9.00** | 9.93 | n/a |
+| **ravoi_persona** (persona note + RA-VoI gate), wide reader | **9.00** (= persona) | **9.36 (−16% vs baseline, −5.8% vs persona)** | **9.36** |
+
+**Reading**
+- **Fix 1 works.** Persona targeting under the RA-VoI gate is the best agent in every condition. It matches persona with a cooperative user (9.00), and it beats persona under noise (9.36 vs 9.93) while keeping more coverage than RA-VoI alone (0.18 vs 0.07). The two pieces combine as hoped: persona asks better questions, and the gate stops asking a user who has stopped answering.
+- **Fix 3 works.** The wide reader catches all 66 LLM-written non-answers seen so far (the narrow reader caught 0), and it turns RA-VoI's no-op on that condition into −9.5%. It changes nothing on the standard noisy user, where the canned non-answers were already caught (10.29 either way). It stays opt-in (`--reader wide`), so earlier tables are unchanged.
+- **Remaining gap:** cap-1 is still about level with plain RA-VoI. ravoi_persona is now clearly below cap-1 under noise (9.36 vs 10.18), and it is the configuration to carry forward on ClarifyBench.

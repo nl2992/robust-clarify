@@ -31,13 +31,13 @@
  "c": 1.0,
  "codex": {
   "live_calls": 1,
-  "cache_hits": 86,
+  "cache_hits": 88,
   "by_model": {
    "gpt-6-luna": 1
   },
   "max_calls": 250
  },
- "wall_time_s": 4.8,
+ "wall_time_s": 24.3,
  "means": {
   "clean": {
    "asked_all": 0.2,
@@ -54,14 +54,14 @@
   "s0.3_eta0.1_sc0.9": {
    "asked_all": 0.2,
    "resolved_all": 0.1,
-   "resolved_rate": 0.15,
+   "resolved_rate": 0.2,
    "corrupted": 0.1,
-   "questions": 1.6,
-   "unresolved_loss": 9.1,
-   "decision_cost": 10.7,
+   "questions": 1.7,
+   "unresolved_loss": 8.6,
+   "decision_cost": 10.3,
    "n_null": 0.5,
-   "n_wrong": 0.1,
-   "llm_calls": 4.7
+   "n_wrong": 0.2,
+   "llm_calls": 4.9
   }
  }
 }

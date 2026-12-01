@@ -1,6 +1,6 @@
 condition,case,n_slots,n_core,asked_all,resolved_all,resolved_core,resolved_rate,corrupted,questions,unresolved_loss,decision_cost,stop_reason,n_null,n_wrong,llm_calls
 clean,or_clarify_001,2,2,0,0,0,0.5,0,3,10.0,13.0,ready,0,0,7
-s0.3_eta0.1_sc0.9,or_clarify_001,2,2,0,0,0,0.0,0,3,15.0,18.0,ready,1,0,8
+s0.3_eta0.1_sc0.9,or_clarify_001,2,2,0,0,0,0.5,0,4,10.0,14.0,ready,1,1,11
 clean,or_clarify_002,3,2,0,0,1,0.6666666666666666,0,3,2.0,5.0,ready,0,0,7
 s0.3_eta0.1_sc0.9,or_clarify_002,3,2,0,0,0,0.0,0,3,17.0,20.0,ready,2,0,8
 clean,or_clarify_003,1,1,1,1,1,1.0,0,2,0,2.0,ready,0,0,5
@@ -8,7 +8,7 @@ s0.3_eta0.1_sc0.9,or_clarify_003,1,1,1,0,0,0.0,1,2,5.0,7.0,ready,0,1,6
 clean,or_clarify_004,1,1,0,0,0,0.0,0,0,10.0,10.0,ready,0,0,1
 s0.3_eta0.1_sc0.9,or_clarify_004,1,1,0,0,0,0.0,0,0,10.0,10.0,ready,0,0,1
 clean,or_clarify_005,2,2,0,0,0,0.0,0,1,10.0,11.0,ready,0,0,3
-s0.3_eta0.1_sc0.9,or_clarify_005,2,2,0,0,0,0.0,0,2,10.0,12.0,ready,1,0,6
+s0.3_eta0.1_sc0.9,or_clarify_005,2,2,0,0,0,0.0,0,2,10.0,12.0,ready,1,0,5
 clean,or_clarify_006,2,2,0,0,0,0.5,0,3,5.0,8.0,ready,0,0,7
 s0.3_eta0.1_sc0.9,or_clarify_006,2,2,0,0,0,0.5,0,3,5.0,8.0,ready,1,0,8
 clean,or_clarify_007,1,0,0,0,,0.0,0,0,2.0,2.0,ready,0,0,1
