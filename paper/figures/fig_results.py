@@ -171,23 +171,24 @@ def fig_orclarify():
               ("Decision cost ↓", "_scaffold", "decision_cost", "with shared planning step"),
               ("Decision cost ↓", "", "decision_cost", "without planning step")]
     fig, ax = plt.subplots(1, 4, figsize=(26, 6.4), gridspec_kw={"width_ratios": [1, 1, 1, 0.55]})
-    n = 0
+    ns = {}
     for j, (ylab, suf, col, title) in enumerate(panels):
         a = ax[j]; w = 0.2
         for i, (name, d, c) in enumerate(agents):
             for g, cond in enumerate(("clean", "s0.5_eta0.1")):
                 m, se, n = stat(d + suf, cond, col)
+                ns[j] = n
                 x = g + (i - 1.5) * w
                 a.bar(x, m, w * 0.92, color=c, yerr=se, capsize=4, error_kw=dict(lw=1.5, capthick=1.5))
                 a.text(x, m + se + 0.1, f"{m:.1f}", ha="center", va="bottom", fontsize=13)
         a.set_xticks([0, 1]); a.set_xticklabels(["clean\nclient", "noisy client\n" + r"($s=0.5,\ \eta=0.1$)"])
-        a.set_ylabel(ylab); a.set_title(title, fontsize=17, color="#555555")
+        a.set_ylabel(ylab); a.set_title(f"{title} (n = {ns[j]})", fontsize=17, color="#555555")
         letter(fig, j * 0.255 + 0.0, 1.04, "abc"[j])
     ax[1].set_ylim(5, 17.5); ax[2].set_ylim(5, 17.5)
     ax[3].axis("off")
     ax[3].legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in agents], labels=[nm for nm, _, _ in agents],
                  loc="center left", fontsize=19)
-    ax[3].text(0.02, 0.10, f"n = {n} paired cases, 18 hidden requirements\ncost = severity loss (10/5/2) + #questions\nagent, user and router: gpt-6-luna",
+    ax[3].text(0.02, 0.10, "paired cases\ncost = severity loss (10/5/2) + #questions\nagent, user and router: gpt-6-luna",
                transform=ax[3].transAxes, fontsize=14, color="#555555")
     finalize(fig, "fig_orclarify", pad=1.5)
 
