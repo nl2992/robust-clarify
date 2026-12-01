@@ -182,3 +182,43 @@ All numbers are decision cost; see `experiments/orclarify_summary*`.
 
   All three are small agent-side changes. Rerun on open-hard with the scaffold, where the effect should be largest.
 - **n = 10.** Repeat the scaffold rows at `--n 20` when quota allows.
+
+## Batch 5: fix 4 (ravoi_switch re-asks the same requirement) and a 20-case repeat of the planning step (2026-11-30 evening)
+
+**Models:** agent, simulator and router gpt-6-luna, reasoning effort low. The code is in 3c1d164.
+
+**Live calls:**
+
+| run | calls |
+|---|---|
+| ravoi_switch: default / open-hard / scaffold / scaffold + open-hard (10 cases each) | 15 / 1 / 11 / 23 |
+| `--scaffold --n 20`, default noise: baseline / RA-VoI / cap-1 / persona / ravoi_switch | 227 / 0 / 0 / 140 / 4 |
+| `--scaffold --n 20`, open-hard: baseline / RA-VoI / persona / ravoi_switch | 45 / 0 / 23 / 25 |
+
+The Codex limit was not hit. The n = 20 runs reuse the n = 10 output directories, so the scaffold summaries in `experiments/orclarify_*_scaffold/` are now 20 cases.
+
+### Fixed ravoi_switch, 10 cases, no scaffold
+| client | persona | ravoi_switch (fixed) |
+|---|---|---|
+| default noisy | 11.2 (1 slot resolved) | 11.2 (2 resolved, 1.6 questions) |
+| open-hard | 10.3 (2 resolved) | 10.3 (3 resolved, 1.7 questions) |
+| clean | 8.1 | 8.1 |
+
+The re-ask now recovers more requirements than persona (hit rate 0.56 vs 0.55 noisy, 0.53 vs 0.50 open-hard). The extra question cancels the gain at n = 10.
+
+### Planning step, 20 cases (cost = unresolved loss + questions)
+| agent | clean | default noisy | open-hard |
+|---|---|---|---|
+| baseline | 10.4 | 14.15 | 12.85 |
+| RA-VoI | 10.4 | **11.7 (−17%)** | 12.75 |
+| ravoi_switch | 10.4 | **11.7** (11 slots resolved vs RA-VoI's 9) | 12.3 |
+| persona | 10.4 | 12.3 | **12.0** |
+| cap-1 | **10.05** | **10.8** | n/a |
+
+**Reading**
+- **The RA-VoI effect holds at n = 20.** With the planning step, under the default noisy client, RA-VoI asks half the questions of the baseline (3.15 vs 6.35) at −17% cost (14.15 → 11.7). It is identical to the baseline with a clean client. This is the most stable result across both benchmarks.
+- **Fix 4 helps recovery.** With the planning step and noise, ravoi_switch resolves 11 slots against RA-VoI's 9 at the same cost, and beats persona (11.7 vs 12.3). On open-hard it is second to persona (12.3 vs 12.0). The closed questions now aim at the right requirement, but each costs a question.
+  - **Next fix:** count a confirmed yes/no as partial recovery, which needs a small rule in the router, or let the gate weigh the closed question's lower cost.
+- **cap-1 is cheapest on OR-Clarify with the planning step** (10.8 noisy, 10.05 clean). The plan's 5–6 questions resolve only about 1 slot each on average, so asking once and stopping is hard to beat with luna.
+  - **Fix:** a stronger agent backbone (gpt-6.1-sol), where questions are worth more.
+  - **Or:** report the method as dominating the *asking* agents (baseline, persona, planning-step agents), with cap-1 as the conservative reference point.
