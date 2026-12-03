@@ -60,3 +60,5 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 - **Claim:** with a fixed continuation, dev-mixture-tuned penalty and TV corrections reduce plug-in expected loss on some evaluated synthetic channel profiles; TV may add about 0.002 over a constant penalty only with matched radius. Benefits and harms depend on forecast misspecification.
 - **Multiplicity:** primary = matched TV vs plug-in on p70_20-type channels; secondaries (TV vs penalty; penalty vs plug-in; truthful and erasure noninferiority) Holm-adjusted, 4 comparisons.
 - **Stress to add:** confidently wrong channel forecasts with positive headroom and zero observable signal (r7: confident_wrong had zero headroom, vacuous).
+
+- **Round 9 stress done (v4.1):** confidently wrong forecasts leave 0.04 to 0.16 of headroom that no frozen correction recovers (notes/round9_results.md). Claim boundary: corrections help under noisy or mildly misspecified forecasts only.
