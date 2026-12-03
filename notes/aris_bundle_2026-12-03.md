@@ -62,3 +62,23 @@ power simulation, hand audit of the first-request cut.
 4. What is the biggest threat that would make the pilot uninformative, and what CPU-only check should precede
    any model call?
 5. Rank the next three actions.
+
+## UPDATE 2: after the Opus advisor pass (read these too)
+- Files: notes/infeasible_definition.md (defer=0 reverted), notes/precheck_disagreement.md (CPU pre-check on RegretBench
+  ProductRecommendation controlled adapter, src/rclarify/adapters/regretbench.py, scripts/precheck_disagreement.py).
+- Pre-check headline: controllers disagree, but headroom (true-channel oracle vs raw empirical plug-in) is <= 0.0205 absolute
+  (n_train=10) and 0.0061 (n_train=50), only under mistaken replies; under pure erasure no controller beats plug-in;
+  radii >= 1/sqrt(n) stop asking and cost +0.165 on truthful replies. A shrunk plug-in and the scalar correction track
+  the raw plug-in. The proposed absolute gate of 0.02 is at/above the oracle ceiling.
+- Proposed next: (1) headroom-relative gate; (2) stronger plug-in pooled by question type; (3) RegretBench grouped split + pilot.
+
+## Questions for Codex (answer concisely, adversarially, verify against the files)
+A. Is the pre-check design sound? Look for flaws that could make robust look worse or better than it truly is
+   (Khat construction, shared mu, prior, radius scaling, evaluating on the same prior, winner's-curse explanation).
+B. Is the headroom-relative gate the right fix, or should the claim itself change (e.g. to a diagnostic paper on
+   selection bias in plug-in VoI under mistaken replies)? What should the primary contrast become?
+C. What strongest plug-in baseline should be added, and what cheap CPU experiment would best discriminate
+   "robust helps" from "any shrinkage/optimism correction helps"?
+D. Is making RegretBench the primary controlled benchmark right, given the controlled modification discloses the
+   intent set and item grouping? What leakage or validity threat is most serious?
+E. Rank the next three actions and say what result would make you stop pursuing the method claim.
