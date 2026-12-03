@@ -21,3 +21,10 @@ Codex call (read-only, medium, never above high):
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
 `scripts/score_local_models.py` (hard cap 8 local calls per model, no API spend). Skip while GPU free memory < 5000 MB.
+
+## Model scoring log (side task; capped 8 local calls per model, no API)
+- 2026-12-03 pass 1 (linguarisk venv, torch 2.6.0+cu124): microsoft/Phi-4-mini-instruct, 8 calls, JSON-belief parse rate 0.5, truncation 0,
+  0.34 tok/s, peak VRAM 7,348 MB of 8,188 MB -> unusable at fp16 on the 4060 (would need quantisation). No results file was written for the rest of that pass.
+- Pass 2: Qwen3-1.7B, Qwen2.5-1.5B, Qwen2.5-3B, SmolLM3-3B all SKIPPED: another process held the GPU (free 3,584 MB < 5,000 MB threshold).
+  SmolLM2-1.7B and Falcon3-3B still have incomplete downloads (862 MB and 10 MB, unchanged for hours). Retry when the GPU is free:
+  `PYTHONPATH=src ../linguarisk/.venv/Scripts/python.exe scripts/score_local_models.py --models "Qwen/Qwen3-1.7B,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct,HuggingFaceTB/SmolLM3-3B" --max-new-tokens 160`
