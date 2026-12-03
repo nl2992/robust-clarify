@@ -70,3 +70,9 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 
 ## v4.3 (round 11)
 - Round 8's TV-over-penalty gain of about 0.002 was a frontier-position artifact: at equal dev-picked truthful/erasure harm, |TV - penalty| <= 0.0009 with sign depending on budget (notes/round11_results.md). TV vs penalty is therefore a secondary, equal-harm comparison with expected null; primary stays frozen correction (either family) vs plug-in. Wording: no consistent TV advantage over a constant penalty observed.
+
+## v5 (after r9 = 7/10): single frozen primary and wording
+- **Primary controller (frozen):** constant penalty lambda=0.02 on ask risk vs plug-in. TV (m=0.1 at n=10, 0.25 at n=50) is secondary, compared at equal truthful/erasure harm, not at separately tuned points.
+- **Fresh-family check done (round 12):** one frozen evaluation on OpenDomainQA (3,407 families) with independent mechanism hetero_random. Penalty benefit replicated; achieved harms reported next to gains (notes/round12_results.md).
+- **Wording:** conditioning on a reliability signal remains unvalidated (the label-free proxy s_lf was uninformative in this simulator; the LLM-observable s_hat is untested). The confident-wrong failure is shown for the tested forecasts (deterministic wrong value; forecast overstating reliability) only. In round 10 all observed loss changes were ask-to-stop flips. TV vs penalty: no consistent advantage at equal harm (round 11); equivalence is not established.
+- **Decision principle to state:** a small constant increase on estimated ask risk removes asks whose value depends on trusting a reply channel estimated from few samples; it helps when true replies are less reliable than the forecast, costs <= 0.0002 when replies are truthful, and cannot help when the forecast is confidently wrong.

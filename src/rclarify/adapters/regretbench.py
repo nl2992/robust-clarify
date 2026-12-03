@@ -61,7 +61,10 @@ def load(root: Path):
     ok, why = [], {}
     for p in sorted(Path(root).glob("*.json")):
         j = json.loads(p.read_text(encoding="utf-8"))
-        t, lab = build(j)
+        try:
+            t, lab = build(j)
+        except ValueError:                                  # e.g. a facet with more than 4 reply values
+            t, lab = None, "invalid_schema"
         if t is None:
             why[j["cig_id"]] = lab
         else:
