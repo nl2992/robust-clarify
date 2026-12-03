@@ -20,7 +20,8 @@ Codex call (read-only, medium, never above high):
 | r5 | Codex 6.1 medium (stdin, tools off) | **7/10** | s_hat ablation + confidently-wrong forecasts; fix headroom sign and power target; deployment-observable eligibility rule; LLM dev observations needed for 8 (negative result acceptable) | CPU fixes applied in pilot_v3_protocol.md; remaining gap needs LLM dev calls (budget rules, user confirmation for API; local models only) |
 | r6 | Codex 6.1 medium (stdin, tools off) | **7/10** | penalty formula/clipping; confidently-wrong stress consistent with s_hat; nested CV; eligibility; power with tuning variance; CPU path to 8 = narrower simulation/decision-analysis contribution | done in v3.2 + src/rclarify/reliability.py (4 tests pass). GPU full (13 MiB free), scoring skipped |
 | r7 | Codex 6.1 medium (stdin, tools off) | **7/10** | paired CIs; fresh evaluation after adaptive rounds; replace stale primary; power for frozen controllers; confident_wrong vacuous; LLM evidence still needed | done: round 8 (frozen controllers, paired CIs, power), v4 protocol; GPU 178 MiB free, scoring skipped |
-| r8 | pending | - | - | - |
+| r8 | Codex 6.1 medium (stdin, tools off) | **7/10** | selection exploratory (disclose all configs); power wording overstated; need mechanism + sensitivity map + adjusted secondaries | done: round 9 (confident-wrong stress), round 10 (map + ask->stop mechanism), protocol v4.2. Next: equal-harm frontier TV vs penalty with CIs, then r9 |
+| r9 | pending | - | - | - |
 
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
