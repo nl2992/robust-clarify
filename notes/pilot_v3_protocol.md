@@ -15,14 +15,22 @@ The synthetic mis_hat used identifiable mistaken replies, which an LLM pipeline 
 - Synthetic stress channels (unseen rates, independently generated mechanism) evaluated with fixed parameters.
 
 ## Gates, margins, multiplicity (all in loss units)
-1. Headroom: oracle minus plug-in >= 0.005 on test families, else report "inconclusive for this benchmark".
+1. Headroom: plug-in loss minus oracle loss >= 0.005 (loss is minimized) on test families, else report "inconclusive for this benchmark".
 2. Primary: conditioned penalty vs plug-in, paired family bootstrap lower 95% bound > 0.005 benefit.
 3. Truthful and erasure noninferiority: upper 95% bound on harm <= 0.005.
 4. Round-6 stress rule: if synthetic systematic bias sigma=0.1 gives truthful harm > 0.005, claim is restricted to channels where forecast bias is below the calibrated level.
 Primary contrasts: 1 (conditioned vs plug-in); secondary: conditioned vs frozen penalty, TV vs penalty (equivalence margin 0.002, reported as intervals). Holm over secondaries. "Underpowered" is a valid outcome. Power is never classified retrospectively.
 
 ## Power
+Round 6 power at the actual primary margin (benefit lower bound > 0.005, 36 families): 0.20 (sigma 0), 0.04 (0.05), 0.00 (>=0.1); at 0.003 it was 0.79, 0.50, 0.001. Monte Carlo SE about 0.01 (1,500 draws). At 0.005 the primary test is expected to be underpowered at 36 families, so the run is designated feasibility/variance unless dev data show benefit >= 0.008.
 Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 at sigma>=0.1. Before test calls, simulate with dev-estimated bias variance; if power < 0.5 at 36 families, run as feasibility/variance study only.
 
 ## Ledger and parsing
 2,160 calls planned (cap 2,500), allocated dev 432 / estimation / evaluation / repeats; every call logged with model, prompt hash, seed, case, split, role, retries, failure. Deterministic JSON parsing; missing or malformed output counts as failure (uniform defer 0.25). Continuation prompts see no evaluator labels or reference channel. Model revisions frozen before the first call; user confirms any API use.
+
+## Added after Codex r5 (7/10)
+- s_hat ablation on dev: disagreement alone, contradiction alone, both. Disagreement misses confidently wrong forecasts; dev must include such cases. Contradiction rule: fixed string/intent-set match, specified before dev calls.
+- Spearman gate establishes ranking only; usefulness requires the dev-fitted penalty to beat a dev-calibrated constant penalty on dev held-out folds. Dev family count: 12, 4-fold family CV for estimator selection, map fitting and gate; no reuse.
+- Eligibility ('bias below calibrated level') needs a deployment-observable rule; evaluator-measured bias only defines a retrospective subgroup. Frozen-only fallback is descriptive, not inferential.
+- Fixed-mu comparisons give intervention effects only; they do not identify selection optimism as the cause. A rigorous negative result is an acceptable outcome.
+- Round 6 correction: at sigma 0.1 truthful harm +0.0058 [0.0025,0.0091] exceeds 0.005 only by point estimate; erasure +0.0041 is below it. Neither establishes failure of noninferiority; intervals straddle 0.005.
