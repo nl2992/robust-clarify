@@ -34,3 +34,13 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 - Eligibility ('bias below calibrated level') needs a deployment-observable rule; evaluator-measured bias only defines a retrospective subgroup. Frozen-only fallback is descriptive, not inferential.
 - Fixed-mu comparisons give intervention effects only; they do not identify selection optimism as the cause. A rigorous negative result is an acceptable outcome.
 - Round 6 correction: at sigma 0.1 truthful harm +0.0058 [0.0025,0.0091] exceeds 0.005 only by point estimate; erasure +0.0041 is below it. Neither establishes failure of noninferiority; intervals straddle 0.005.
+
+## v3.1 (after r5; specifications Codex asked for)
+- **Primary channel/profile:** the LLM-forecast channel evaluated against the evaluator reply channel of the same model family (no synthetic corruption in the primary test). Synthetic profiles (.7,.2), (.5,.3), erasure_25, truthful are stress tests with fixed parameters, reported separately.
+- **Tuning objective:** minimize mean exact expected loss on dev folds subject to truthful dev harm <= 0.0025; grid a in {0,.5,1,2}, tau in {0,.05,.1,.2}. Constant-penalty baseline gets the same grid and folds (lambda in {0,.01,.02,.04}).
+- **Contradiction detector (fixed before dev calls):** a forecast reply contradicts a public intent if its normalized value is outside the intent's predeclared reply set from the adapter's `norm_prompt`. Forecast sampling: m=5, temperature 0.7, 5 fixed paraphrase templates, seed per (family, template).
+- **Penalty map uncertainty:** family-level bootstrap (B=1000) of (a, tau) selection, reported with the dev CV loss.
+- **Fallback status:** if the s_hat gate fails, the frozen constant penalty is descriptive only; no inferential claim.
+- **Confidently-wrong stress (CPU, to run before dev calls):** forecasts with zero disagreement but a fixed wrong reply for a fraction f of rows; s_hat = 0 by construction. Expected: conditioned correction reduces to plug-in (no harm, no benefit); report this as a stated limitation.
+- **Monte Carlo SE** for every power figure (binomial, 1,500 draws: <= 0.013).
+- Round 6 numbers are stress-test evidence, not estimates for LLM behavior.
