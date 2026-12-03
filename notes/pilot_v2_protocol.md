@@ -51,3 +51,11 @@ power from dev variance (does 24 test families detect the dev effect?); hand aud
   feasibility filter only; failure means INCONCLUSIVE for this benchmark. "Underpowered" is an allowed outcome, decided by a CPU power simulation over plausible
   effects and family correlations run before freezing.
 - Parsing: deterministic matching on the verbalizer value tag; any unparsable or empty output counts as a failure with loss 1 and is ledgered.
+
+## Revisions after round 5 (power)
+- The 0.01 benefit margin is dropped (power <= 3.4% at 48 families even when the true gain is 0.0106). New primary benefit margin: 0.005 absolute expected loss at the primary
+  unseen channel, harm margin 0.005 on truthful and erasure-only channels, justified by the oracle gain (0.017 at (.7,.2), n_train=10).
+- With 24 test families the CPU power is about 0.54 (n_train=10) and 0.08 (n_train=50); 36 test families 0.76 and 0.14. Plan: tune a, tau on a CPU dev mixture (no LLM calls)
+  and use ALL 36 families as test, so the call ledger is unchanged; the LLM-specific part is then only the estimation noise. Report "underpowered" if the measured
+  effective estimation error is closer to n_train=50 than n_train=10.
+- The primary arm is the reliability-conditioned correction; TV is secondary and expected equivalent; the frozen scalar is a negative control.

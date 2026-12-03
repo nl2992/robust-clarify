@@ -76,3 +76,25 @@ frozen. (2) Where reliability is heavy, headroom is about zero, so nothing can b
 contributor and the dominant intervention point is the ask/stop call. All still exploratory (grids were extended after test inspection) and synthetic.
 Next CPU step suggested by this: a reliability-conditioned correction lambda = g(estimated pooled mislead rate), tuned on dev over a mixture of profiles,
 evaluated on unseen profiles with the truthful constraint; plus a power simulation with family dependence.
+
+## Round 5 (scripts/precheck_round5.py): reliability-conditioned correction, unseen profiles, family-dependent power
+Correction lambda = a * max(0, mis_hat - tau) (or TV radius eps = same quantity), mis_hat = pooled mistaken-reply rate estimated from the same n_train
+replies per row; tuned on DEV families over the profile MIXTURE {truthful, erasure 50%, (.6,.2), (.8,.1)}; evaluated on TEST families, k=2, 4 draws per task,
+under profiles never used for tuning. Difference to raw plug-in (expected loss), family-clustered 95% CI; n_train = 10 | 50:
+| unseen channel | oracle | frozen penalty | frozen TV | conditioned penalty | conditioned TV |
+|---|---|---|---|---|---|
+| truthful (constraint) | 0 \| 0 | +0.0001 \| 0.0000 | +0.0002 \| +0.0002 | 0 \| 0 | 0 \| 0 |
+| (.7,.2) primary | -0.0174 \| -0.0082 | -0.0047 \| -0.0037 | -0.0066 \| -0.0054 | -0.0106 \| -0.0055 | -0.0107 \| -0.0056 |
+| (.5,.3) | -0.0134 \| 0 | -0.0066 \| 0 | -0.0076 \| 0 | -0.0130 \| 0 | -0.0130 \| 0 |
+| (.9,.05) | -0.0010 \| -0.0003 | +0.0008 \| 0 | +0.0008 \| +0.0003 | +0.0004 \| 0 | +0.0004 \| 0 |
+| (.4,.4) | -0.0038 \| 0 | -0.0015 \| 0 | -0.0038 \| 0 | -0.0038 \| 0 | -0.0038 \| 0 |
+| erasure 25% | 0 \| 0 | +0.0003 \| +0.0005 | +0.0008 \| +0.0010 | 0 \| 0 | 0 \| 0 |
+| concentrated mistakes (.6,.2) | -0.0253 \| -0.0073 | -0.0061 \| -0.0045 | -0.0089 \| -0.0060 | -0.0144 \| -0.0050 | -0.0143 \| -0.0050 |
+Findings: (1) tuning on a profile MIXTURE removes the truthful harm seen in round 4 (<= +0.0010 on every harm-risk channel). (2) Conditioning on the estimated
+mistaken-reply rate recovers 61% of the oracle gap at (.7,.2) and essentially all of it at (.5,.3) at n=10, versus 27-38% for frozen corrections; at n=50
+headroom shrinks and the conditioned correction recovers 67% at (.7,.2). (3) Conditioned penalty and conditioned TV are again indistinguishable (<= 0.0001 apart),
+so the contribution is the reliability-conditioning, not the uncertainty set. (4) POWER: success needs benefit lower CI > margin AND truthful-harm upper CI <= 0.005
+at the primary unseen channel (.7,.2). With margin 0.01 power is <= 3.4% at 48 families (n=10) and 0 (n=50): the 0.01 margin from protocol v2 is unreachable and
+must go. With margin 0.005: n=10 -> 22% / 54% / 76% / 89% at 12 / 24 / 36 / 48 families; n=50 -> 6% / 8% / 14% / 13%. Margin 0.003: n=10 -> 47% / 85% / 97% / 100%;
+n=50 -> 30% / 53% / 63% / 71%. So detectability depends mainly on how noisy the channel estimates are (effective n_train), which the LLM pilot must measure.
+Caveats: synthetic; the dev mixture contains profiles near the unseen ones; hinge form g() chosen by me, not searched; family bootstrap uses 800 draws.
