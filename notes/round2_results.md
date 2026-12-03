@@ -57,3 +57,22 @@ paired CIs, homogeneous mistaken-reply channel, clean shared mu):
   separate contributor.
 Still conditional on: fixed clean mu, 0/1 loss with defer 0.25, Dirichlet(2) beliefs, representative-action construction, independent
 multinomial estimation noise.
+
+## Round 4 (scripts/precheck_round4.py; Codex r3 = 5/10): transfer and full 2x2 mechanism
+Tuned on DEV families under profile A (truthful .6, mistaken .2, null .2): lambda=0.2 and TV m=1.0 at both n_train (10, 50). Evaluated on TEST
+families under channels never used for tuning (k=2, 6 draws per task, family-clustered 95% CIs, difference to raw plug-in, expected loss):
+| channel | oracle gain (n=10 / 50) | frozen penalty (n=10 / 50) | frozen TV-robust (n=10 / 50) |
+|---|---|---|---|
+| A (tuning profile) | -0.0210 / -0.0065 | -0.0210 / -0.0063 | -0.0210 / -0.0063 |
+| concentrated mistakes (same rates, systematic wrong value) | -0.0222 / -0.0072 | -0.0218 / -0.0067 | -0.0218 / -0.0067 |
+| truthful | 0 / 0 | +0.1574 / +0.1624 | +0.1572 / +0.0138 |
+| erasure 50% | -0.0002 / 0 | +0.0569 / +0.0584 | +0.0569 / +0.0584 |
+| mild (.8, .1) | -0.0038 / -0.0007 | +0.0523 / +0.0546 | +0.0523 / +0.0540 |
+| heavy (.4, .5) | -0.0007 / 0 | -0.0007 / 0 | -0.0007 / 0 |
+Findings: (1) a frozen stop-bias or TV radius transfers across the mistake MECHANISM at matched reliability but fails across reliability LEVELS:
+it harms truthful, erasure-only and mild channels by 0.014 to 0.162. Any deployable correction must be conditioned on estimated reliability, not
+frozen. (2) Where reliability is heavy, headroom is about zero, so nothing can be shown. (3) 2x2 at n=10: stop-by-true alone -0.0210, selection-by-true alone
+-0.0082, both -0.0210, interaction +0.0082 [+0.0060, +0.0103]; the effects overlap (not additive), so "selection optimism" is a partial, overlapping
+contributor and the dominant intervention point is the ask/stop call. All still exploratory (grids were extended after test inspection) and synthetic.
+Next CPU step suggested by this: a reliability-conditioned correction lambda = g(estimated pooled mislead rate), tuned on dev over a mixture of profiles,
+evaluated on unseen profiles with the truthful constraint; plus a power simulation with family dependence.
