@@ -37,3 +37,23 @@ under mistaken replies and a simple stop-bias recovers the oracle; the open ques
 (which have systematic, not multinomial, errors) behave differently. That needs the LLM pilot, not more synthetic grids.
 Caveats: grids hit tuned optimum interior only after extension; 2 draws per task; synthetic errors are independent
 multinomial (Codex flagged this favours the plug-in); radius m/sqrt(n) is a heuristic.
+
+## Corrections and round 3 (after Codex r2, 4/10)
+Overclaims withdrawn: (a) "equal the oracle" needed an equivalence test; (b) the pooled estimator not recovering the gain does
+not isolate "boundary noise rather than misspecification" (finite-sample error of the pooled estimator and a possibly wrong
+shared mu remain); (c) heterogeneous cells are UNINFORMATIVE about superiority (no headroom under this construction), they do not
+show heterogeneity generally has little headroom; (d) the +0.16 truthful cost shows tuning on a mixed channel does not transfer,
+not an unavoidable tradeoff; (e) the grid extension was made after looking at test-and-dev output together, so the holdout was
+not clean for that choice; round 3 reuses the extended grids but declares the margin first.
+
+Round 3 (`scripts/precheck_round3.py`, margin delta = 0.002 declared before running, 6 draws per task, 95% family-clustered
+paired CIs, homogeneous mistaken-reply channel, clean shared mu):
+- tuned penalty vs tuned TV-robust: difference 0.0000 (CI within +-0.0003) in all six (n, k) cells -> EQUIVALENT within 0.002.
+- tuned TV-robust vs oracle: +0.0001 to +0.0002 (upper CI <= 0.0007) -> EQUIVALENT within 0.002; the oracle gain over the
+  plug-in ranges from -0.0030 (n=50, k=1) to -0.0281 (n=10, k=3).
+- mechanism split: letting the TRUE channel make only the ask/stop call (plug-in picks the question) recovers the whole oracle gain
+  in every cell; letting the true channel pick the question while the plug-in decides ask/stop recovers 0 at k=1 and about
+  30-50% at k>=2 (e.g. -0.0086 of -0.0239 at n=10, k=2). So ask/stop threshold errors dominate and selection optimism is a secondary,
+  separate contributor.
+Still conditional on: fixed clean mu, 0/1 loss with defer 0.25, Dirichlet(2) beliefs, representative-action construction, independent
+multinomial estimation noise.
