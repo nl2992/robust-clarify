@@ -44,3 +44,11 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 - **Confidently-wrong stress (CPU, to run before dev calls):** forecasts with zero disagreement but a fixed wrong reply for a fraction f of rows; s_hat = 0 by construction. Expected: conditioned correction reduces to plug-in (no harm, no benefit); report this as a stated limitation.
 - **Monte Carlo SE** for every power figure (binomial, 1,500 draws: <= 0.013).
 - Round 6 numbers are stress-test evidence, not estimates for LLM behavior.
+
+## v3.2 (after r6 = 7/10)
+- **Executable rule:** `src/rclarify/reliability.py`. s_hat = 0.5*mean(1 - modal agreement) + 0.5*mean(share outside the intent's valid reply set); g = clip(a*max(0, s_hat - tau), 0, 0.5); g = 0 for s_hat <= tau, so the decision equals plug-in there. Tested in `tests/test_reliability.py`.
+- **Correction to v3.1:** confidently-wrong forecasts that are valid and unanimous give s_hat = 0 and zero penalty (tested). The round-5/6 synthetic `mis_hat` used label-identified wrong mass and is NOT this signal; round 5/6 results are upper-bound stress evidence for a correction with privileged reliability. The LLM claim rests on s_hat, which no data yet validate.
+- **Nested family CV (12 dev families, 4 outer folds of 3):** inner 3-fold on the other 9 families picks (w_dis, a, tau) and the constant lambda; the outer fold scores both; the gate (Spearman, benefit over tuned constant) uses only outer-fold predictions. Report outer-fold variance.
+- **Eligibility:** no deployment rule is claimed. Conclusions are restricted to the evaluated model/profile conditions; evaluator-measured bias defines retrospective subgroups only.
+- **Power:** pre-test simulation resamples dev-estimated family variance and re-runs tuning inside each draw; the 0.008 dev-benefit condition is necessary, not sufficient.
+- **Contribution if no LLM data arrive:** a simulation/decision analysis of when plug-in ask-or-stop fails and where a calibrated penalty helps or harms, with the boundaries from rounds 3 to 6 and the label-free signal as a stated, untested requirement.

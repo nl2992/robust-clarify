@@ -18,7 +18,8 @@ Codex call (read-only, medium, never above high):
 | r3 | Codex 6.1 medium (stdin, tools off) | **5/10** | transfer to unseen channels untested; define estimand/unit/aggregation; justified benefit+harm margins and power with family dependence; 2x2 mechanism with interaction; deterministic parsing + full ledger | done on CPU: precheck_round4 (frozen correction fails across reliability levels: truthful +0.157; 2x2 interaction +0.008). Next: reliability-conditioned correction, power sim |
 | r4 | Codex 6.1 medium (stdin, tools off) | **6/10** | largest defect: deployment-observable reliability signal undefined (mis_hat uses identifiable mistaken replies); need separate LLM dev families; consolidate protocol; power under systematic correlated errors; TV wording 'no material advantage observed' | done: precheck_round6 (systematic family-level bias). Result: correction fragile; see notes/round6_results.md |
 | r5 | Codex 6.1 medium (stdin, tools off) | **7/10** | s_hat ablation + confidently-wrong forecasts; fix headroom sign and power target; deployment-observable eligibility rule; LLM dev observations needed for 8 (negative result acceptable) | CPU fixes applied in pilot_v3_protocol.md; remaining gap needs LLM dev calls (budget rules, user confirmation for API; local models only) |
-| r6 | pending | - | - | - |
+| r6 | Codex 6.1 medium (stdin, tools off) | **7/10** | penalty formula/clipping; confidently-wrong stress consistent with s_hat; nested CV; eligibility; power with tuning variance; CPU path to 8 = narrower simulation/decision-analysis contribution | done in v3.2 + src/rclarify/reliability.py (4 tests pass). GPU full (13 MiB free), scoring skipped |
+| r7 | pending | - | - | - |
 
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
