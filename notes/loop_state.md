@@ -21,7 +21,8 @@ Codex call (read-only, medium, never above high):
 | r6 | Codex 6.1 medium (stdin, tools off) | **7/10** | penalty formula/clipping; confidently-wrong stress consistent with s_hat; nested CV; eligibility; power with tuning variance; CPU path to 8 = narrower simulation/decision-analysis contribution | done in v3.2 + src/rclarify/reliability.py (4 tests pass). GPU full (13 MiB free), scoring skipped |
 | r7 | Codex 6.1 medium (stdin, tools off) | **7/10** | paired CIs; fresh evaluation after adaptive rounds; replace stale primary; power for frozen controllers; confident_wrong vacuous; LLM evidence still needed | done: round 8 (frozen controllers, paired CIs, power), v4 protocol; GPU 178 MiB free, scoring skipped |
 | r8 | Codex 6.1 medium (stdin, tools off) | **7/10** | selection exploratory (disclose all configs); power wording overstated; need mechanism + sensitivity map + adjusted secondaries | done: round 9 (confident-wrong stress), round 10 (map + ask->stop mechanism), protocol v4.2. Next: equal-harm frontier TV vs penalty with CIs, then r9 |
-| r9 | pending | - | - | - |
+| r9 | Codex 6.1 medium (stdin, tools off) | **7/10** | fresh-family frozen transfer with independent channel mechanism is the highest-value addition; report achieved test harm; freeze one primary controller; reword (conditioning unvalidated; tested confident-wrong only; all observed changes were ask->stop flips) | plateau at 7: further tuning on shared families adds little. Next: OpenDomainQA adapter as fresh-family source (needs adapter build), freeze constant penalty as primary |
+| r10 | pending | - | - | - |
 
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
@@ -33,3 +34,5 @@ Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B)
 - Pass 2: Qwen3-1.7B, Qwen2.5-1.5B, Qwen2.5-3B, SmolLM3-3B all SKIPPED: another process held the GPU (free 3,584 MB < 5,000 MB threshold).
   SmolLM2-1.7B and Falcon3-3B still have incomplete downloads (862 MB and 10 MB, unchanged for hours). Retry when the GPU is free:
   `PYTHONPATH=src ../linguarisk/.venv/Scripts/python.exe scripts/score_local_models.py --models "Qwen/Qwen3-1.7B,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct,HuggingFaceTB/SmolLM3-3B" --max-new-tokens 160`
+
+- 2026-12-03 pass 3 (GPU free 7,956 MB): Qwen3-1.7B parse 0.0 (all truncated, thinking mode needs larger max_new_tokens or no-think), Qwen2.5-1.5B parse 1.0 (17.5 tok/s, 2,964 MB), Qwen2.5-3B parse 0.75 (13.3 tok/s, 5,920 MB), SmolLM3-3B parse 0.0 truncation 1.0. 8 calls each, local only. SmolLM2-1.7B and Falcon3-3B downloads still incomplete. Candidates for the pilot: Qwen2.5-1.5B and Qwen2.5-3B.
