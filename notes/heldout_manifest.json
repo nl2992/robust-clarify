@@ -1,0 +1,12 @@
+{
+ "data/processed/format_needs_heldout.json": "3822754eb07165de200d445d093abd2ee1705ab874f8fcaec4d02677e707ed71",
+ "scripts/run_format_heldout.py": "17a12c3ea1a9bf529a16290447639cdf7dcb0c6ae40ca4dcdc6f7e8ccb162123",
+ "scripts/judge_heldout.py": "d8bfef4ffe40371a88efd5514fdbd4070855709984e1bd90af9e45c9092dcd34",
+ "scripts/replay_heldout.py": "58cb0fbaf85a0bfb51d269f758978d1f339734a6626ce618cca90df4b7369afd",
+ "scripts/run_format_pilot.py": "ce735fbde0149815f1c733cc3feb9ad6105665e10cbba2599dbb04bd24373997",
+ "scripts/judge_format_replies.py": "222c5b5bd66888e97892902aa4fc5d7f8627a9473ca130d625b371c879a26189",
+ "src/rclarify/llm/deepseek_provider.py": "3591f57e84753d0fea66fff583ec1a41b4fd100e4869a67b80735e3bb1465212",
+ "notes/heldout_declaration.md": "77d2563bd0fbc849c3d64edea72875153cefaf5edafb6a9840a027ccfd8860cb",
+ "judge_heldout_original": "9d0c985386058b7446f9b49a65920f5b771ad60c8bac3df32d9ee7e129f34886",
+ "notes/heldout_declaration.md (with deviation 1)": "79f24219c737c96a4ba77eb6a313a0c39b97c1b54d2c5a2e287a9d90ab14fc3f"
+}
