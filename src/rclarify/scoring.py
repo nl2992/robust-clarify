@@ -18,16 +18,8 @@ class TaskScore:
     loss: float
 
 
-def terminal_losses(stratum: str | None, defer_loss: float = 0.25) -> dict:
-    """Per-stratum terminal loss. On an infeasible task deferring is the correct outcome (loss 0)
-    and any executed action fails (loss 1); elsewhere defer costs ``defer_loss``."""
-    if stratum == "infeasible":
-        return {"defer": 0.0, "executed_success_flag_counts": False}
-    return {"defer": defer_loss, "executed_success_flag_counts": True}
-
-
 def score_results(assigned: list[str], results: dict[str, dict], *, defer_loss: float = 0.25,
-                  question_cost: float = 0.05, strata: dict[str, str] | None = None) -> tuple[list[TaskScore], dict]:
+                  question_cost: float = 0.05) -> tuple[list[TaskScore], dict]:
     """``results[task_id]`` is a dict with optional keys: error, deferred, success, n_questions."""
     extra = set(results) - set(assigned)
     if extra:
@@ -42,10 +34,9 @@ def score_results(assigned: list[str], results: dict[str, dict], *, defer_loss: 
             kind, loss = "error", FAIL_LOSS
         else:
             nq = int(r.get("n_questions", 0))
-            tl = terminal_losses((strata or {}).get(t), defer_loss)
             if r.get("deferred"):
-                kind, loss = "defer", tl["defer"]
-            elif r.get("success") is True and tl["executed_success_flag_counts"]:
+                kind, loss = "defer", defer_loss
+            elif r.get("success") is True:
                 kind, loss = "success", 0.0
             else:
                 kind, loss = "wrong", FAIL_LOSS
@@ -56,8 +47,7 @@ def score_results(assigned: list[str], results: dict[str, dict], *, defer_loss: 
                "loss": sum(s.loss for s in out) / n}
     # What the stock script would report: error and absent results never enter the denominator.
     kept = [s for s in out if s.kind not in ("error", "missing")]
-    summary["always_defer_loss"] = sum(terminal_losses((strata or {}).get(t), defer_loss)["defer"]
-                                       for t in assigned) / n          # trivial baseline to report beside every result
+    summary["always_defer_loss"] = defer_loss          # trivial baseline to report beside every result
     summary["stock_view_n"] = len(kept)
     summary["stock_view_success"] = sum(s.kind == "success" for s in kept) / max(1, len(kept))
     return out, summary
@@ -66,8 +56,8 @@ def score_results(assigned: list[str], results: dict[str, dict], *, defer_loss: 
 def load_upstream_result(path) -> dict:
     """Map an upstream ``*_RESULT.json`` onto what ``score_results`` expects.
     ``error`` is a boolean upstream (``"error": True``); any present error key is an error.
-    ``success`` is the agent's own all-requests flag, which spans follow-ups: it is NOT first-request
-    scoped, so callers must not treat it as a controlled-track label."""
+    The agent's own all-requests flag is returned as ``agent_reported_success`` on purpose: it spans
+    follow-ups and is not a ground-truth match, so ``score_results`` never reads it as ``success``."""
     import json
     from pathlib import Path
     try:
@@ -76,5 +66,5 @@ def load_upstream_result(path) -> dict:
         return {"error": f"unreadable: {e}"}
     if "error" in j:
         return {"error": j.get("error_message", True)}
-    return {"success": bool(j.get("success")), "n_questions": len(j.get("questions", []) or []),
+    return {"agent_reported_success": bool(j.get("success")), "n_questions": len(j.get("questions", []) or []),
             "scope": "all_requests"}

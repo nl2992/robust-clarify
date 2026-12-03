@@ -16,12 +16,19 @@ reply-channel uncertainty beyond calibrated point estimates and scalar correctio
 - `schemas.py`: public/private split, leakage guard, common-random-number reply draws.
 - `splits.py`, `first_request.py`, `audit.py`, `scoring.py`, `ledger.py`, dry-run script.
 
+> CORRECTIONS (same day, after review): (a) the grounding figures originally quoted here ("164/177, 13 rejected")
+> were wrong. Correct figures for the first heuristic version, over the 261 files with #calls == #requests:
+> 225 checkable (169 grounded >= 0.5, 6 better grounded in a later request, 50 weak) and 36 with nothing checkable;
+> 238 accepted, 23 rejected. (b) The rule is now tightened: accept only with grounding >= 0.5, so 36 + 50 weak
+> accepts are gone and eligible pilot files fall from 242 to 181. (c) ClarifyBench-I is defined in the SAGE paper:
+> queries that fail at face value (invalid parameters, conflicting constraints, impossible conditions); ground
+> truth is the corrected call, so defer=0 was WRONG and is reverted (notes/infeasible_definition.md).
+
 ## Data findings (ClarifyBench commit a85d4f9)
 - 602 readable files (+2 empty) -> 252 linked families; 186 families mix E/A/I variants.
 - Ground truth is ONE flat call list across all requests; no per-request split; upstream `success` spans all requests.
 - Only 35/601 supported tasks have no follow-ups. First-request cut is a heuristic: if #calls == #requests,
-  call 0 = request 1 (261 files; call 0 better grounded in the first query than in later requests in 164/177
-  checkable cases; 13 rejected). 329 files unresolved.
+  call 0 = request 1 (261 files; see correction above). 329 files unresolved.
 - Upstream bug: VehicleControlAPI plugin registers as `vehicle_control` but main.py looks up `vehicle`, so
   `initialize_from_config` is skipped (123 files). Vehicle tasks excluded from pilot.
 - Pilot redrawn: 36 families, 12 per stratum, only from supported + first-request-resolved + valid-state files.

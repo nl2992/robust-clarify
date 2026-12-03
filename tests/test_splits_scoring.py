@@ -78,15 +78,3 @@ def test_scoring_keeps_errors_and_missing_in_denominator():
 def test_scoring_rejects_unassigned():
     with pytest.raises(ValueError):
         score_results(["a"], {"zzz": {}})
-
-
-def test_infeasible_defer_is_free_and_execution_fails():
-    strata = {"a": "infeasible", "b": "infeasible", "c": "ambiguous", "d": "ambiguous"}
-    res = {"a": {"deferred": True}, "b": {"success": True, "n_questions": 1},   # executing an infeasible task fails
-           "c": {"deferred": True}, "d": {"success": True}}
-    scores, s = score_results(list(strata), res, strata=strata)
-    by = {x.task_id: x for x in scores}
-    assert by["a"].loss == 0.0 and by["a"].kind == "defer"
-    assert by["b"].kind == "wrong" and by["b"].loss == pytest.approx(1.05)
-    assert by["c"].loss == 0.25 and by["d"].loss == 0.0
-    assert s["always_defer_loss"] == pytest.approx(0.125)

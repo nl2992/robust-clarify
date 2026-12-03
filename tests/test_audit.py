@@ -47,6 +47,9 @@ def test_first_request_boundary_and_state_flags():
     assert audit_task(t, TOOLS)["first_request_boundary"] == "single_request"
     t["potential_follow_ups"] = ["then do Y"]
     t["ground_truth_tool_calls"] = [{"tool_name": "rename"}, {"tool_name": "rename"}]
+    assert audit_task(t, TOOLS)["first_request_boundary"] == "unresolved"       # nothing checkable: no positive evidence
+    t["user_query"] = "rename the file report.pdf"
+    t["ground_truth_tool_calls"] = [{"tool_name": "rename", "parameters": {"f": "report.pdf"}}, {"tool_name": "rename"}]
     assert audit_task(t, TOOLS)["first_request_boundary"] == "one_to_one"
     t["ground_truth_tool_calls"] = [{"tool_name": "rename"}, {"tool_name": "rename"}, {"tool_name": "rename"}]
     assert audit_task(t, TOOLS)["first_request_boundary"] == "unresolved"
@@ -62,6 +65,7 @@ def test_upstream_result_loader(tmp_path):
     (tmp_path / "c.json").write_text("not json")
     assert "error" in load_upstream_result(tmp_path / "a.json")
     assert load_upstream_result(tmp_path / "b.json")["n_questions"] == 1
+    assert "success" not in load_upstream_result(tmp_path / "b.json")
     assert "error" in load_upstream_result(tmp_path / "c.json")
     assert "error" in load_upstream_result(tmp_path / "missing.json")
 
@@ -77,5 +81,8 @@ def test_first_request_rules():
     j2 = dict(j, ground_truth_tool_calls=[call(name="notes.txt"), call(name="report.pdf")])
     assert d(j2)["reason"] == "call0_grounded_in_later_request"
     assert d(dict(j, ground_truth_tool_calls=[call(a="x")] * 3))["reason"] == "calls_requests_mismatch"
+    assert d(dict(j, ground_truth_tool_calls=[call(), call()]))["reason"] == "call0_has_no_checkable_values"
+    weak = dict(j, ground_truth_tool_calls=[call(a="report.pdf", b="zzzq", c="yyyq"), call(a="notes.txt")])
+    assert d(weak)["reason"] == "call0_weakly_grounded"
     marked = [call(a="b"), {"tool_name": "x", "parameters": {"turn": "2/2"}}]
     assert d(dict(j, ground_truth_tool_calls=marked))["reason"] == "turn_markers"
