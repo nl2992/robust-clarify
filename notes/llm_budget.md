@@ -61,3 +61,8 @@ Plan: 24 discovery bases x 8 variants x 3 local families (Qwen2.5-3B-Instruct, P
 Plan: 120 tasks x 2 models (llama3.2:3b, phi4-mini) x 7 calls = 1,680. Hard cap 1,760 attempts (all attempts incl. errors, smoke, resumes), enforced in code by statvalid/runner.py (`max_calls`), ledger statvalid-atlas/artifacts/runs/p1-1299132d/cache.jsonl. If the cap is hit: log here, amend, do not analyse partial results.
 | 2026-12-03 | StatValid P1 frozen | 1760 | 0 calls made yet |
 | 2026-12-03 | StatValid P2 (conditional): score the 4 additional local models once downloads finish; 120 tasks x 7 calls x 4 = 3,360 planned, cap 3,440 (frozen by scripts/freeze_p2.py when tags exist; waiter scripts/await_models.py). LOCAL only. | 3440 | 0 calls made |
+| 2026-12-03 | StatValid P2 amended: one config per model (qwen3.5:4b, gemma3:4b, smollm3:3b, qwen2.5:3b), 840 planned + 40 reserve each = cap 880 each, 3,520 total (was 3,440 as one run). Runs wait for free GPU (another job on the GPU) and a 1-call preflight. LOCAL only. | 3520 | 0 calls made |
+
+## Pilot v5 dev forecaster (2026-12-03), local models only, no API
+Code: `src/rclarify/llm_forecast.py` (hard-capped `CallLedger`, deterministic parser, seeded paraphrase samples), `scripts/run_dev_forecast.py`, `tests/test_llm_forecast.py` (7 pass, fake backend).
+Planned dev smoke: Qwen2.5-1.5B-Instruct, 3 dev-bucket tasks x question 0 x m=5, hard cap 60 live calls, ledger in `experiments/llm_dev/`. Not yet run: GPU free 9 to 2,493 MB, below the 5,000 MB guard. Calls used so far: 0.
