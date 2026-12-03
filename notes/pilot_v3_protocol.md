@@ -62,3 +62,8 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 - **Stress to add:** confidently wrong channel forecasts with positive headroom and zero observable signal (r7: confident_wrong had zero headroom, vacuous).
 
 - **Round 9 stress done (v4.1):** confidently wrong forecasts leave 0.04 to 0.16 of headroom that no frozen correction recovers (notes/round9_results.md). Claim boundary: corrections help under noisy or mildly misspecified forecasts only.
+
+## v4.2 (after r8 = 7/10): corrections
+- Power statement corrected: matched-TV point estimates on p70_20 exceed 0.005 at n=10 (-0.0069) and n=50 (-0.0058). The round-8 power numbers are a conditional sensitivity analysis (family resampling of observed effects, t-intervals, no retuning, no Holm), not a detectability limit. The 0.003 margin is justified by decision relevance only: it is about 2% of the always-defer loss 0.25 scale and 40% of a typical oracle headroom on mistaken channels; it was chosen after inspecting results.
+- Status: the rounds 5-10 analysis is an EXPLORATORY finite-adapter study. Families are shared across rounds, no fresh holdout exists, and all configurations are disclosed (round 10 full map). Holm applies only to the stated four comparisons and does not cover earlier choices.
+- Mechanism (round 10): all gains come from ask-to-stop flips; TV flips more over-asks than a constant penalty; radius mismatch flips valuable asks and reverses the advantage. TV vs penalty must be compared at equal truthful harm (frontier), not at their separately tuned points.
