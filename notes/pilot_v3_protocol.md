@@ -52,3 +52,11 @@ Round 5 (multinomial noise only) is an upper bound. Round 6 shows power near 0 a
 - **Eligibility:** no deployment rule is claimed. Conclusions are restricted to the evaluated model/profile conditions; evaluator-measured bias defines retrospective subgroups only.
 - **Power:** pre-test simulation resamples dev-estimated family variance and re-runs tuning inside each draw; the 0.008 dev-benefit condition is necessary, not sufficient.
 - **Contribution if no LLM data arrive:** a simulation/decision analysis of when plug-in ask-or-stop fails and where a calibrated penalty helps or harms, with the boundaries from rounds 3 to 6 and the label-free signal as a stated, untested requirement.
+
+## v4 (after r7 = 7/10 and rounds 7-8): supersedes the conditioned primary
+- **Primary contrast:** frozen dev-mixture-tuned TV (radius tuned per effective sample size) vs plug-in, then vs frozen tuned constant penalty (secondary, paired CI). Conditioning on s_hat is demoted to an exploratory hypothesis, tested only if dev shows s_hat tracks mistake rate.
+- **Replaced statements:** "TV no advantage" holds for conditioned controllers; for frozen controllers round 8 shows TV beats the penalty by about 0.002 when its radius matches n (see notes/round8_results.md). The frozen-only fallback is a prospective inferential analysis if parameters are fixed before testing on untouched families.
+- **Margins:** benefit margin 0.003 (0.005 unattainable: power <= 0.09 for every frozen controller); harm margin 0.005 on truthful and erasure. If power at 36 families is < 0.5 after dev-variance simulation, designate feasibility.
+- **Claim:** with a fixed continuation, dev-mixture-tuned penalty and TV corrections reduce plug-in expected loss on some evaluated synthetic channel profiles; TV may add about 0.002 over a constant penalty only with matched radius. Benefits and harms depend on forecast misspecification.
+- **Multiplicity:** primary = matched TV vs plug-in on p70_20-type channels; secondaries (TV vs penalty; penalty vs plug-in; truthful and erasure noninferiority) Holm-adjusted, 4 comparisons.
+- **Stress to add:** confidently wrong channel forecasts with positive headroom and zero observable signal (r7: confident_wrong had zero headroom, vacuous).
