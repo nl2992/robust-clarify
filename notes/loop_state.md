@@ -13,7 +13,8 @@ Codex call (read-only, medium, never above high):
 ## Rounds
 | round | reviewer | score | top actions | status |
 |---|---|---|---|---|
-| r1 | Codex 6.1 medium | pending (running in background 2026-12-03) | - | - |
+| r1 | Codex 6.1 medium (stdin prompt, no tools; first file-reading run hung ~48 min) | **3/10** | pooled plug-in + tuned scalar penalty; question-count/heterogeneity factorial; vary shared mu; freeze held-out protocol | actions 1-2 done (notes/round2_results.md): scalar penalty == TV-robust == oracle in homogeneous channel; no headroom under heterogeneity; claim not supported synthetically |
+| r2 | Codex 6.1 medium | pending | - | - |
 
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
