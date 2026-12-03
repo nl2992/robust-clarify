@@ -23,7 +23,7 @@ Codex call (read-only, medium, never above high):
 | r8 | Codex 6.1 medium (stdin, tools off) | **7/10** | selection exploratory (disclose all configs); power wording overstated; need mechanism + sensitivity map + adjusted secondaries | done: round 9 (confident-wrong stress), round 10 (map + ask->stop mechanism), protocol v4.2. Next: equal-harm frontier TV vs penalty with CIs, then r9 |
 | r9 | Codex 6.1 medium (stdin, tools off) | **7/10** | fresh-family frozen transfer with independent channel mechanism is the highest-value addition; report achieved test harm; freeze one primary controller; reword (conditioning unvalidated; tested confident-wrong only; all observed changes were ask->stop flips) | plateau at 7: further tuning on shared families adds little. Next: OpenDomainQA adapter as fresh-family source (needs adapter build), freeze constant penalty as primary |
 | r10 | Codex 6.1 medium (stdin, tools off) | **7/10** | CPU mechanism decomposition (avoided harmful vs suppressed beneficial asks; exact-channel control); bound wording; one authoritative v5 spec. LLM not required for 8 | done: round 13 (decomposition), pilot_v5_protocol.md, history file |
-| r11 | pending | - | - | - |
+| r11 | Codex 6.1 medium (stdin, tools off) | **8/10** | none substantive; two wording fixes (inside flip band; sampling error not bias vs variance), applied | **LOOP STOPPED: target 8/10 reached 2026-12-03** (provisional, same-family review, simulation-only; no LLM calls made) |
 
 ## Pending side task
 Score the other four models (SmolLM2-1.7B, SmolLM3-3B, Qwen2.5-1.5B, Falcon3-3B) once their downloads finish:
