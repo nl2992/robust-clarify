@@ -40,3 +40,14 @@ Reply parsing: if parsing needs a model call it is NOT in 2,160; either use dete
 ## Open before freeze
 model revisions/quantisation/prompt hashes; parsing choice; the independent reply generator for E4; lambda/m grids set from dev only;
 power from dev variance (does 24 test families detect the dev effect?); hand audit of 100 question-reply pairs.
+
+## Revisions after Codex r3 (5/10) and round 4
+- Transfer: freeze parameters on ONE dev profile, evaluate on unseen reliability levels and an independently generated channel. Round 4 shows a frozen
+  scalar fails across reliability levels (truthful +0.157), so the primary correction becomes reliability-conditioned (lambda a function of the estimated
+  pooled mistaken-reply rate), tuned on dev over a MIXTURE of profiles; the frozen scalar is kept only as a negative control.
+- Estimand: per-model and pooled-over-models effects both reported; family is the unit; each family contributes exactly one record (first in sorted cig_id order);
+  models weighted equally; primary = pooled paired difference to raw plug-in, family-clustered.
+- Margins in loss units: benefit margin 0.01 (lower CI > 0.01 on test), truthful harm margin 0.005 (upper CI <= 0.005). The 0.005 dev headroom gate is a
+  feasibility filter only; failure means INCONCLUSIVE for this benchmark. "Underpowered" is an allowed outcome, decided by a CPU power simulation over plausible
+  effects and family correlations run before freezing.
+- Parsing: deterministic matching on the verbalizer value tag; any unparsable or empty output counts as a failure with loss 1 and is ledgered.
