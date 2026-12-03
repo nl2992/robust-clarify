@@ -51,7 +51,7 @@ if __name__ == "__main__":
            "max_retries": "infrastructure errors only; budget headroom " + str(totals["retry_headroom"]),
            "readiness": "NOT_READY",  # stays so while model_revisions, infeasible-task loss, parsing calls, channels and radius grid are unresolved
            "blockers": blockers,
-           "decisions": {"infeasible_terminal_loss": "defer 0, execute 1 (decided 2026-12-03); explicit/ambiguous defer 0.25"}, "rows": rows,
+           "decisions": {"terminal_loss": "uniform defer 0.25 in all strata; defer=0 for infeasible reverted 2026-12-03 because ClarifyBench-I ground truth is the corrected executed call"}, "rows": rows,
            "supported_means": "ground-truth tool names exist upstream; NOT that the task fits <=8 hypotheses/actions, <=3 questions, <=4 replies",
            "unresolved_before_freeze": {"model_revisions": models,
                                                                                 "reply_parsing_calls": "not in ledger; add if parsing uses a model call", "question_dependent_channel":

@@ -37,9 +37,7 @@ inference:
 loss:
   success: 0.0
   wrong_or_failed_completion: 1.0
-  explicit_defer: 0.25            # explicit and ambiguous tasks
-  infeasible_defer: 0.0           # decided 2026-12-03: deferring on an infeasible task is the correct outcome
-  infeasible_execute: 1.0         # executing any action on an infeasible task fails
+  explicit_defer: 0.25            # all strata; infeasible-stratum asymmetry REVERTED 2026-12-03 (see notes/infeasible_definition.md)
   primary_question_cost: 0.05
   secondary_question_costs: [0.01, 0.10]
 channels:
