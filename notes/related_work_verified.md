@@ -1,0 +1,51 @@
+# Related work: verified references (2026-12-04)
+
+Verification levels. **A**: checked on 2026-11-29 against the local PDF first page plus the official record, entry in `paper/refs.bib`. **B**: checked today against CrossRef or OpenAlex (title, authors, venue, year, DOI). **C**: in `papers/manifest.csv` but no bibliographic check yet; do not cite until checked. The Semantic Scholar API rate-limited every call, so it was not used; arXiv title search returned nothing for two queries, so those entries rest on OpenAlex.
+
+## A. Clarification policies and benchmarks (closest work)
+| Key | Reference | Level | Relation to this paper |
+|---|---|---|---|
+| dong2026voi | Dong, Hu, Hui, Zhang, Vulic, Bobu, Collier. Value of Information: A Framework for Human-Agent Communication. Venue in refs.bib: arXiv 2601.06407; OpenAlex (2026-12-04) lists ACL 2026 long, doi 10.18653/v1/2026.acl-long.1987. **Update refs.bib after confirming on the Anthology.** | A (venue B, unconfirmed) | Closest framing: value of information for deciding to ask. We study the estimation step of the reply channel it needs. |
+| sage2026 | Suri, Mathur, Lipka, Dernoncourt, Rossi, Manocha. Structured Uncertainty guided Clarification for LLM Agents. Findings of ACL 2026, pp. 40811-40838, doi 10.18653/v1/2026.findings-acl.2028 | A | Introduces ClarifyBench and an expected-value-of-perfect-information rule; our initial benchmark. |
+| regretbench | Ta, Nguyen, Nguyen, Wang, Nakov. One More Turn, Less Regret: A Regret-Based Multi-Turn Benchmark for LLMs' Clarification Policies. arXiv 2607.21143 (2026) | A | Source of ProductRecommendation and OpenDomainQA. |
+| deng2026 | Deng, Li, Li, Zhu, Zhao, Guo, Wang. Uncertainty-Aware Clarification in LLM Agents with Information Gain. ICML 2026 (PMLR 306), pp. 24083-24102 | A | Information-gain clarification; uses model uncertainty as the signal. |
+| cigask | Li, Wu, Meng. When and How Should an Agent Clarify? CIGAsk. Findings of EMNLP 2026, pp. 6634-6646 | A | Counterfactual information gain training. |
+| askbench | Zhao, Fang, Cheng. When and What to Ask: AskBench and Rubric-Guided RLVR for LLM Clarification. Findings of ACL 2026, pp. 17120-17140, doi 10.18653/v1/2026.findings-acl.845 | A | When-and-what-to-ask benchmark and training. |
+| dialoggrpo | Zhang, Bao, Zhang, Du, Xu, Zhou, et al. Don't Guess, Ask Wisely. EMNLP 2026 main, pp. 31257-31282 | A | Proactive elicitation training. |
+| clarifymt | Luo, Huang, Li, Meng, Liu, Hu, Feng, Liu. ClarifyMT-Bench. arXiv 2512.21120 (2025) | A | Multi-turn clarification benchmark with personas. |
+| ask2decide | Tang, Fan, Zou, Mo, Cui, Qu, Zheng, Yu, Jiang, Koutsopoulos, et al. From Questions to Decisions. arXiv 2611.13015 (2026) | A | Motivates human versus simulated replies, as in our small human check. |
+
+## B. Ambiguity datasets and early clarification work (checked today)
+| Reference | Level | Relation |
+|---|---|---|
+| Rao, Daume. Learning to Ask Good Questions: Ranking Clarification Questions using Neural Expected Value of Perfect Information. ACL 2018, doi 10.18653/v1/p18-1255 | B | Origin of the expected-value-of-perfect-information view of clarification questions. |
+| Min, Michael, Hajishirzi, Zettlemoyer. AmbigQA: Answering Ambiguous Open-domain Questions. EMNLP 2020, doi 10.18653/v1/2020.emnlp-main.466 | B | Ambiguity dataset. |
+| Aliannejadi, Zamani, Crestani, Croft. Asking Clarifying Questions in Open-Domain Information-Seeking Conversations. SIGIR 2019, doi 10.1145/3331184.3331265 | B | Early clarification-question work in IR. |
+| Lee, Ye, Choi. AmbigDocs: Reasoning across Documents on Different Entities under the Same Name. arXiv 2404.12447 (2024) | B | Source of the OpenDomainQA ambiguity records (per its data card). |
+| Li, Li, Xie, Qin. CondAmbigQA: A Benchmark and Dataset for Conditional Ambiguous Question Answering. EMNLP 2025 main, doi 10.18653/v1/2025.emnlp-main.115 | B | Other source component of OpenDomainQA (lineage partial per its data card). |
+
+## C. Decision theory and estimation error (checked today)
+| Reference | Level | Relation |
+|---|---|---|
+| Howard. Information Value Theory. IEEE Transactions on Systems Science and Cybernetics 2(1):22-26, 1966, doi 10.1109/TSSC.1966.300074 | B | Value of information. |
+| Smith, Winkler. The Optimizer's Curse: Skepticism and Postdecision Surprise in Decision Analysis. Management Science 52(3):311-322, 2006, doi 10.1287/mnsc.1050.0451 | B | Selecting the best of several noisy estimates inflates its value; our penalty and the exact-channel control relate to this. |
+| Nilim, El Ghaoui. Robust Control of Markov Decision Processes with Uncertain Transition Matrices. Operations Research 53(5):780-798, 2005, doi 10.1287/opre.1050.0216 | B (A in refs.bib) | Rectangular uncertainty sets; basis of our total-variation controller. |
+
+## D. User simulators (checked today)
+| Reference | Level | Relation |
+|---|---|---|
+| Davidson, Romeo, Shu, Gung, Gupta, Mansour, et al. User Simulation with Large Language Models for Evaluating Task-Oriented Dialogue. arXiv 2309.13233 (2023) | B | LLM user simulators for evaluation. |
+| Mehri, Yang, Kim, Tur, Mehri, Hakkani-Tur. Goal Alignment in LLM-Based User Simulators for Conversational AI. TACL 2026, doi 10.1162/tacl.a.687 | B | Simulators drifting from their stated goals; relevant to our label-underdetermination finding. |
+
+## E. In the library, not yet checked (do not cite before checking)
+kuhn2022clam, zhang2025futureturns, clarify_when_necessary2025, cambignq2023, angelopoulos2021ltt, yadkori2024conformalabstention, tayebati2025cap, angelopoulos2022crc, osogami2015robustpomdp, rainforth2023bed, li2023gate, andukuri2024stargate, hu2024uot, wu2025collabllm, chen2024acteval, handa2024bayespref, piriyakulkij2023activepref, kobalczyk2025disambiguation, yao2024taubench, barres2025tau2.
+
+## Not found, searched
+No verified reference yet for: (1) calibration of LLM-sampled outcome distributions for decisions, (2) a study comparing LLM user simulators with real replies specifically for clarification answers (Ask2Decide is the nearest). State these as gaps only after a wider search.
+
+## Draft prose for Section 9 (uses level A and B references only)
+Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Rao and Daume scored questions by the expected value of a perfect answer. Later work builds benchmarks and training signals for when and what to ask, with information-gain or uncertainty rules (Suri et al.; Deng et al.; Li et al.; Zhao et al.), regret-based multi-turn evaluation (Ta et al.), and persona-based multi-turn tests (Luo et al.). Dong et al. frame the ask decision as value of information. These methods take the reply model as given. We study what happens when the reply model is itself estimated from a few samples.
+
+The ask-or-stop rule is a value-of-information calculation (Howard). Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse. A penalty on the estimated gain and a worst-case ball over channels (Nilim and El Ghaoui) are two ways to correct it; we compare both.
+
+Evaluations often replace the user with a language model (Davidson et al.). Mehri et al. report that such simulators drift from their assigned goals, and Tang et al. compare human and simulated replies for decision-relevant questions. Our small human check adds that the benchmark's own reference reply can be unrecoverable from the stated goal.
