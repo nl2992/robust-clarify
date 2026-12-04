@@ -8,14 +8,14 @@ Status: exploratory decision analysis. Style follows CLAUDE.md (no em-dashes, no
 3. When a simple penalty is enough: estimated-channel value of information for clarification
 
 ## One-sentence claim
-In a one-question ask-or-stop controller with a fixed continuation map, a plug-in value of information built from a few sampled reply forecasts over-asks when real replies are less reliable than the forecast, and a constant penalty on the estimated ask risk removes most of the avoidable loss at small cost on reliable replies; with a good forecaster and human replies there was nothing to remove.
+In a one-question ask-or-stop controller with a fixed continuation map, a plug-in value of information built from a few sampled reply forecasts over-asks when real replies are less reliable than the forecast, and a constant penalty on the estimated ask risk removes most of the avoidable loss at small cost on reliable replies; on human replies with a 3B forecaster the frozen penalty changed no decision, although the plug-in still made 3 unnecessary and 3 missed asks against the human-channel oracle.
 
 ## Contributions (each bounded)
 1. A one-question controlled setting with public/private separation, leakage guard, call ledger and grouped splits (RegretBench ProductRecommendation, 289 usable tasks; OpenDomainQA 3,407 records for transfer).
 2. A characterisation of plug-in over-asking: it comes from finite-sample channel estimation in the tested constructions (exact-channel control over-asks 0 of 1,000; estimated channel 516 of 1,000 at n=10), and all observed gains are ask-to-stop flips of marginal asks (round 13).
 3. A frozen constant penalty (lambda 0.02) that cuts plug-in loss by 0.0035 to 0.0046 on fresh families at harm of at most 0.0002 on truthful replies (round 12), and comparisons showing no consistent TV-ball advantage at equal harm (round 11).
 4. Failure boundaries: confidently wrong forecasts leave 0.04 to 0.16 headroom that no tested correction recovers (round 9); systematic family-level forecast bias of sigma 0.1 or more breaks reliability-conditioned correction (round 6); a label-free proxy for reliability was inert in simulation (round 7).
-5. A first human check: two raters on 100 items, kappa 0.67, and a finding that the benchmark's reference reply is underdetermined by the disclosed goal on about 30% of test items; a 3B local forecaster matches human consensus on 0.855 of items (baseline 0.585) and the penalty changes no decision on those items.
+5. A first human check: two raters on 100 items, kappa 0.67, and an audit of all 22 test items where both raters disagree with the label (22 of 74): in 19 the goal is silent on the asked facet, in 3 the label contradicts the goal (a single auditor); a 3B local forecaster's top reply equals the individual human reply on 0.795 of items (always-option-0 baseline 0.585; 0.855 on the 83 consensus items, which is a different outcome) and the penalty changes no decision on those items.
 
 ## Section plan
 **1 Introduction (1 page).** Running example: a shopping request, one clarifying question, a user who answers differently than predicted. The problem: value-of-information controllers need P(reply | intent, question), which an LLM can only sample. Gap: prior clarification work evaluates asking policies end to end and rarely isolates the estimation step. Preview of findings and of the null on human replies. Figure 1 (teaser, repo schematic style): problem, plug-in over-asks, penalty flips marginal asks.
@@ -33,7 +33,7 @@ In a one-question ask-or-stop controller with a fixed continuation map, a plug-i
 5.4 Fresh-family replication with an independent channel mechanism (round 12 table).
 5.5 Boundaries: confident-wrong forecasts, systematic bias, conditioning (rounds 6, 7, 9). Figure 2: gain vs harm frontier for penalty and TV.
 
-**6 Human check (1 page).** Rating protocol (offline page, two raters, 100 items from 48 tasks); agreement; label underdetermination audit; forecasters (Qwen2.5-1.5B and 3B, 500 calls each); results: 3B 0.855 vs 0.585, 1.5B 0.70; penalty changes no decision; 1.5B under-asks. Table 3.
+**6 Human check (1 page).** Rating protocol (offline page, two raters, 100 items from 38 tasks (the pack) and 48 tasks in the controller evaluation (the pack's 38 tasks plus the 10 whose items were all in the pack; see human notes)); agreement; label underdetermination audit; forecasters (Qwen2.5-1.5B and 3B, 500 calls each); results: 3B 0.855 vs 0.585, 1.5B 0.70; penalty changes no decision; 1.5B under-asks. Table 3.
 
 **7 Discussion (0.5 page).** Decision principle: a constant penalty helps when estimated ask value is inflated by sampling error and does not help when forecasts are accurate or confidently wrong. Practical reading: check the forecast agrees with a small human sample before adding a correction. Relation to calibration and selective asking.
 
@@ -55,3 +55,7 @@ In a one-question ask-or-stop controller with a fixed continuation map, a plug-i
 
 ## Venue fit
 Short or findings-style analysis paper (ACL 2027 findings or workshop on interactive and human-centred NLP). The simulation-only version is unlikely to carry a long-paper claim; the human check is what makes it a language paper, and it is small.
+
+## Changes after Codex review of this outline (7/10, ready to draft after a CPU audit)
+- Done: audit of all 22 test items; individual-reply comparison (0.795 vs 0.585); unnecessary/missed-ask accounting and always-stop loss (0.2240 vs plug-in 0.2021 for 3B).
+- To do in the text: state that the penalty is equivalent to raising the question cost from 0.05 to 0.07 and say what the analysis adds (the estimation-error account and where the shift fails); call exact-channel zero over-asking a consequence of the controller definition; separate sampling noise from forecast mismatch across n; present the human study as a feasibility check and an adapter-validity warning, not practical benefit; keep sequential clarification as future work; fix the stale "no calls" statement in the protocol.
