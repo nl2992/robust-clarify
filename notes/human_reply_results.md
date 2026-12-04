@@ -27,3 +27,18 @@ Script `scripts/run_pack_forecast.py` (m=5 samples per intent, 5 paraphrases, te
 - Baseline: always predicting option 0 matches human replies on 0.585. The forecast mode is option 0 on 73% of items, so the model beats the trivial baseline by about 0.08, not clearly more.
 - The label-free disagreement signal tracks nothing reliably: Spearman with human unsure rate +0.16 (p=0.11), with rater disagreement +0.06 (p=0.55), with human reply differing from the benchmark label -0.04 (p=0.69). n=100 items from 38 tasks, not independent.
 Reading: with this small local model the reliability signal is not validated and the forecast is weak against a position baseline. This supports the protocol's earlier stance that conditioning on s_hat stays an unvalidated hypothesis. Larger or different local models (Qwen2.5-3B parse 0.75 in the smoke test) are untested.
+
+## 3B vs 1.5B vs humans (Qwen2.5-3B-Instruct, local, 500 calls, 1,731 s)
+Same 100 items, m=5, same prompts and seeds. 95% intervals resample the 38 tasks (not independent items).
+| | 1.5B | 3B |
+|---|---|---|
+| unparseable samples | 23.2% | 0.8% |
+| forecast mode = human consensus (83 items) | 0.70 [0.59, 0.80] | 0.855 [0.76, 0.93] |
+| forecast mode = benchmark truthful | 0.56 | 0.66 |
+| mean fraction of human replies = mode | 0.665 | 0.795 |
+| always-option-0 baseline vs human replies | 0.585 | 0.585 |
+| mode is option 0 | 73% | 53% |
+| Spearman(disagreement, human unsure rate) | +0.16 [-0.05, 0.37] | +0.23 [0.04, 0.42] |
+| Spearman(disagreement, raters disagree) | +0.06 | +0.13 |
+| Spearman(disagreement, human reply != label) | -0.04 | +0.14 |
+Reading: the 3B model predicts what two people reply well above the position baseline (0.855 vs 0.585) and almost never fails to parse, so it is a usable forecaster for the pilot on this subset. It also slightly exceeds the humans' own consensus-vs-label agreement (0.70), which shows the benchmark label is the noisier reference. Its sample disagreement relates weakly to how unsure the humans were (rho about 0.23, interval above zero, p=0.02 uncorrected, one of three comparisons), and not to rater disagreement or to label mismatch. The label-free signal is therefore weakly supported for "human unsure" only; it remains unvalidated as a mistake-rate estimate. Descriptive: 100 items, two raters, project members.
