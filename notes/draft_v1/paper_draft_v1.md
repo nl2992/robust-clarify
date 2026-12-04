@@ -1,6 +1,6 @@
 # Over-asking from estimated reply channels: a decision analysis of one-question clarification
 
-(Draft 1, 2026-12-04. Numbers trace to notes/round*_results.md and notes/human_reply_results.md. Section 9 uses verified references; the other sections still need citations added where they name prior work.)
+(Draft 1, 2026-12-04. Numbers trace to notes/round*_results.md and notes/human_reply_results.md. Citations use pandoc keys from notes/draft_v1/refs_v1.bib.)
 
 ## Abstract
 
@@ -8,7 +8,7 @@ An assistant that can ask one clarifying question must decide whether asking is 
 
 ## 1 Introduction
 
-Clarification questions cost the user time, so an assistant should ask only when the answer is likely to change what it does. Value-of-information rules formalise this. They compare the risk of acting on the current belief with the expected risk after one reply, plus the cost of the question.
+Clarification questions cost the user time, so an assistant should ask only when the answer is likely to change what it does. Value-of-information rules formalise this. They compare the risk of acting on the current belief with the expected risk after one reply, plus the cost of the question [@howard1966; @rao2018; @dong2026voi]. Recent work builds benchmarks and training methods for deciding when to ask [@sage2026; @deng2026; @cigask; @askbench].
 
 The rule has an input that is easy to overlook. It needs a reply channel: the probability that a user with intent θ answers question q with reply y. A language model can only sample this channel. With a handful of samples per intent, the estimated gain from asking is noisy, and a rule that asks whenever the estimate is positive will ask too often.
 
@@ -27,15 +27,15 @@ A task has a set of possible intents, a prior over them, a set of executable act
 
 The controller chooses between stopping and asking one question. Stopping takes the best action under the prior, or defers. Asking question q yields a reply y, after which a fixed continuation map μ picks an action. The ask risk is the question cost plus the expected loss of that continuation, averaged over intents and replies under the controller's channel. The controller asks only if the lowest ask risk is strictly below the stop risk. Ties go to stop.
 
-We compare four controllers that differ only in the channel used to score asking. The plug-in controller uses the estimated channel directly. The penalty controller adds a constant to every ask risk. The total-variation controller scores each ask under the worst channel within a total-variation ball around the estimate, with radius m over the square root of the sample size. The oracle controller uses the true channel and is a diagnostic only.
+We compare four controllers that differ only in the channel used to score asking. The plug-in controller uses the estimated channel directly. The penalty controller adds a constant to every ask risk. The total-variation controller scores each ask under the worst channel within a total-variation ball around the estimate, with radius m over the square root of the sample size. The oracle controller uses the true channel and is a diagnostic only. Scoring against the worst channel in a ball follows robust control with uncertain transition matrices [@robustmdp].
 
 The belief, loss, continuation map and question labels are public in this controlled setting. Labels and true channels belong to the evaluator. A guard rejects any policy input that carries evaluator-side fields.
 
 ## 3 Data
 
-The primary source is the RegretBench ProductRecommendation release, with 377 clarification graphs. We keep 289 that have two to eight intents, at most three questions, and facets that identify the intent. We choose one representative item per intent as the action. This modification discloses the intent set to the controller, so our results do not describe native RegretBench performance.
+The primary source is the RegretBench ProductRecommendation release [@regretbench], with 377 clarification graphs. We keep 289 that have two to eight intents, at most three questions, and facets that identify the intent. We choose one representative item per intent as the action. This modification discloses the intent set to the controller, so our results do not describe native RegretBench performance.
 
-For a check on fresh tasks we use the OpenDomainQA release. Of 6,286 records, 3,407 meet the same conditions. Parameters were never tuned on these records.
+For a check on fresh tasks we use the OpenDomainQA release of the same benchmark, whose records derive from AmbigDocs [@lee2024ambigdocs] and a CondAmbigQA-related source [@li2025condambigqa]. Of 6,286 records, 3,407 meet the same conditions. Parameters were never tuned on these records.
 
 Splits group by source task family. Development families set the penalty and radius. The remaining families are used for evaluation. We report which results come from families that were reused across analysis rounds and which come from the single frozen evaluation.
 
@@ -57,7 +57,7 @@ On the (0.7, 0.2) profile at n of 10, the plug-in controller asks in 522 of 1,00
 
 Because the exact channel cannot over-ask by construction, this contrast does not by itself separate sampling noise from forecast mismatch. In these constructions the forecast is an empirical sample of the same true channel, so the excess is attributed to finite-sample estimation. It does not separate bias from variance.
 
-The flipped asks are marginal. Their estimated advantage averages +0.011 and their true advantage is negative, from −0.026 to −0.154 depending on the profile. A penalty of 0.02 sits above the estimated advantage of most of these cases, which is why a constant works.
+The pattern resembles the optimizer's curse [@smith2006], although we do not isolate selection across questions. The flipped asks are marginal. Their estimated advantage averages +0.011 and their true advantage is negative, from −0.026 to −0.154 depending on the profile. A penalty of 0.02 sits above the estimated advantage of most of these cases, which is why a constant works.
 
 The penalty is equivalent to raising the question cost from 0.05 to 0.07. Its value is that it identifies a rule that works without knowing the true channel, and the analysis says when it works.
 
@@ -118,13 +118,13 @@ The channels are stress tests, not models of people. We use one controlled adapt
 
 ## 9 Related work
 
-(Citations are given as author names pending conversion to bibtex keys; every reference is verified in notes/related_work_verified.md, levels A and B.)
+(Citation keys refer to notes/draft_v1/refs_v1.bib; every reference is verified in notes/related_work_verified.md, levels A and B.)
 
-Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Rao and Daumé scored questions by the expected value of a perfect answer. Later work builds benchmarks and training signals for when and what to ask. Some use information-gain or uncertainty rules (Suri et al.; Deng et al.; Li et al.; Zhao et al.). Others add regret-based multi-turn evaluation (Ta et al.) or persona-based multi-turn tests (Luo et al.). Dong et al. frame the ask decision as value of information. These methods take the reply model as given. We study what happens when the reply model is itself estimated from a few samples.
+Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Early work asked clarifying questions in information-seeking dialogue [@aliannejadi2019] and on ambiguous open-domain questions [@min2020]. Rao and Daumé scored questions by the expected value of a perfect answer [@rao2018]. Later work builds benchmarks and training signals for when and what to ask. Some use information-gain or uncertainty rules [@sage2026; @deng2026; @cigask; @askbench]. Others add regret-based multi-turn evaluation [@regretbench] or persona-based multi-turn tests [@clarifymt]. Dong et al. frame the ask decision as value of information [@dong2026voi]. These methods take the reply model as given. We study what happens when the reply model is itself estimated from a few samples.
 
-The ask-or-stop rule is a value-of-information calculation (Howard). Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse. A penalty on the estimated gain and a worst-case ball over channels (Nilim and El Ghaoui) are two ways to correct it; we compare both.
+The ask-or-stop rule is a value-of-information calculation [@howard1966]. Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse [@smith2006]. A penalty on the estimated gain and a worst-case ball over channels [@robustmdp] are two ways to correct it; we compare both.
 
-Evaluations often replace the user with a language model (Davidson et al.). Mehri et al. study goal alignment in such simulators, and Tang et al. benchmark how agents acquire decision-relevant information from human beings. Our small human check adds that a benchmark's own reference reply can be unrecoverable from the stated goal.
+Evaluations often replace the user with a language model [@davidson2023]. Mehri et al. study goal alignment in such simulators [@mehri2026], and Tang et al. benchmark how agents acquire decision-relevant information from human beings [@ask2decide]. Our small human check adds that a benchmark's own reference reply can be unrecoverable from the stated goal.
 
 ## Notes for the next pass
 1. Rewrite Section 5.2 once a separate sample-size sweep separates sampling noise from forecast mismatch.
