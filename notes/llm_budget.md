@@ -66,3 +66,4 @@ Plan: 120 tasks x 2 models (llama3.2:3b, phi4-mini) x 7 calls = 1,680. Hard cap 
 ## Pilot v5 dev forecaster (2026-12-03), local models only, no API
 Code: `src/rclarify/llm_forecast.py` (hard-capped `CallLedger`, deterministic parser, seeded paraphrase samples), `scripts/run_dev_forecast.py`, `tests/test_llm_forecast.py` (7 pass, fake backend).
 Planned dev smoke: Qwen2.5-1.5B-Instruct, 3 dev-bucket tasks x question 0 x m=5, hard cap 60 live calls, ledger in `experiments/llm_dev/`. Not yet run: GPU free 9 to 2,493 MB, below the 5,000 MB guard. Calls used so far: 0.
+| 2026-12-03 | pilot v5 dev: human-pack forecast, Qwen2.5-1.5B-Instruct (local, no API) | 500 | 500 live calls, 23% unparseable, wall 2,805 s; ledger `experiments/llm_dev/pack_ledger_Qwen2.5-1.5B-Instruct.jsonl`. Total pilot-v5 calls so far: 500 (planned 60-call smoke was not run separately) |
