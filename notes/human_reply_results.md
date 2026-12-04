@@ -25,11 +25,11 @@ Next: run the forecaster (blocked by shared GPU) on these 100 items and compare 
 Script `scripts/run_pack_forecast.py` (m=5 samples per intent, 5 paraphrases, temperature 0.7) and `scripts/analyse_pack_forecast.py`. 100 pack items; 23.2% of samples unparseable (counted as NULL).
 - Forecast mode equals the benchmark truthful value on 0.56 of items; equals the human consensus on 0.70 of the 83 items where both raters agree (humans' own consensus equals the benchmark label on 0.70). Mean fraction of human replies equal to the forecast mode: 0.665.
 - Baseline: always predicting option 0 matches human replies on 0.585. The forecast mode is option 0 on 73% of items, so the model beats the trivial baseline by about 0.08, not clearly more.
-- The label-free disagreement signal tracks nothing reliably: Spearman with human unsure rate +0.16 (p=0.11), with rater disagreement +0.06 (p=0.55), with human reply differing from the benchmark label -0.04 (p=0.69). n=100 items from 38 tasks, not independent.
+- The label-free disagreement signal tracks nothing reliably: Spearman with human unsure rate +0.16 (p=0.11), with rater disagreement +0.06 (p=0.55), with human reply differing from the benchmark label -0.04 (p=0.69). n=100 items from 48 tasks, not independent.
 Reading: with this small local model the reliability signal is not validated and the forecast is weak against a position baseline. This supports the protocol's earlier stance that conditioning on s_hat stays an unvalidated hypothesis. Larger or different local models (Qwen2.5-3B parse 0.75 in the smoke test) are untested.
 
 ## 3B vs 1.5B vs humans (Qwen2.5-3B-Instruct, local, 500 calls, 1,731 s)
-Same 100 items, m=5, same prompts and seeds. 95% intervals resample the 38 tasks (not independent items).
+Same 100 items, m=5, same prompts and seeds. 95% intervals resample the 48 tasks (not independent items).
 | | 1.5B | 3B |
 |---|---|---|
 | unparseable samples | 23.2% | 0.8% |
@@ -56,3 +56,5 @@ In 19 the goal text is silent on the facet the question asks about (generic foll
 
 ## Unnecessary and missed asks, always-stop (3B and 1.5B, 48 tasks, human channel)
 Always-stop loss 0.2240. 3B plug-in: 3 unnecessary asks (excess +0.0031 per task), 3 missed asks (+0.0125), 6 correct asks; the penalty changes none. 1.5B plug-in: 2 unnecessary (+0.0073), 6 missed (+0.0250), 3 correct. The remaining headroom is mostly missed asks, which a conservative penalty cannot fix.
+
+Correction: the pack has 48 tasks (12 dev, 36 test), not 38; earlier mentions of 38 tasks were my miscount. The test split is 36 tasks with 74 items, so the 74 items are not 74 distinct families.
