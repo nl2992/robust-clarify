@@ -33,7 +33,7 @@ In a one-question ask-or-stop controller with a fixed continuation map, a plug-i
 5.4 Fresh-family replication with an independent channel mechanism (round 12 table).
 5.5 Boundaries: confident-wrong forecasts, systematic bias, conditioning (rounds 6, 7, 9). Figure 2: gain vs harm frontier for penalty and TV.
 
-**6 Human check (1 page).** Rating protocol (offline page, two raters, 100 items from 38 tasks (the pack) and 48 tasks in the controller evaluation (the pack's 38 tasks plus the 10 whose items were all in the pack; see human notes)); agreement; label underdetermination audit; forecasters (Qwen2.5-1.5B and 3B, 500 calls each); results: 3B 0.855 vs 0.585, 1.5B 0.70; penalty changes no decision; 1.5B under-asks. Table 3.
+**6 Human check (1 page).** Rating protocol (offline page, two raters, 100 items from 48 tasks (12 dev, 36 test), the same 48 tasks used in the controller evaluation); agreement; label underdetermination audit; forecasters (Qwen2.5-1.5B and 3B, 500 calls each); results: 3B 0.855 vs 0.585, 1.5B 0.70; penalty changes no decision; 1.5B under-asks. Table 3.
 
 **7 Discussion (0.5 page).** Decision principle: a constant penalty helps when estimated ask value is inflated by sampling error and does not help when forecasts are accurate or confidently wrong. Practical reading: check the forecast agrees with a small human sample before adding a correction. Relation to calibration and selective asking.
 
