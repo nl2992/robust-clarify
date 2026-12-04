@@ -34,10 +34,17 @@ for tid, th2id in by.items():
     est = [ask_risk(b, Kh, mu[0], loss, q.cost)]
     pl = controller("plugin", b, loss, [q], [Kh], mu); pe = decide(b, loss, [q], [est[0] + LAM])
     tv = controller("robust", b, loss, [q], [Kh], mu, eps=M / np.sqrt(M_TOT)); orc = controller("oracle", b, loss, [q], [Kh], mu, true_channels=[Kt])
-    rows.append({"fam": t.family_id, "split": key[next(iter(th2id.values()))]["split"], "plug": real(pl), "pen": real(pe), "tv": real(tv), "orc": real(orc),
+    stop = realized_risk(decide(b, loss, [q], [1e9]), b, loss, [q], [Kt], mu)
+    rows.append({"stop": stop, "fam": t.family_id, "split": key[next(iter(th2id.values()))]["split"], "plug": real(pl), "pen": real(pe), "tv": real(tv), "orc": real(orc),
                  "ask_plug": pl.action == "ask", "ask_pen": pe.action == "ask", "ask_tv": tv.action == "ask", "ask_orc": orc.action == "ask"})
 n = len(rows); print(f"{model}: tasks {n}  ask rate plug {np.mean([r['ask_plug'] for r in rows]):.2f} pen {np.mean([r['ask_pen'] for r in rows]):.2f} tv {np.mean([r['ask_tv'] for r in rows]):.2f} oracle(human channel) {np.mean([r['ask_orc'] for r in rows]):.2f}")
 print("mean loss under human channel: plug %.4f pen %.4f tv %.4f oracle %.4f" % tuple(np.mean([r[k] for r in rows]) for k in ("plug", "pen", "tv", "orc")))
 for sp in (None, "dev", "test"):
     R = [r for r in rows if sp is None or r["split"] == sp]; F_ = [r["fam"] for r in R]
     print(f" {sp or 'all':5s} n={len(R):2d} " + "  ".join(f"{a}-plug {f(boot([r[a]-r['plug'] for r in R], F_, B=2000))}" for a in ("pen", "tv", "orc")))
+
+print("always-stop loss %.4f" % np.mean([r["stop"] for r in rows]))
+for nm, a in (("plug-in", "plug"), ("penalty", "pen")):
+    ua = [r for r in rows if r["ask_" + a] and not r["ask_orc"]]; ma = [r for r in rows if not r["ask_" + a] and r["ask_orc"]]
+    both = [r for r in rows if r["ask_" + a] and r["ask_orc"]]
+    print(f"{nm:8s} asks that oracle would not ask (unnecessary): {len(ua)} tasks, loss excess {sum(r[a]-r['orc'] for r in ua)/n:+.4f} per task | missed asks: {len(ma)} tasks, excess {sum(r[a]-r['orc'] for r in ma)/n:+.4f} | both ask: {len(both)}, excess {sum(r[a]-r['orc'] for r in both)/n:+.4f}")
