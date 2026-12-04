@@ -4,20 +4,20 @@
 
 ## Abstract
 
-An assistant that can ask one clarifying question must decide whether asking is worth its cost. A common rule compares the expected loss of acting now with the expected loss after the reply. That rule needs the probability of each reply given each possible intent, and a language model can only supply it through a few sampled forecasts. We study what this estimation step does to the ask-or-stop decision in a controlled one-question setting built from RegretBench. When true replies are less reliable than the forecast suggests, the plug-in rule asks in 522 of 1,000 cases at ten samples per intent. In 516 of them the ask is unnecessary. With the exact channel it asks in 10 and none are unnecessary. A constant penalty of 0.02 on the estimated ask risk lowers loss by 0.0035 to 0.0046 on held-out families from a second dataset, at a cost of at most 0.0002 on reliable replies. A total-variation ball gives no consistent gain over the penalty at equal harm. Neither correction helps when forecasts are confidently wrong. In a small check with two raters and a local 3B forecaster, the penalty changed no decision. We report the setting, the failure boundaries, and an audit showing that the benchmark's reference reply is not recoverable from the stated goal for about a quarter of test items.
+An assistant that can ask one clarifying question must decide whether asking is worth its cost. A common rule compares the expected loss of acting now with the expected loss after the reply. That rule needs the probability of each reply given each possible intent. We estimate this channel from a few sampled model replies. We study what this estimation step does to the ask-or-stop decision in a controlled one-question setting built from RegretBench. On a simulated profile where true replies are less reliable than the channel the controller assumes, the plug-in rule asks in 522 of 1,000 simulated cases at ten samples per intent. In 516 of them the ask is unnecessary. With the exact channel it asks in 10 and none are unnecessary. A constant penalty of 0.02 on the estimated ask risk lowers loss by 0.0035 and 0.0046 on one mistaken-reply profile at the two sample sizes, which is 21 and 52 percent of the oracle gain. This was measured on 3,407 records of a second release of the same benchmark, with parameters frozen in advance. The cost on reliable replies was at most 0.0002. A total-variation ball gives no consistent gain over the penalty at equal harm. Neither correction helps when forecasts are confidently wrong. In a small check with two raters and a local 3B forecaster, the penalty changed no decision. We report the setting, the failure boundaries, and an audit in which one auditor judged 19 of 74 selected test items underspecified.
 
 ## 1 Introduction
 
 Clarification questions cost the user time, so an assistant should ask only when the answer is likely to change what it does. Value-of-information rules formalise this. They compare the risk of acting on the current belief with the expected risk after one reply, plus the cost of the question [@howard1966; @rao2018; @dong2026voi]. Recent work builds benchmarks and training methods for deciding when to ask [@sage2026; @deng2026; @cigask; @askbench].
 
-The rule has an input that is easy to overlook. It needs a reply channel: the probability that a user with intent θ answers question q with reply y. A language model can only sample this channel. With a handful of samples per intent, the estimated gain from asking is noisy, and a rule that asks whenever the estimate is positive will ask too often.
+The rule has an input that is easy to overlook. It needs a reply channel: the probability that a user with intent θ answers question q with reply y. We estimate this channel from sampled replies. With a handful of samples per intent, the estimated gain from asking is noisy. Noise can produce both unnecessary and missed asks, and in the profiles we simulate the unnecessary asks dominate.
 
 We isolate this estimation step. We fix the belief, the continuation after each reply, and the loss, and vary only the channel the controller sees. This lets us measure how often the plug-in rule asks when it should not, how much loss that costs, and what a simple correction recovers. The study makes four points.
 
 1. The plug-in rule over-asks when true replies are less reliable than the forecast. At ten samples per intent it makes 516 unnecessary asks per 1,000 cases on a mistaken-reply channel, against zero with the exact channel (Section 5.2).
-2. A constant penalty on the estimated ask risk recovers most of the avoidable loss in the tested channels. On a second dataset with frozen parameters it lowers loss by 0.0035 to 0.0046 and costs at most 0.0002 on reliable replies (Section 5.3).
-3. A total-variation ball over reply channels adds no consistent gain at equal harm, and neither method helps when the forecast is confidently wrong (Sections 5.4 and 5.5).
-4. A small human check does not reproduce the gain. With a 3B local forecaster and two raters, the penalty changed no decision. The check also shows that the benchmark's reference reply is unrecoverable from the stated goal for 19 of 74 test items (Section 6).
+2. A constant penalty on the estimated ask risk recovers part of the avoidable loss in the tested channels. On a second release of the same benchmark, with parameters frozen in advance, it lowers loss by 0.0035 and 0.0046 on one mistaken profile (21 and 52 percent of the oracle gain) and costs at most 0.0002 on reliable replies (Section 5.3).
+3. A total-variation ball over reply channels adds no consistent gain at equal harm, and neither method helped in the confidently wrong forecasts we constructed (Sections 5.4 and 5.5).
+4. A small human check does not reproduce the gain. With a 3B local forecaster and two raters, the penalty changed no decision. The check also shows that one auditor judged 19 of 74 selected test items to be underspecified: the stated goal does not determine the benchmark's reference reply (Section 6).
 
 We present this as an exploratory analysis. Parameters were chosen on development families, one evaluation on fresh families was frozen in advance, and all configurations we ran are reported.
 
@@ -70,10 +70,12 @@ We froze λ of 0.02 and a radius m of 0.1 at n of 10 and 0.25 at n of 50 from de
 | 10 | truthful | +0.0001 | +0.0003 |
 | 10 | erasure | +0.0002 | +0.0005 |
 | 10 | (0.7, 0.2) | −0.0035 [−0.0038, −0.0033] | −0.0057 [−0.0060, −0.0054] |
+| 10 | (0.5, 0.3) | −0.0050 | −0.0070 |
 | 10 | random per intent | −0.0020 [−0.0023, −0.0016] | −0.0027 |
 | 50 | truthful | +0.0001 | +0.0004 |
 | 50 | erasure | +0.0002 | +0.0006 |
 | 50 | (0.7, 0.2) | −0.0046 [−0.0048, −0.0044] | −0.0069 [−0.0071, −0.0066] |
+| 50 | (0.5, 0.3) | −0.0001 | −0.0001 |
 | 50 | random per intent | −0.0000 [−0.0001, +0.0001] | +0.0007 [+0.0005, +0.0009] |
 
 Table 1. Loss change relative to the plug-in controller on 3,407 fresh records. Intervals resample records; they do not reflect variation across datasets.
@@ -82,17 +84,17 @@ The penalty gains on the mistaken profile are 21 and 52 percent of the oracle ga
 
 ### 5.4 Penalty or total-variation ball
 
-The ball gains about 0.002 more than the penalty on mistaken profiles in Table 1. It also costs two to three times as much on truthful and erasure profiles. At n of 50 it is worse than the plug-in rule on the random profile. We then matched both on development-set harm. The difference between ball and penalty is at most 0.0009 in absolute size. It changes sign across harm budgets: at n of 10 the ball is better at a budget of 0.0005 and the penalty is better at 0.0025. We therefore report no consistent advantage for the ball. We do not claim equivalence.
+The ball gains about 0.002 more than the penalty on mistaken profiles in Table 1. It also costs two to four times as much on truthful and erasure profiles. At n of 50 it is worse than the plug-in rule on the random profile. We then matched both on development-set harm. The difference between ball and penalty is at most 0.0009 in absolute size. It changes sign across harm budgets: at n of 10 the ball is better at a budget of 0.0005 and the penalty is better at 0.0025. We therefore report no consistent advantage for the ball. We do not claim equivalence.
 
 ### 5.5 Where the correction fails
 
 Three boundaries limit the result.
 
-First, confident forecasts that are wrong leave headroom that no tested correction recovers. When the forecast places all mass on one wrong reply, the oracle gain is 0.162 on truthful replies and 0.110 on erasure, and the penalty and ball change nothing. When the forecast overstates reliability, the oracle gain is 0.0415 on the mistaken profile and the corrections recover at most 0.0015.
+First, in the confidently wrong forecasts we constructed, headroom remains that no tested correction recovers. When the forecast places all mass on one wrong reply, the oracle gain is 0.162 on truthful replies and 0.110 on erasure, and the penalty and ball change nothing. When the forecast overstates reliability, the oracle gain is 0.0415 on the mistaken profile and the corrections recover at most 0.0015.
 
 Second, correcting by an estimate of reliability did not hold up. A correction scaled by a reliability estimate that uses true labels beat a frozen penalty on unseen channels. We then shifted every estimate by a bias shared within a task family, with standard deviation 0.1. Its harm on truthful replies reached +0.0058 (interval +0.0025 to +0.0091). A label-free proxy built from forecast spread was inert: tuning set the correction to zero.
 
-Third, gains are channel-specific. Where oracle headroom is near zero, as on one mistaken profile at n of 50, no controller gains.
+Third, gains are channel-specific. Where oracle headroom is near zero, as on the (0.5, 0.3) profile at n of 50, no controller gains.
 
 ## 6 A small human check
 
@@ -108,7 +110,11 @@ We read this as a feasibility check and as a warning about the adapter. With 48 
 
 ## 7 Discussion
 
-A constant penalty helps when sampling error inflates the estimated value of asking under a channel that is less reliable than the forecast. It does not help when the forecast agrees with real replies or when the forecast is confidently wrong. So a practitioner who adds a penalty should first compare the forecast with a small human sample. If forecast and replies agree and the plug-in rule already asks at about the right rate, the penalty changes nothing. If the plug-in rule asks too much on uncertain items, a penalty near the question cost is a cheap first correction.
+In our simulations a constant penalty helped when sampling error inflated the estimated value of asking under channels less reliable than assumed. It changed little where the estimate and the true channel agreed, and it did not help in the confidently wrong forecasts we built. These statements hold for the configurations we ran.
+
+The human check points the same way. The 3B plug-in controller already asked at the oracle's rate, and the penalty changed no decision, while three unnecessary and three missed asks remained. A matching aggregate ask rate therefore does not show correct decisions.
+
+We make no deployment recommendation. We did not test how the best penalty depends on the question cost, the sample size or the benchmark, and the human check is too small to show practical benefit.
 
 The result is narrow on purpose. The continuation map is fixed, the setting has one question, the channels are simulated, and the human check is small.
 
@@ -131,3 +137,6 @@ Evaluations often replace the user with a language model [@davidson2023]. Mehri 
 2. Add figures: teaser, gain-versus-harm frontier, flip decomposition, human-check bars.
 3. Replace "reliable replies" with the profile names in the abstract if space allows.
 4. Check every sentence for length and banned words with the humanizer rules.
+
+## Review log
+Codex review of draft v1 (2026-12-04): 4/10 (notes/reviews/codex_review_2026-12-04_draft.md). Text fixes applied: sampling-versus-mismatch wording, 21 and 52 percent, scope of "second dataset", ratio 2 to 4, (0.5, 0.3) row, auditor framing, deployment advice removed. Still open: sample-size sweep with exact-channel endpoint and biased forecasts; reproducibility appendix (prior, continuation map, estimator, seeds, grids, TV set per intent, splits); absolute losses with always-stop; family-level paired intervals; human-check definitions and denominators; read Dong, Rao, Min, Mehri, Tang in context; compact equations and one mechanism figure.
