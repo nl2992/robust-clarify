@@ -20,3 +20,10 @@ Consequences:
 4. Two raters give per-item mistaken rates in {0, 0.5, 1}; this is descriptive only. Evaluation on this pack has 74 test items, one question each, from 74 distinct families; it is a feasibility check, not a powered test.
 
 Next: run the forecaster (blocked by shared GPU) on these 100 items and compare its predicted reply with the human reply per item; report agreement with human consensus versus agreement with the benchmark label, and whether the label-free signal s_hat is higher on items where raters were unsure or disagreed.
+
+## Forecaster vs humans (Qwen2.5-1.5B-Instruct, local, 500 calls, 2,805 s)
+Script `scripts/run_pack_forecast.py` (m=5 samples per intent, 5 paraphrases, temperature 0.7) and `scripts/analyse_pack_forecast.py`. 100 pack items; 23.2% of samples unparseable (counted as NULL).
+- Forecast mode equals the benchmark truthful value on 0.56 of items; equals the human consensus on 0.70 of the 83 items where both raters agree (humans' own consensus equals the benchmark label on 0.70). Mean fraction of human replies equal to the forecast mode: 0.665.
+- Baseline: always predicting option 0 matches human replies on 0.585. The forecast mode is option 0 on 73% of items, so the model beats the trivial baseline by about 0.08, not clearly more.
+- The label-free disagreement signal tracks nothing reliably: Spearman with human unsure rate +0.16 (p=0.11), with rater disagreement +0.06 (p=0.55), with human reply differing from the benchmark label -0.04 (p=0.69). n=100 items from 38 tasks, not independent.
+Reading: with this small local model the reliability signal is not validated and the forecast is weak against a position baseline. This supports the protocol's earlier stance that conditioning on s_hat stays an unvalidated hypothesis. Larger or different local models (Qwen2.5-3B parse 0.75 in the smoke test) are untested.
