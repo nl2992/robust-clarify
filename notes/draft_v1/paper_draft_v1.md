@@ -1,6 +1,6 @@
 # Over-asking from estimated reply channels: a decision analysis of one-question clarification
 
-(Draft 1, 2026-12-04. Numbers trace to notes/round*_results.md and notes/human_reply_results.md. No citations yet: related work is outlined at the end and must be filled from a verified literature search.)
+(Draft 1, 2026-12-04. Numbers trace to notes/round*_results.md and notes/human_reply_results.md. Section 9 uses verified references; the other sections still need citations added where they name prior work.)
 
 ## Abstract
 
@@ -116,14 +116,15 @@ The result is narrow on purpose. The continuation map is fixed, the setting has 
 
 The channels are stress tests, not models of people. We use one controlled adapter and one transfer dataset, with a fixed continuation map. The intent set is disclosed, which differs from native benchmark use. Two project members were the human raters, and 48 tasks give no power for a practical-benefit claim. Only the Qwen2.5 family produced usable forecasts, so we do not claim model generality. Reliability-conditioned correction is unvalidated on real replies. Analysis rounds before the frozen evaluation reused families, and the gain and harm margins were set after inspecting results. The reference-reply audit used one auditor. Sequential multi-question clarification is left to future work.
 
-## 9 Related work (outline, no citations yet)
+## 9 Related work
 
-- Clarification and asking policies for language-model agents: end-to-end policies, ask-or-act benchmarks.
-- Value of information and selective prediction under noisy inputs.
-- Estimation error in plug-in decision rules; optimiser's curse; robust and shrinkage corrections.
-- User simulators for dialogue evaluation and their mismatch with real users.
-- Benchmarks with ambiguous requests and reference answers; annotation of ambiguity.
-Each entry needs a verified literature search before any citation is written.
+(Citations are given as author names pending conversion to bibtex keys; every reference is verified in notes/related_work_verified.md, levels A and B.)
+
+Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Rao and Daumé scored questions by the expected value of a perfect answer. Later work builds benchmarks and training signals for when and what to ask. Some use information-gain or uncertainty rules (Suri et al.; Deng et al.; Li et al.; Zhao et al.). Others add regret-based multi-turn evaluation (Ta et al.) or persona-based multi-turn tests (Luo et al.). Dong et al. frame the ask decision as value of information. These methods take the reply model as given. We study what happens when the reply model is itself estimated from a few samples.
+
+The ask-or-stop rule is a value-of-information calculation (Howard). Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse. A penalty on the estimated gain and a worst-case ball over channels (Nilim and El Ghaoui) are two ways to correct it; we compare both.
+
+Evaluations often replace the user with a language model (Davidson et al.). Mehri et al. study goal alignment in such simulators, and Tang et al. benchmark how agents acquire decision-relevant information from human beings. Our small human check adds that a benchmark's own reference reply can be unrecoverable from the stated goal.
 
 ## Notes for the next pass
 1. Rewrite Section 5.2 once a separate sample-size sweep separates sampling noise from forecast mismatch.
