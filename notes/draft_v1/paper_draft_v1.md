@@ -128,15 +128,53 @@ Third, gains are channel-specific. Where oracle headroom is near zero, as on the
 
 ## 6 A small human check
 
-We asked whether the simulated picture matches real replies. We built 100 items from 48 tasks (12 development, 36 test) whose intents a person can tell apart. Each item gives the request, a hidden goal, a question and its options, and asks the rater to pick the reply they would give. Two raters, both project members, completed all items.
+We asked whether the simulated picture appears with real replies. This is a feasibility check with 48 tasks and two raters. It cannot show practical benefit or harm.
 
-The raters agreed on 83 items (Cohen's kappa 0.67) and were unsure on 42 to 64 percent of items. They matched the benchmark's reference reply on 0.61 to 0.64 of test items. On 22 of 74 test items, both raters disagreed with the reference. We read all 22. In 19 the goal says nothing about the facet the question asks about, such as the goal "Don't like it. Change it" paired with a brand question. In three the reference contradicts the goal. So for about a quarter of test items the benchmark's reference reply cannot be recovered from the stated goal. This also means that the "truthful" reply in our simulations is not well defined for those items.
+### 6.1 Design and denominators
 
-We then ran two local forecasters, Qwen2.5-1.5B-Instruct and Qwen2.5-3B-Instruct, with five samples per intent from five paraphrased prompts (500 calls each, no external service). The 3B forecaster produced unparseable output on 0.8 percent of samples, the 1.5B model on 23.2 percent. The 3B model's most likely reply equals the individual human reply on 0.795 of items. Always choosing the first option reaches 0.585. On the 83 items where the raters agreed, it equals their consensus on 0.855.
+**Units.** A task is one request with its intents. An item is one (task, intent, question) triple shown to a rater. The pack has 100 items from 48 tasks: 26 items from 12 development tasks and 74 items from 36 test tasks. Items from one task are not independent, so every interval below resamples the 48 tasks. Each controller evaluation uses one question per task (48 decisions).
 
-We scored the controllers against the raters' replies as the evaluator channel. With the 3B forecaster, the plug-in controller asked in 19 percent of tasks, the same rate as the oracle. The penalty and ball changed no decision. The plug-in controller still made 3 unnecessary and 3 missed asks against the oracle, and the remaining headroom of 0.0156 is mostly missed asks, which a penalty cannot fix. The 1.5B plug-in controller asked in 10 percent of tasks against 0.19 for the oracle, so its error is under-asking, and the ball made it slightly worse.
+**Selection.** We kept tasks whose intents a person can tell apart from the public text.
 
-We read this as a feasibility check and as a warning about the adapter. With 48 tasks, two raters and project members as users, it cannot show practical benefit or harm. It says the simulated over-asking did not appear when a reasonable local forecaster met human replies.
+**Rating.** Each item shows the request, a hidden goal, one question and its options. The rater picks the reply they would give, or marks "unsure". Two raters, both project members and not naive users, completed all 100 items. Rater accuracy below is agreement with the benchmark's reference reply, and is not a human error rate.
+
+### 6.2 Agreement with the reference
+
+| rater | accuracy, dev (26) | accuracy, test (74) | unsure, dev | unsure, test |
+|---|---|---|---|---|
+| A | 0.77 | 0.61 | 0.42 | 0.59 |
+| B | 0.81 | 0.64 | 0.46 | 0.64 |
+
+The raters agreed on 83 of 100 items (Cohen's kappa 0.67). Both disagreed with the reference on 3 of 26 development items and 22 of 74 test items (30 percent). We read all 22 as one auditor. In 19 the goal says nothing about the facet the question asks about, for example the goal "Don't like it. Change it" paired with a brand question. In 3 the reference contradicts the goal, and two of those are arguable. So the reference reply cannot be recovered from the stated goal on about a quarter of test items (19 of 74), and on 30 percent if the three contradictions are counted. The "truthful" reply in our simulations is therefore not well defined for those items, and part of what the simulated mistaken profiles model is label underdetermination, not user error.
+
+### 6.3 Forecasters
+
+We ran two local forecasters, Qwen2.5-1.5B-Instruct and Qwen2.5-3B-Instruct. Each gets five samples per intent from five paraphrased prompts (500 calls per model, no external service). Unparseable output counts as NULL.
+
+| | 1.5B | 3B |
+|---|---|---|
+| unparseable samples | 23.2% | 0.8% |
+| mean fraction of human replies equal to the forecast mode (100 items) | 0.665 | 0.795 |
+| always choose option 0, same measure | 0.585 | 0.585 |
+| forecast mode equals consensus, 83 agreed items | 0.70 [0.59, 0.80] | 0.855 [0.76, 0.93] |
+| forecast mode equals reference | 0.56 | 0.66 |
+
+The first comparison is the one to read: it uses all 100 items and both raters' replies. The 83-item row is easier, because the raters agreed on those items. The 1.5B model beats the position baseline by 0.08, and the 3B model by 0.21. The label-free disagreement signal correlates weakly with the raters' unsure rate for the 3B model (Spearman 0.23, interval above zero, one of three comparisons, uncorrected) and not with rater disagreement or reference mismatch. We do not treat it as a validated estimate of reply reliability.
+
+### 6.4 Controllers against human replies
+
+The evaluator channel for each intent is the empirical distribution of the two raters' replies. The prior is uniform and the continuation map is the one used in Section 5. Parameters are frozen from the simulations: penalty 0.02, ball scale m = 0.1. The oracle uses the evaluator channel itself and is a diagnostic.
+
+| forecaster | ask rate: plug-in / penalty / ball / oracle | plug-in loss | oracle minus plug-in |
+|---|---|---|---|
+| 3B | 0.19 / 0.19 / 0.19 / 0.19 | 0.2021 | -0.0156 [-0.031, -0.004] |
+| 1.5B | 0.10 / 0.10 / 0.06 / 0.19 | 0.2188 | -0.0323 [-0.054, -0.013] |
+
+Always-stop has loss 0.2240. The penalty changed no decision for either model. The ball changed the 1.5B result by +0.0031 [-0.003, 0.013], a slightly worse loss. Against the oracle's decisions, the 3B plug-in made 3 unnecessary and 3 missed asks and 6 correct asks. The 1.5B plug-in made 2 unnecessary, 6 missed and 3 correct asks. Most remaining headroom is missed asks, which a penalty cannot fix, and the 1.5B model under-asks (5 of 48 tasks against 9 for the oracle).
+
+### 6.5 Reading
+
+The simulated over-asking did not appear here: the 3B plug-in asked at the oracle's rate, so there was nothing for the penalty to remove. This is a null result on 48 tasks, two raters and project members as users. It neither reproduces nor contradicts the simulated gains. It does show that the reference reply in this benchmark is the noisier of the two references on the items we examined.
 
 ## 7 Discussion
 
