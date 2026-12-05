@@ -165,7 +165,7 @@ We asked whether the simulated picture appears with real replies. This is a feas
 
 **Selection.** We kept tasks whose intents a person can tell apart from the public text.
 
-**Rating.** Each item shows the request, a hidden goal, one question and its options. The rater picks the reply they would give, or marks "unsure". Two raters, both project members and not naive users, completed all 100 items. Rater accuracy below is agreement with the benchmark's reference reply, and is not a human error rate.
+**Rating.** Each item shows the request, a hidden goal, one question and its options. The rater must pick the option they would give, even if none fits, and may also tick a separate "unsure / nothing fits well" box. "Unsure" is therefore a flag, not a missing reply. The unsure rates in Section 6.2 count ticked boxes. Every pick enters the evaluator channel in Section 6.4, whether or not the box was ticked, so the channel includes closest-option guesses. Two raters, both project members and not naive users, completed all 100 items. Rater accuracy below is agreement with the benchmark's reference reply, and is not a human error rate.
 
 ### 6.2 Agreement with the reference
 
@@ -199,11 +199,20 @@ The evaluator channel for each intent is the empirical distribution of the two r
 | 3B | 0.19 / 0.19 / 0.19 / 0.19 | 0.2021 | -0.0156 [-0.031, -0.004] |
 | 1.5B | 0.10 / 0.10 / 0.06 / 0.19 | 0.2188 | -0.0323 [-0.054, -0.013] |
 
-Always-stop has loss 0.2240. The penalty changed no decision for either model. The ball changed the 1.5B result by +0.0031 [-0.003, 0.013], a slightly worse loss. Against the oracle's decisions, the 3B plug-in made 3 unnecessary and 3 missed asks and 6 correct asks. The 1.5B plug-in made 2 unnecessary, 6 missed and 3 correct asks. Most remaining headroom is missed asks, which a penalty cannot fix, and the 1.5B model under-asks (5 of 48 tasks against 9 for the oracle).
+Always-stop has loss 0.2240. The penalty changed no decision for either model. The ball changed the 1.5B result by +0.0031 [-0.003, 0.013], a slightly worse loss. Table 5 splits the plug-in's excess loss over the oracle by the kind of decision error.
+
+| forecaster | tasks where both ask | unnecessary asks (plug-in asks, oracle stops) | missed asks (plug-in stops, oracle asks) | excess loss from unnecessary asks | excess loss from missed asks | total excess |
+|---|---|---|---|---|---|---|
+| 3B | 6 | 3 | 3 | +0.0031 | +0.0125 | +0.0156 |
+| 1.5B | 3 | 2 | 6 | +0.0073 | +0.0250 | +0.0323 |
+
+Table 5. Excess loss of the plug-in controller over the oracle, per task, summed over 48 tasks (`scripts/eval_pack_controller.py`). Tasks where both ask or both stop add no excess. The penalty row is identical.
+
+Missed asks account for 80 percent of the 3B excess (0.0125 of 0.0156) and 77 percent of the 1.5B excess (0.0250 of 0.0323). A penalty only removes asks, so it cannot recover that part, and the 1.5B model under-asks (5 of 48 tasks against 9 for the oracle).
 
 ### 6.5 Reading
 
-In aggregate, the 3B plug-in asked at the oracle's rate (9 of 48 tasks). The decisions still differed: it made 3 unnecessary and 3 missed asks. The frozen penalty changed neither kind, so on these tasks it did not separate the unnecessary asks from the correct ones. This is a null result on 48 tasks, two raters and project members as users. It neither reproduces nor contradicts the simulated gains.
+In aggregate, the 3B plug-in asked at the oracle's rate (9 of 48 tasks). The decisions still differed: it made 3 unnecessary and 3 missed asks. The frozen penalty changed neither kind, so on these tasks it did not separate the unnecessary asks from the correct ones. This is a null result that neither reproduces nor contradicts the simulated gains. The limits on what it can show (48 tasks, two project-member raters) are in Section 8.
 
 The 3B forecast mode agrees more closely with the raters' consensus (0.855 on the 83 agreed items) than with the benchmark reference (0.66), and the raters' own consensus matches the reference on 0.70 of those items. The paired difference between the first two is +0.157 [+0.048, +0.256]. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
 
