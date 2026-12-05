@@ -26,3 +26,6 @@ Open, ranked:
 3. A.4 split counts: `precheck_round11.py` keeps tasks with at least two questions: development 94 tasks / 93 families, test 82 / 77, pooled 176 / 170. Check other two-question scripts. Section 2 says labels are public and also evaluator-only; state the actual inputs and how the label-dependent continuation map is supplied.
 4. Table 4: say "common development harm budgets", report realised development harm per selected setting, conclude "no consistent winner", not equality.
 5. Section 6.5: the +0.157 paired difference compares model-consensus (0.855, 83 items) with consensus-reference (0.699, 83 items), not model-reference (0.66, 100 items); say so. 1.5B reference-agreement lower bound is 0.4845 (0.48, not 0.49). Consolidate repeated contribution statements and caveats.
+
+## After Codex review 5 (2026-12-05)
+Applied r5 items 1, 3, 4, 5 (commit 95e2f25) and r5 item 2 (contribution): abstract, introduction findings and Discussion now lead with sign and scale (plug-in worse than never asking by 0.0254, 0.0148, 0.0076, 0.0021 at n of 5, 10, 50, 200 on the (0.7, 0.2) profile; reliable replies favour asking at every n; oracle gains only 0.0006 to 0.0008 over never asking), with the penalty and ball as variants. Not yet re-reviewed by Codex.
