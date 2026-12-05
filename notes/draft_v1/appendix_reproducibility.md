@@ -21,7 +21,7 @@ All numbers in the paper come from scripts in `scripts/` and the module `src/rcl
 
 - Simulations: each task draws its prior from Dirichlet(2) per draw. Human-pack evaluation: uniform prior over intents.
 - A family is the source task identifier (`family_id`). Each family is assigned to development or test by `md5(family_id) mod 2` (0 development, 1 test), so no family appears in both splits. Related records that carry different `family_id` values can land on different sides; we did not check for such leakage.
-- ProductRecommendation, 289 kept tasks in 274 families: development 141 tasks in 139 families, test 148 tasks in 135 families. OpenDomainQA is used only for one frozen evaluation and is not split; each record is its own family, so record-level and family-level resampling coincide there.
+- ProductRecommendation, 289 kept tasks in 274 families: development 141 tasks in 139 families, test 148 tasks in 135 families. The ProductRecommendation scripts of rounds 5, 6, 8, 9, 10, 11 and the sweep keep only tasks with at least two questions: 176 tasks in 170 families, development 94 tasks in 93 families, test 82 tasks in 77 families (the sweep pools both). The full counts apply only to the adapter; the ODQA scripts keep records with one or more questions. OpenDomainQA is used only for one frozen evaluation and is not split; each record is its own family, so record-level and family-level resampling coincide there.
 - ProductRecommendation: 377 instances (289 after exclusions); OpenDomainQA test: 6,286 (3,407 after exclusions). Exclusion reasons (invalid schema, fewer than two intents, no usable questions) are counted by the adapter, which reports `invalid_schema` for schema errors.
 - Human pack: 100 items from 48 tasks (12 dev, 36 test), two raters (project members), kappa 0.67.
 
@@ -36,11 +36,11 @@ Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per
 | Section 5.1 absolute losses | `abs_loss_odqa.py` | ODQA, 3,407 records, up to two questions | 777 + n | 2 | none (means only) |
 | Table 3, frozen evaluation, hetero_random profile | `precheck_round12.py` | ODQA, 3,407 records, one record per family, no tuning | 12000 + n | 4 | 800 |
 | Section 5.4 flip decomposition | `precheck_round13.py` | ODQA, 3,407 records | 1300 + (n or 0) (n of 0 for exact) | 2 | none |
-| Table 4, equal harm | `precheck_round11.py` | PR, development families select, test families (148 tasks, 135 families) evaluate | 1100 + n (development), 1200 + n (test) | 4 | 800 |
-| Penalty and ball tuning, profile set | `precheck_round5.py` | PR, development (141 tasks, 139 families) and test (148 tasks, 135 families) | 20261203 + 3n | 4 | 800 |
-| Earlier penalty versus ball comparison | `precheck_round8.py` | PR, same split | 777 + n | 4 | 800 |
-| Shared-bias reliability correction (Section 5.7) | `precheck_round6.py`; round 7 repeats round 5 with a label-free proxy | PR, same split | 20261203 + int(1000 sigma) (round 6) | 4 | 600 |
-| Confidently wrong forecasts (Section 5.7) | `precheck_round9.py` | PR, same split | 99 | 4 | 600 |
+| Table 4, common development harm budgets | `precheck_round11.py` | PR, development families select, test families (82 tasks, 77 families, after the two-question restriction) evaluate | 1100 + n (development), 1200 + n (test) | 4 | 800 |
+| Penalty and ball tuning, profile set | `precheck_round5.py` | PR, two-question subset: development 94 tasks (93 families), test 82 tasks (77 families) | 20261203 + 3n | 4 | 800 |
+| Earlier penalty versus ball comparison | `precheck_round8.py` | PR, same two-question split (94 and 82 tasks) | 777 + n | 4 | 800 |
+| Shared-bias reliability correction (Section 5.7) | `precheck_round6.py`; round 7 repeats round 5 with a label-free proxy | PR, same two-question split (94 and 82 tasks) | 20261203 + int(1000 sigma) (round 6) | 4 | 600 |
+| Confidently wrong forecasts (Section 5.7) | `precheck_round9.py` | PR, same two-question split (94 and 82 tasks) | 99 | 4 | 600 |
 | Human pack, forecasts | `run_pack_forecast.py`, `analyse_pack_forecast.py` | 100 items, 48 tasks | md5 of (base seed 0, task, question, intent, sample index) | m = 5 samples per intent | 2,000, resampling the 48 tasks with items kept together (`analyse_pack_intervals.py`, seed 0) |
 | Human pack, controllers | `eval_pack_controller.py` | 48 tasks (12 development, 36 test) | none (deterministic given forecasts) | none | 2,000 |
 
@@ -51,7 +51,7 @@ Question rule: the principal ProductRecommendation scripts use the first two que
 ## A.5 Tuning and selection
 
 - Parameters tuned on the development mixture only: penalty strength A, threshold tau (reliability penalty), constant lambda, TV scale m. Grids are in `precheck_round5.py` and the round scripts; test families are never used for selection.
-- Round 11 (equal-harm comparison): for each harm budget h in {0.0005, 0.001, 0.0025}, every TV scale m in {0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, 0.75} and every penalty lambda in {0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1} is scored on development families. A setting is admissible if the larger of its mean loss increase over plug-in on the truthful and erasure_25 profiles is at most h. Among admissible settings the one with the lowest summed development loss on p70_20 and p50_30 is chosen, separately for TV and penalty, and then evaluated once on test families. Harm here is a loss increase on profiles where the forecast is right, not a matched harmful-ask rate.
+- Round 11 (common development harm budgets): for each harm budget h in {0.0005, 0.001, 0.0025}, every TV scale m in {0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, 0.75} and every penalty lambda in {0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1} is scored on development families. A setting is admissible if the larger of its mean loss increase over plug-in on the truthful and erasure_25 profiles is at most h. Among admissible settings the one with the lowest summed development loss on p70_20 and p50_30 is chosen, separately for TV and penalty, and then evaluated once on test families. Harm here is a loss increase on profiles where the forecast is right, not a matched harmful-ask rate.
 - Round 5 grids: A in {0, 0.5, 1, 2, 4, 8}, tau in {0, 0.02, 0.05, 0.1, 0.15}, lambda in {0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3}, m in {0.1, 0.25, 0.5, 1.0}.
 - Margins: benefit margin 0.003 (chosen after inspecting development results, so it is a post-hoc choice) and harm margin 0.005.
 - TV set: row-wise, per-intent TV ball of radius m / sqrt(n) around the estimated row (radius 0 for the exact channel); the worst case over the ball is closed form (`tv_worst_row`).

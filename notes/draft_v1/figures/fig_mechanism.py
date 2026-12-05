@@ -43,7 +43,7 @@ arrow(ax, 5.75, 0.95, 5.4, 1.4, color=DARKRED, ls="--", lw=1.6)
 # penalty module
 box(ax, 7.9, 1.75, 2.9, 1.2, "penalty: add $\\lambda$ to every\nask risk", fc=P["green_2"], fs=10.5, bold=True)
 arrow(ax, 9.35, 3.0, 9.35, 3.95, color="#2E7D32", lw=1.8)
-ax.text(9.35, 1.2, "recovers 18 to 86% of the gap under\nsampling error and 7 to 13% under\nexact-channel shifts",
+ax.text(9.35, 1.2, "closes 18 to 86% of the gap under sampling\nerror and 7 to 87% under shifts, with a loss\ngain of at most 0.0112 under shifts",
         ha="center", va="center", fontsize=9, fontweight="bold", style="italic", color=DARKRED)
 
 bx = fig.add_axes([0.725, 0.19, 0.255, 0.66]); fig.text(0.68, 0.955, "b", fontsize=26, fontweight="bold", va="top")
