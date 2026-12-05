@@ -20,7 +20,9 @@ We isolate this estimation step. We fix the belief, the continuation after each 
 4. A total-variation ball over reply channels adds no consistent gain at equal harm, and neither method helped in the confidently wrong forecasts we constructed (Sections 5.6 and 5.7).
 5. A small human check does not reproduce the gain. With a 3B local forecaster and two raters, the penalty changed no decision. One auditor judged 19 of 74 selected test items underspecified: the stated goal does not determine the benchmark's reference reply (Section 6).
 
-We present this as an exploratory analysis. Parameters were chosen on development families, one evaluation on fresh families was frozen in advance, and all configurations we ran are reported.
+Figure 1 shows where each error enters the decision. We present this as an exploratory analysis. Parameters were chosen on development families and one evaluation on fresh families was frozen in advance. We report the configurations discussed in the text and tables, and list seeds, grids and repetitions in Appendix A; we do not claim a complete inventory of every run.
+
+![Figure 1. (a) Channel error enters the ask-or-stop decision through the estimated channel, either as sampling error or as a systematic shift; a constant penalty acts on the ask risk. (b) Harmful asks of the plug-in rule fall with the number of samples per intent and vanish with the exact channel (Table 1). Source: `notes/draft_v1/figures/fig_mechanism.py`.](figures/fig_mechanism.png)
 
 ## 2 Setting
 
@@ -185,6 +187,8 @@ The 3B forecast mode agrees more closely with the raters' consensus (0.855 on th
 ## 7 Discussion
 
 In our simulations a constant penalty helped when sampling error inflated the estimated value of asking. It recovered little when the forecast itself overstated reliability, it added loss when the forecast understated reliability, and it did not help in the confidently wrong forecasts we built. In the mistaken profiles, never asking beat both controllers. These statements hold for the configurations we ran.
+
+What this adds is narrow. The penalty is a higher question cost, so on its own it is not new. Value-of-information rules are known to pick up noise when their inputs are estimated, and the pattern resembles the optimizer's curse [@smith2006]. We add three things for the one-question ask-or-stop decision. First, a controlled separation of sampling error from systematic mismatch, with an exact-channel endpoint, showing that harmful asks shrink with n in the first case and not by a constant penalty in the second. Second, a report of absolute losses, which shows that never asking beats both the plug-in rule and the penalty on the mistaken profiles, so a gain over plug-in is not evidence of usefulness. Third, a human check in which the simulated over-asking did not appear and the reference replies were often not recoverable from the goal. We do not show that any correction works in deployment.
 
 The human check points the same way. The 3B plug-in controller already asked at the oracle's rate, and the penalty changed no decision, while three unnecessary and three missed asks remained. A matching aggregate ask rate therefore does not show correct decisions.
 
