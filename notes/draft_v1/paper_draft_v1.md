@@ -174,7 +174,9 @@ Always-stop has loss 0.2240. The penalty changed no decision for either model. T
 
 ### 6.5 Reading
 
-The simulated over-asking did not appear here: the 3B plug-in asked at the oracle's rate, so there was nothing for the penalty to remove. This is a null result on 48 tasks, two raters and project members as users. It neither reproduces nor contradicts the simulated gains. It does show that the reference reply in this benchmark is the noisier of the two references on the items we examined.
+In aggregate, the 3B plug-in asked at the oracle's rate (9 of 48 tasks). The decisions still differed: it made 3 unnecessary and 3 missed asks. The frozen penalty changed neither kind, so on these tasks it did not separate the unnecessary asks from the correct ones. This is a null result on 48 tasks, two raters and project members as users. It neither reproduces nor contradicts the simulated gains.
+
+The 3B forecast mode agrees more closely with the raters' consensus (0.855 on the 83 agreed items) than with the benchmark reference (0.66), and the raters' own consensus matches the reference on 0.70 of those items. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
 
 ## 7 Discussion
 
