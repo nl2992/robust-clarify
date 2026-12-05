@@ -49,3 +49,12 @@ Clarification for language-model agents has moved from ranking candidate questio
 The ask-or-stop rule is a value-of-information calculation (Howard). Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse. A penalty on the estimated gain and a worst-case ball over channels (Nilim and El Ghaoui) are two ways to correct it; we compare both.
 
 Evaluations often replace the user with a language model (Davidson et al.). Mehri et al. study goal alignment in such simulators, and Tang et al. benchmark how agents acquire decision-relevant information from human beings. Our small human check adds that a benchmark's own reference reply can be unrecoverable from the stated goal.
+
+## Reading log (2026-12-04, fix 2 of Codex r4)
+Text extracted with pdftotext from `papers/pdf/`. Findings that changed the draft:
+- **Dong et al. (dong2026voi), read Sections 1-7**: the reply likelihood p(y|q,theta) is *estimated* by prompting an LLM, averaging sampled replies (Algorithm 1, K samples). Calibration is reported for the belief b(theta) (argmax against ground truth), not for the reply likelihoods. No analysis of reply-likelihood estimation error on the ask decision was seen. The earlier draft claim "these methods take the reply model as given" was wrong for this paper and was removed.
+- **Deng et al. (deng2026)**: information-gain reward estimated on-policy by Monte Carlo over replies from a strict user simulator; states belief updates depend on simulator quality. Skimmed method section, not the experiments.
+- **Rao and Daume (rao2018)**: learns an answer model P[a|p,q] and a utility calculator from data. Skimmed Sections 2-3.
+- **Suri et al. (sage2026)**: EVPI over structured tool-parameter uncertainty with an LLM user simulator in ClarifyBench. Read abstract and skimmed; method details not checked.
+- **Tang et al. (ask2decide)**: abstract-level: human replies omit the correcting fact 43% of the time against 7% for an uncalibrated simulated user; they calibrate a simulated operator on 79 sessions from 19 participants.
+- Not read beyond abstracts or titles: CIGAsk, AskBench, DialogGRPO, ClarifyMT, Min, Mehri, Aliannejadi, Smith and Winkler, Nilim and El Ghaoui.
