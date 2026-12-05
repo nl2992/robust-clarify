@@ -16,3 +16,13 @@ Codex review 3 (2026-12-04, after fixes 1 and 2): 5/10 (notes/reviews/codex_revi
 3. Replace "reliable replies" with the profile names in the abstract if space allows.
 4. Check every sentence for length and banned words with the humanizer rules.
 
+
+## Codex review 5 (2026-12-05 03:31): 5/10 (notes/reviews/codex_review_2026-12-04_draft5.md)
+Status of r4 fixes: 1 partial (omitted 87% exact-channel case), 2 partial (literature claim repaired, significance weak), 3 substantially resolved ("equal harm" overstated), 4 partial (split counts wrong for two-question subset), 5 protocol and decomposition resolved, presentation partial.
+Numerical checks that pass: Table 1 recovery (20.0, 18.1, 52.5, 86.5 percent), Table 1b, exact endpoint (-0.0006), +0.0039, 64.05 percent, 21/52 percent, Table 4, Table 5.
+Open, ranked:
+1. Sweep cell `overstate0.1 exact|p50_30` (plug 0.21970, penalty 0.21881, oracle 0.21868) closes 87.29 percent (absolute gain 0.00089 of headroom 0.00102). Add to Table 2 and drop the "sampling error is correctable, mismatch is not" dichotomy; narrow introduction claim 2.
+2. Sharpen the contribution independent of the penalty (exact inputs recovering the oracle is structural; penalty is a higher question cost; always-stop wins at low n). Centre measured failures, absolute losses, boundaries.
+3. A.4 split counts: `precheck_round11.py` keeps tasks with at least two questions: development 94 tasks / 93 families, test 82 / 77, pooled 176 / 170. Check other two-question scripts. Section 2 says labels are public and also evaluator-only; state the actual inputs and how the label-dependent continuation map is supplied.
+4. Table 4: say "common development harm budgets", report realised development harm per selected setting, conclude "no consistent winner", not equality.
+5. Section 6.5: the +0.157 paired difference compares model-consensus (0.855, 83 items) with consensus-reference (0.699, 83 items), not model-reference (0.66, 100 items); say so. 1.5B reference-agreement lower bound is 0.4845 (0.48, not 0.49). Consolidate repeated contribution statements and caveats.
