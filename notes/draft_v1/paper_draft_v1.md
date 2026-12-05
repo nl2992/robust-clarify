@@ -4,7 +4,7 @@
 
 ## Abstract
 
-An assistant that can ask one clarifying question must decide whether asking is worth its cost. A common rule compares the expected loss of acting now with the expected loss after the reply. That rule needs the probability of each reply given each possible intent. We estimate this channel from a few sampled model replies. We study what this estimation step does to the ask-or-stop decision in a controlled one-question setting built from RegretBench. We separate two sources of error. With finite-sample estimation alone, the plug-in rule asks unnecessarily in 484 of 1,000 simulated cases on a mistaken-reply profile at ten samples per intent. That falls to 113 at 200 samples and to none with the exact channel. A forecast that overstates reliability by 0.1 to 0.2 produces larger losses. A constant penalty of 0.02 on the estimated ask risk closes 18 to 83 percent of the gap to the oracle under sampling error. It closes only 7 to 13 percent under overstated reliability. It costs at most 0.0002 on reliable replies. On 3,407 records of a second release of the same benchmark, with parameters frozen in advance, it lowers loss by 0.0035 and 0.0046 on one mistaken profile. Never asking has lower loss than the plug-in rule and the penalty in these mistaken profiles. A total-variation ball gives no consistent gain over the penalty at equal harm. In a small check with two raters and a local 3B forecaster, the penalty changed no decision, and one auditor judged 19 of 74 selected test items underspecified.
+An assistant that can ask one clarifying question must decide whether asking is worth its cost. A common rule compares the expected loss of acting now with the expected loss after the reply. That rule needs the probability of each reply given each possible intent. In practice the channel must be estimated, for example from a few sampled model replies. We study what this estimation step does to the ask-or-stop decision in a controlled one-question setting built from RegretBench. We separate two sources of error. With finite-sample estimation alone, the plug-in rule asks unnecessarily in 484 of every 1,000 simulated task-draws on a mistaken-reply profile at ten sampled channel replies per intent. That falls to 113 per 1,000 at 200 samples and to none with the exact channel. A forecast that overstates reliability by 0.1 to 0.2 produces larger losses. A constant penalty of 0.02 on the estimated ask risk closes 18 to 86 percent of the gap to the oracle under sampling error. When an exact channel is shifted to overstate reliability, it closes only 7 to 13 percent, although one sampled-and-shifted case reaches 64 percent. It costs at most 0.0002 on reliable replies. On 3,407 records of a second release of the same benchmark, with parameters frozen in advance, it lowers loss by 0.0035 and 0.0046 on one mistaken profile. Never asking has lower loss than the plug-in rule and the penalty in these mistaken profiles. A total-variation ball gives no consistent gain over the penalty at equal harm. In a small check with two raters and a local 3B forecaster, the penalty changed no decision, and one auditor judged 19 of 74 selected test items underspecified.
 
 ## 1 Introduction
 
@@ -26,7 +26,11 @@ We present this as an exploratory analysis. Parameters were chosen on developmen
 
 A task has a set of possible intents, a prior over them, a set of executable actions plus a deferral action, and up to three clarification questions. Acting with the wrong action costs 1. Deferral costs 0.25. Each question costs 0.05. A question partitions the intents into two to four reply values.
 
-The controller chooses between stopping and asking one question. Stopping takes the best action under the prior, or defers. Asking question q yields a reply y, after which a fixed continuation map μ picks an action. The ask risk is the question cost plus the expected loss of that continuation, averaged over intents and replies under the controller's channel. The controller asks only if the lowest ask risk is strictly below the stop risk. Ties go to stop.
+The controller chooses between stopping and asking one question. Stopping takes the best action under the prior, or defers. Asking question q yields a reply y, after which a fixed continuation map μ picks an action. The ask risk is the question cost plus the expected loss of that continuation, averaged over intents and replies under the controller's channel. The controller asks only if the lowest ask risk is strictly below the stop risk. Ties go to stop. Writing b for the belief, K for the channel, θ for the intent, y for the reply and L for the loss, the ask risk of question q is
+
+R(q) = c + Σ_θ Σ_y b(θ) K(y | θ) L(μ(y), θ),
+
+with question cost c, and the controller asks if min_q R(q) < min over actions a of Σ_θ b(θ) L(a, θ).
 
 We compare four controllers that differ only in the channel used to score asking. The plug-in controller uses the estimated channel directly. The penalty controller adds a constant to every ask risk. The total-variation controller scores each ask under the worst channel within a total-variation ball around the estimate, with radius m over the square root of the sample size. The oracle controller uses the true channel and is a diagnostic only. Scoring against the worst channel in a ball follows robust control with uncertain transition matrices [@robustmdp].
 
@@ -50,9 +54,9 @@ These channels are not models of people. They show how the controllers behave wh
 
 ### 5.1 Headroom and the always-stop baseline
 
-The oracle lowers loss relative to the plug-in rule only when replies are mistaken. On the (0.7, 0.2) profile of the OpenDomainQA records its gain is 0.0168 at n of 10 and 0.0088 at n of 50. On truthful and erasure profiles the gain is at most 0.0002. We use 0.003 as a decision-relevant gain and 0.005 as a harm limit, and we chose both after seeing results.
+The oracle lowers loss relative to the plug-in rule only when replies are mistaken. On the (0.7, 0.2) profile of the OpenDomainQA records its gain in the frozen four-draw evaluation (Section 5.5) is 0.0168 at n of 10 and 0.0088 at n of 50. On truthful and erasure profiles the gain is at most 0.0002. We use 0.003 as a decision-relevant gain and 0.005 as a harm limit, and we chose both after seeing results.
 
-Absolute losses give a second reference point. Asking is worth its cost when replies are truthful (loss 0.053 against 0.230 for never asking). On the mistaken profiles it is not. At n of 10 on the (0.7, 0.2) profile the plug-in loss is 0.2461, the penalty loss 0.2424, the oracle loss 0.2288 and the always-stop loss 0.2290. The oracle ends up asking almost never, so it matches always-stop, and both controllers are worse than always-stop. The pattern holds at n of 50 (0.2383, 0.2338, 0.2295, 0.2298) and on the ProductRecommendation tasks of Section 5.2. Gains below are reductions of a loss that a trivial policy avoids in these profiles. The practical value of the correction therefore depends on whether such profiles occur where never asking is not an option.
+Absolute losses give a second reference point. They come from a separate two-draw run with a different seed, so the oracle gains implied below (0.0173 and 0.0088) and the penalty reductions (0.0037 and 0.0045) differ slightly from the frozen figures in Table 3 (0.0035 and 0.0046). Asking is worth its cost when replies are truthful (loss 0.053 against 0.230 for never asking). On the mistaken profiles it is not. At n of 10 on the (0.7, 0.2) profile the plug-in loss is 0.2461, the penalty loss 0.2424, the oracle loss 0.2288 and the always-stop loss 0.2290. The oracle ends up asking almost never, so it matches always-stop, and both controllers are worse than always-stop. The pattern holds at n of 50 (0.2383, 0.2338, 0.2295, 0.2298) and on the ProductRecommendation tasks of Section 5.2. Gains below are reductions of a loss that a trivial policy avoids in these profiles. The practical value of the correction therefore depends on whether such profiles occur where never asking is not an option.
 
 ### 5.2 Sampling error alone
 
@@ -63,7 +67,7 @@ We estimate the channel from n sampled replies per intent and compare with the e
 | 5 | 0.593 | 0.571 | 0.2389 | 0.2337 | 0.2128 | 0.2135 | 20% |
 | 10 | 0.503 | 0.484 | 0.2305 | 0.2277 | 0.2149 | 0.2157 | 18% |
 | 50 | 0.333 | 0.312 | 0.2221 | 0.2178 | 0.2139 | 0.2145 | 52% |
-| 200 | 0.138 | 0.113 | 0.2200 | 0.2175 | 0.2171 | 0.2179 | 83% |
+| 200 | 0.138 | 0.113 | 0.2200 | 0.2175 | 0.2171 | 0.2179 | 86% |
 | exact | 0.022 | 0.000 | 0.2155 | 0.2156 | 0.2155 | 0.2162 | not applicable |
 
 Table 1. Sampling error alone. A harmful ask is one where the plug-in rule asks and the true ask risk exceeds the stop risk. Rates are shares of task-draws.
@@ -83,11 +87,11 @@ We then shift the forecast so that it overstates reliability by 0.1 or 0.2, movi
 
 Table 2. Exact channel with a shifted forecast.
 
-These losses are larger than those from sampling error, up to 0.3347 against 0.2178 for never asking, and the penalty closes only 7 to 13 percent of the gap. When the forecast understates reliability, the plug-in rule misses asks and the penalty adds loss. A constant penalty is therefore a remedy for sampling noise and not for a wrong forecast, and it helps only in one direction of error.
+These losses are larger than those from sampling error, up to 0.3347 against 0.2178 for never asking, and the penalty closes only 7 to 13 percent of the gap. When the forecast understates reliability, the plug-in rule misses asks and the penalty adds loss. In the exact-channel shifts we tested, the penalty therefore recovers little when the forecast is wrong, and it helps in only one direction of error. The boundary is not sharp. When the forecast is both sampled (n of 50) and shifted by 0.1 on the (0.5, 0.3) profile, the penalty closes 64 percent of the gap, because few asks were harmful to begin with (0.125). At a shift of 0.2 it closes 8 percent.
 
 ### 5.4 Where the extra asks come from
 
-On the (0.7, 0.2) profile of OpenDomainQA at n of 10, the plug-in controller asks in 522 of 1,000 cases, and in 516 of them asking has a true risk above stopping. The penalty flips 94.8 asks to stops per 1,000 cases. Of those, 93.9 avoid a harmful ask, for a gain of 3.74 per 1,000, and 0.9 suppress a useful ask, for a loss of 0.02 per 1,000. With the exact channel the plug-in controller asks in 10 cases and none are unnecessary.
+On the (0.7, 0.2) profile of OpenDomainQA at n of 10, the plug-in controller asks in 522 of every 1,000 record-draws (3,407 records, two draws each), and in 516 of them asking has a true risk above stopping. The penalty flips 94.8 asks to stops per 1,000 record-draws. Of those, 93.9 avoid a harmful ask, for a gain of 3.74 per 1,000, and 0.9 suppress a useful ask, for a loss of 0.02 per 1,000. With the exact channel the plug-in controller asks in 10 per 1,000 and none are unnecessary.
 
 The flipped asks are marginal. Their estimated advantage averages +0.011 and their true advantage is negative, from −0.026 to −0.154 depending on the profile. A penalty of 0.02 sits above the estimated advantage of most of these cases, which is why a constant works. The pattern resembles the optimizer's curse [@smith2006], although we do not isolate selection across questions. The penalty is equivalent to raising the question cost from 0.05 to 0.07.
 
@@ -145,7 +149,7 @@ We asked whether the simulated picture appears with real replies. This is a feas
 | A | 0.77 | 0.61 | 0.42 | 0.59 |
 | B | 0.81 | 0.64 | 0.46 | 0.64 |
 
-The raters agreed on 83 of 100 items (Cohen's kappa 0.67). Both disagreed with the reference on 3 of 26 development items and 22 of 74 test items (30 percent). We read all 22 as one auditor. In 19 the goal says nothing about the facet the question asks about, for example the goal "Don't like it. Change it" paired with a brand question. In 3 the reference contradicts the goal, and two of those are arguable. So the reference reply cannot be recovered from the stated goal on about a quarter of test items (19 of 74), and on 30 percent if the three contradictions are counted. The "truthful" reply in our simulations is therefore not well defined for those items, and part of what the simulated mistaken profiles model is label underdetermination, not user error.
+The raters agreed on 83 of 100 items (Cohen's kappa 0.67). Both disagreed with the reference on 3 of 26 development items and 22 of 74 test items (30 percent). We read all 22 as one auditor. In 19 the goal says nothing about the facet the question asks about, for example the goal "Don't like it. Change it" paired with a brand question. In 3 the reference contradicts the goal, and two of those are arguable. So the reference reply cannot be recovered from the stated goal on about a quarter of test items (19 of 74), and on 30 percent if the three contradictions are counted. The simulated "truthful" channel stays mathematically defined, but for those items it is not a reply a person could infer from the displayed goal. Part of what the simulated mistaken profiles model may therefore be label underdetermination, not user error.
 
 ### 6.3 Forecasters
 
@@ -190,33 +194,18 @@ The result is narrow on purpose. The continuation map is fixed, the setting has 
 
 ## 8 Limitations
 
-The channels are stress tests, not models of people. We use one controlled adapter and one transfer dataset, with a fixed continuation map. The intent set is disclosed, which differs from native benchmark use. Two project members were the human raters, and 48 tasks give no power for a practical-benefit claim. Only the Qwen2.5 family produced usable forecasts, so we do not claim model generality. Reliability-conditioned correction is unvalidated on real replies. Analysis rounds before the frozen evaluation reused families, and the gain and harm margins were set after inspecting results. The reference-reply audit used one auditor. Sequential multi-question clarification is left to future work.
+The channels are stress tests, not models of people. We use one controlled adapter, on one benchmark and a second release of it, with a fixed continuation map. The intent set is disclosed, which differs from native benchmark use. Two project members were the human raters, and 48 tasks give no power for a practical-benefit claim. Only the Qwen2.5 family produced usable forecasts, so we do not claim model generality. Reliability-conditioned correction is unvalidated on real replies. Analysis rounds before the frozen evaluation reused families, and the gain and harm margins were set after inspecting results. The reference-reply audit used one auditor. Sequential multi-question clarification is left to future work.
 
 ## 9 Related work
 
 (Citation keys refer to notes/draft_v1/refs_v1.bib; every reference is verified in notes/related_work_verified.md, levels A and B.)
 
-Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Early work asked clarifying questions in information-seeking dialogue [@aliannejadi2019] and on ambiguous open-domain questions [@min2020]. Rao and Daumé scored questions by the expected value of a perfect answer [@rao2018]. Later work builds benchmarks and training signals for when and what to ask. Some use information-gain or uncertainty rules [@sage2026; @deng2026; @cigask; @askbench]. Others add regret-based multi-turn evaluation [@regretbench] or persona-based multi-turn tests [@clarifymt]. Dong et al. frame the ask decision as value of information [@dong2026voi]. These methods take the reply model as given. We study what happens when the reply model is itself estimated from a few samples.
+Clarification for language-model agents has moved from ranking candidate questions to deciding when to ask. Early work asked clarifying questions in information-seeking dialogue [@aliannejadi2019] and on ambiguous open-domain questions [@min2020]. Rao and Daumé scored questions by the expected value of a perfect answer [@rao2018]. Later work builds benchmarks and training signals for when and what to ask. Some use information-gain or uncertainty rules [@sage2026; @deng2026; @cigask; @askbench]. Others add regret-based multi-turn evaluation [@regretbench] or persona-based multi-turn tests [@clarifymt]. Dong et al. frame the ask decision as value of information [@dong2026voi]. As far as we could tell from their abstracts, these rules score a question under a fixed or assumed reply model; we did not read all of them in full. We study what happens when the reply model is itself estimated from a few samples.
 
 The ask-or-stop rule is a value-of-information calculation [@howard1966]. Choosing the largest of several noisy estimates inflates its apparent value, which Smith and Winkler call the optimizer's curse [@smith2006]. A penalty on the estimated gain and a worst-case ball over channels [@robustmdp] are two ways to correct it; we compare both.
 
 Evaluations often replace the user with a language model [@davidson2023]. Mehri et al. study goal alignment in such simulators [@mehri2026], and Tang et al. benchmark how agents acquire decision-relevant information from human beings [@ask2decide]. Our small human check adds that a benchmark's own reference reply can be unrecoverable from the stated goal.
 
-## Notes for the next pass
-1. Rewrite Section 5.2 once a separate sample-size sweep separates sampling noise from forecast mismatch.
-2. Add figures: teaser, gain-versus-harm frontier, flip decomposition, human-check bars.
-3. Replace "reliable replies" with the profile names in the abstract if space allows.
-4. Check every sentence for length and banned words with the humanizer rules.
-
 ## Appendix
 
 Reproducibility details (seeds, grids, splits, ledger) are in `appendix_reproducibility.md`.
-
-## Review log
-Codex review of draft v1 (2026-12-04): 4/10 (notes/reviews/codex_review_2026-12-04_draft.md).
-Applied: sampling-versus-mismatch separation with the sample-size sweep (notes/sweep_results.md, scripts/sweep_sample_size.py); always-stop in Sections 5.1 to 5.3 (OpenDomainQA absolute losses from scripts/abs_loss_odqa.py: n=10 (0.7, 0.2) plug 0.2461, penalty 0.2424, oracle 0.2288, stop 0.2290; n=50 0.2383, 0.2338, 0.2295, 0.2298); 21 and 52 percent; scope of "second dataset"; ratio 2 to 4; auditor framing; deployment advice removed.
-Still open: reproducibility appendix (prior, continuation map, estimator, seeds, grids, TV set per intent, splits); family-level intervals for the OpenDomainQA tables (records are their own families there, so record and family intervals coincide, but variation across datasets is not captured); human-check definitions and denominators; read Dong, Rao, Min, Mehri, Tang in context; compact equations and one mechanism figure; Sections 1 to 3 still need a final citation pass.
-
-Codex review of draft v1 after appendix and Section 6 rewrite (2026-12-04): 5/10 (notes/reviews/codex_review_2026-12-04_draft2.md).
-Done since the 4/10 review: reproducibility appendix (partial), Section 6 definitions and denominators.
-Open, ranked: (1) Section 6.5 says "nothing for the penalty to remove" but 3B has 3 unnecessary asks; rephrase, and drop "the noisier of the two references"; (2) appendix A.5 misstates round 11 equal-harm protocol (it bounds max loss increase on truthful and erasure profiles, not a matched harmful-ask rate), and needs split family counts, grids, repetitions, bootstrap details, template list, NULL versus "unsure" meaning; (3) reconcile 0.0168 vs 0.0173 headroom, 0.0037/0.0045 vs 0.0035/0.0046, 83 vs 86 percent, 0.0038 vs 0.0039, label "484 of 1,000" and per-1,000 rates as normalised; (4) scope "7 to 13 percent" to exact-channel shifts (sweep also shows 64 percent at n=50 with 0.1 overstatement on the other profile), add results inventory; (5) novelty claim, read cited methods, equations, mechanism figure, remove stale notes, "second release of the same benchmark" in Limitations.

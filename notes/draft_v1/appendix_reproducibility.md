@@ -29,14 +29,16 @@ All numbers in the paper come from scripts in `scripts/` and the module `src/rcl
 
 | Script | Seed | Repetitions |
 |---|---|---|
-| round 5 | 20261203 + 3n | per grid cell |
-| round 8 | 777 + n | |
-| round 11 | 1100 + n, 1200 + n | |
+| round 5 | 20261203 + 3n | 4 draws per task per profile |
+| round 8 | 777 + n | 4 draws per task |
+| round 11 | 1100 + n, 1200 + n | 4 draws per task per profile |
 | round 12 | 12000 + n | 4 draws |
 | round 13 | 1300 + (n or 0) | 2 draws |
 | abs_loss_odqa | see script | 2 draws |
 | sweep_sample_size | 4040 + (n or 0) + int(100 beta) | 6 draws |
 | forecaster | md5 of (task, question, sample index, base seed) | m = 5 samples |
+
+Question rule: the principal ProductRecommendation scripts use the first two questions of each task. Table 1 and the sample-size sweep use the 176 tasks with at least two questions, not the full 289 kept tasks.
 
 ## A.5 Tuning and selection
 
