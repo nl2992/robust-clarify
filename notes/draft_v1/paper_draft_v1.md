@@ -28,11 +28,11 @@ Figure 1 shows where each error enters the decision. We present this as an explo
 
 A task has a set of possible intents, a prior over them, a set of executable actions plus a deferral action, and up to three clarification questions. Acting with the wrong action costs 1. Deferral costs 0.25. Each question costs 0.05. A question partitions the intents into two to four reply values.
 
-The controller chooses between stopping and asking one question. Stopping takes the best action under the prior, or defers. Asking question q yields a reply y, after which a fixed continuation map μ picks an action. The ask risk is the question cost plus the expected loss of that continuation, averaged over intents and replies under the controller's channel. The controller asks only if the lowest ask risk is strictly below the stop risk. Ties go to stop. Writing b for the belief, K for the channel, θ for the intent, y for the reply and L for the loss, the ask risk of question q is
+The controller chooses between stopping and asking one question. Stopping takes the best action under the prior, or defers. Asking question q yields a reply y, after which a fixed continuation map μ picks an action. The ask risk is the question cost plus the expected loss of that continuation, averaged over intents and replies under the controller's channel. The controller asks only if the lowest ask risk is strictly below the stop risk. Ties go to stop. Writing b for the belief, K_q for the channel of question q (the controller sees an estimate of it; the true channel belongs to the evaluator), θ for the intent, y for the reply and L for the loss, the ask risk of question q is
 
-R(q) = c + Σ_θ Σ_y b(θ) K(y | θ) L(μ(y), θ),
+R(q) = c_q + Σ_θ Σ_y b(θ) K_q(y | θ) L(μ_q(y), θ),
 
-with question cost c, and the controller asks if min_q R(q) < min over actions a of Σ_θ b(θ) L(a, θ).
+with question cost c_q, and the controller asks if min_q R(q) < min over actions a of Σ_θ b(θ) L(a, θ).
 
 We compare four controllers that differ only in the channel used to score asking. The plug-in controller uses the estimated channel directly. The penalty controller adds a constant to every ask risk. The total-variation controller scores each ask under the worst channel within a total-variation ball around the estimate, with radius m over the square root of the sample size. The oracle controller uses the true channel and is a diagnostic only. Scoring against the worst channel in a ball follows robust control with uncertain transition matrices [@robustmdp].
 
