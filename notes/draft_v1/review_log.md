@@ -29,3 +29,12 @@ Open, ranked:
 
 ## After Codex review 5 (2026-12-05)
 Applied r5 items 1, 3, 4, 5 (commit 95e2f25) and r5 item 2 (contribution): abstract, introduction findings and Discussion now lead with sign and scale (plug-in worse than never asking by 0.0254, 0.0148, 0.0076, 0.0021 at n of 5, 10, 50, 200 on the (0.7, 0.2) profile; reliable replies favour asking at every n; oracle gains only 0.0006 to 0.0008 over never asking), with the penalty and ball as variants. Not yet re-reviewed by Codex.
+
+## Codex review 6 (2026-12-05 16:22): 6/10 (notes/reviews/codex_review_2026-12-05_draft6.md)
+Status of r5 fixes: 87 percent case resolved; Table 4 wording resolved; splits and label access substantially resolved (family definition still wrong); contribution partially resolved; Section 6.5 statistic named correctly but the sentence introducing it still claims a different comparison. All principal numerical checks pass.
+Open, ranked:
+1. Add a compact analytical explanation tying question cost, deferral cost, reply errors and the true ask advantage to the main result, and separate what follows from the loss construction from what the task distribution contributes (the mistaken profile leaves the oracle almost nothing over never asking).
+2. Table 3 (frozen) reports correction minus plug-in only; the absolute never-ask comparison comes from the separate two-draw run. Recover plug-in, correction, oracle and never-ask losses from the frozen run if retained, or state that the frozen run confirms correction gains and the absolute baseline relies on a separate descriptive run.
+3. Discussion says "worse than never asking below about 200 samples": plug-in is still worse at 200 (+0.0021 [+0.0012, +0.0029]); only the penalty is indistinguishable there. Say "at all tested finite sample sizes through 200". Note priors are redrawn per sample-size cell, so no estimated crossover.
+4. Appendix A.3: the family id is built from the first 60 characters of normalised prompt text in the adapter, not a source task id. Replace "ODQA used only for one frozen evaluation" (absolute-loss and flip runs came later).
+5. Section 6.5: rewrite the conclusion around the computed statistic (model-consensus vs consensus-reference on 83 items) or add a directly relevant paired comparison; 1.5B consensus upper bound is 0.7949 (0.79, not 0.80). Compress: about 6,000 words; consider moving correction variants (5.6, 5.7 detail) to an appendix.
