@@ -59,5 +59,5 @@ if __name__ == "__main__":
             print(f" h<={h} picks {pick}")
             for p in PROFILES:
                 print(f"   {p:10s} tv {f(row[p]['tv'])}  pen {f(row[p]['pen'])}  tv-pen {f(row[p]['tv-pen'])}")
-            out[f"n={n}|h={h}"] = {"picks": pick, **{p: {k: list(v) for k, v in row[p].items()} for p in PROFILES}}
+            out[f"n={n}|h={h}"] = {"picks": pick, "dev_harm": {fam: {pp: mean(dev, pp, pick[fam]) for pp in ("truthful", "erasure_25")} for fam in pick}, **{p: {k: list(v) for k, v in row[p].items()} for p in PROFILES}}
     (ROOT / "data/processed/precheck_round11.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
