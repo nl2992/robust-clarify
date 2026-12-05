@@ -1,0 +1,16 @@
+**v3 substantially addresses r4 at the protocol level; it does not yet resolve the measurement problem empirically.** Round 6 is useful negative evidence: systematic error defeats the proposed correction, so the paper needs to establish a narrower operating regime.
+
+- **Label-free estimator — partially resolved.** The inputs are now observable, assuming contradiction with public intent is computed by a fixed, reproducible rule. But disagreement measures instability; confidently wrong forecasts can have perfect agreement. A Spearman gate establishes ranking, not calibration or usefulness for correction. Specify the contradiction detector, forecast sampling, penalty map, and uncertainty procedure. Compare disagreement alone, contradiction alone, and their combination.
+- **Separate dev families — resolved in design.** Separate LLM development families and untouched evaluation families address the leakage concern. Specify the number of dev families and how estimator selection, map fitting, and gate assessment avoid optimistic reuse.
+- **Consolidated gates — improved, with consequential inconsistencies.** With loss minimized, headroom must be **plug-in loss minus oracle loss**, not the reverse. Round-6 power targets benefit **>0.003**, whereas v3 requires **>0.005**; recompute for the actual primary decision. Define the primary channel/profile, tuning objective, and inferential status of the frozen-only fallback.
+- **Power under systematic error — partially resolved.** You demonstrate failure under one correlated-bias construction. You have not established power under realistic LLM error or structurally different systematic errors. Report Monte Carlo uncertainty and include confidently wrong, low-disagreement forecasts. A 0.5 power threshold permits substantial uncertainty; feasibility is a reasonable designation.
+- **TV wording — resolved.** “No material advantage observed” is appropriate. Equivalence still requires the paired interval to lie within ±0.002.
+- **Mechanism versus intervention — mostly resolved by narrowing scope.** Fixed-μ comparisons identify intervention effects in this adapter. They do not establish selection optimism as the causal mechanism or practical frequency in clarification systems. State that distinction explicitly.
+
+**The remaining circularity:** restricting claims to channels “below the calibrated forecast-bias level” requires an operational way to identify those channels. Evaluator-measured bias can define a retrospective analysis subgroup, but cannot justify a deployment-observable eligibility rule without validation.
+
+Also correct round 6’s interpretation: at σ=0.10, truthful harm exceeds 0.005; erasure harm is **0.0041**, below that margin. Point estimates alone do not establish noninferiority or its failure.
+
+**To reach 8/10:** CPU work can fix signs, gates, fallback rules, power targets, simulation uncertainty, and stress mechanisms. **LLM observations are required** to validate the reliability signal, audit continuations, measure systematic bias, and evaluate frozen methods against a strong dev-calibrated constant penalty on untouched families. A rigorous negative result could earn 8; a positive correction result is not necessary.
+
+SCORE: 7/10

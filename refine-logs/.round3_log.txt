@@ -1,0 +1,2266 @@
+OpenAI Codex v0.171.0-alpha.13.2
+--------
+workdir: C:\Users\nigel\Desktop\ACL-27\robust-clarify
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a220c9-b36f-71a0-94b8-c1de73785d6a
+--------
+user
+Read the re-evaluation bundle at C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/codex_round_3_review_bundle.md and follow all instructions in it.
+
+codex
+I’ll read the round-3 bundle and check the new evidence against the remaining issues from round 2.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\codex_round_3_review_bundle.md'" in C:\Users\nigel
+ succeeded in 337ms:
+[Round 3 re-evaluation]
+Thank you, round 2 was very useful. As before, please review constructively: for every weakness give the concrete fix (reframe, method adjustment, added variant/ablation, or narrowed scope). The authors will act on your fixes.
+
+Revised proposal (read it yourself): C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/round-2-refinement.md
+It starts with a Weakness -> Resolution table (W1-W11) mapping each of your round-2 points to what was changed. Key changes:
+1. General-reader posterior as your (t+1)-component Beta mixture; factorised form kept as the perfect-NULL-gate case; Lemma A restated as an ideal-gate lemma with s_nom*G_nom upper threshold, one-step/per-question scope, stopping via max_q.
+2. Contribution reframed to history-dependent communication decisions; BALAF and BA-POMDPs credited for the machinery; headline phenomenon = the history-driven ask->conditional switch (your Corollary 1).
+3. Controls: dev-selected fixed full channel as primary comparator (frozen), update-off control with the same prior, all three fixed comparators reported; 2x2 {adaptive, fixed} x {conditional menu on, off} under mu in {0, .1, .2}; switch-rate check against Corollary 1.
+4. Conditional burden charged on all intents (path-dependent version as ablation); only realisable/scorable conditional answers.
+5. Cooperative trade-off: prior strength chosen on dev from the Pareto frontier (population cost vs cooperative-user cost) and frozen; claim restated as Pareto dominance over fixed channels with the 2% margin at the frozen point.
+6. Lookahead H=2 receding, budget T=3; exact H=T=3 sandbox reference; claim = truncated-lookahead Bayesian policy.
+7. Stale numbers replaced with Stage A numbers; convexity claim withdrawn.
+
+Please:
+- Re-score the same 7 dimensions and overall (same weights)
+- Problem Anchor preserved or drifted?
+- Is each of W1-W11 adequately resolved? If not, the minimal further fix.
+- Is the dominant contribution now sharp enough for ACL main? What single change would most raise Contribution Quality or Venue Readiness?
+- Check Corollary 1 and the mixture claim.
+- hkustdial idea-evaluator cross-check line with fixes.
+- Verdict rule as before (READY iff overall >= 9 and no blocking issue). If REVISE, say precisely what would make it READY.
+Output: 7 scores, overall, verdict, drift warning, simplification / modernization opportunities, prioritized action items with fixes. Do not edit files.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\round-2-refinement.md'" in C:\Users\nigel
+ succeeded in 322ms:
+# Round 2 Refinement
+
+## Problem Anchor
+- **Bottom-line problem:** An LLM agent must choose among answering, asking a clarifying question, giving a conditional answer, or abstaining. It has to do this when its belief about the user's intent *and* its model of how the user will reply (the response channel K) are both unreliable.
+- **Must-solve bottleneck:** VoI/EVPI clarification policies (Dong et al. ACL 2026; SAGE-Agent ACL Findings 2026) score questions with the agent's own cooperative reply model. When real users give non-answers or wrong answers, these policies over-ask and pay more total decision cost. The standard robust fix (max–min over a channel set) removes asking entirely.
+- **Non-goals:** a new benchmark; post-training or RL of the LLM; modelling *why* users are unreliable (psychology); open-ended question generation (we reuse the question generator of the base agent); heavy POMDP theory for its own sake.
+- **Constraints:** ACL 2027 (Dialogue & Interactive Systems). API LLMs only, with no GPU training. CPU sandbox. About 40% of one researcher's effort. Data: ClarifyBench (local), AskBench/OR-Clarify (HF, fetched locally), RegretBench personas (GitHub). There is no human study unless it is cheap.
+- **Success condition:** On at least 3 environments, under reply channels the policy was not tuned on (independent persona simulators), the method shows (a) ≥10% lower end-to-end decision cost than the strongest of nominal VoI / SAGE / ClarifyAgent, (b) no loss (non-inferiority) when users are cooperative, and (c) the gain does not come from simply asking more or abstaining more.
+
+## Anchor Check
+- **Original bottleneck:** cooperative reply models over-ask; max–min under-asks.
+- **Why the revised method still addresses it:** the method now centres on the *communication decision itself*. It switches between asking, answering, conditional answering and abstaining as this user's replies reveal how much further interaction is worth. Misleading replies stay in the implemented model (η) and in the decisive experiment, as the reviewer warned.
+- **Reviewer suggestions rejected as drift:** none.
+
+## Simplicity Check
+- **Dominant contribution after revision:** *history-dependent communication decisions*. One Bayesian policy uses the reply history (non-answers and answers) to decide when to stop asking and what to do instead, with conditional answers as the action that makes stopping safe.
+- **Components removed or merged:** regret variants are moved to diagnostics (reported either way). No new modules: the reader correction extends the existing belief state to a ≤ (t+1)-component Beta mixture.
+- **Reviewer suggestions rejected as unnecessary complexity:** none.
+- **Why it is still the smallest route:** one belief state, one lookahead rule, one action menu shared by every compared policy.
+
+## Weakness → Resolution Log (round 2)
+| # | Raised by reviewer (priority) | Resolution in this round | Type |
+|---|---|---|---|
+| W1 | Reader confusion C(r\|y) over labels∪NULL breaks the Beta×p(θ,η) factorisation and the count update (CRITICAL) | State the exact general-reader posterior as a mixture p_t(s,θ,η)=Σ_{k≤t} W_{t,k}(θ,η)·Beta(s; a₀+k, b₀+t−k), branching over latent answered/NULL status and merging branches with equal answer counts (≤ t+1 components, i.e. ≤ 4 after 3 replies). The factorised form is kept as the *perfect-NULL-gate* special case, and Lemma A is restated as an ideal-gate lemma. The planner uses full predictive probabilities with general C. Add a unit test against brute-force enumeration on a tiny problem. | method adjustment |
+| W2 | Joint η inference not implemented; `adaptive.py` is erasure-only (CRITICAL) | η-grid inference joint with θ is scheduled as the first Stage B item (tracker R013), with the enumeration test. Claims are scoped to "erasure-only evidence so far" until it lands. | narrowed scope + plan |
+| W3 | Lookahead depth vs dialogue budget unspecified (CRITICAL) | Lookahead H=2 with receding horizon, total dialogue budget T=3 questions in the sandbox and T=3 on ClarifyBench (SAGE's typical range). We claim "truncated-lookahead Bayesian policy", not full-episode optimality, and report H=T=3 exact as the sandbox reference. | reframed claim |
+| W4 | Contribution sits on Bayesian factorisation, which BALAF (Bayesian Active Learning with Abstention Feedbacks) already uses (CRITICAL positioning) | Credit BALAF and BA-POMDPs explicitly for the machinery. The contribution is reframed to the **communication decision**: the consequence-sensitive choice among ask / answer / conditional answer / abstain under misleading replies with a language interface. The headline phenomenon is the **history-driven ask→conditional switch** (Corollary 1 below). | reframed claim |
+| W5 | Fixed-channel comparator too weak: the population mean is not the best constant; the exhibited ρ=0.44 constant reduces the adaptive gain to 3.6% (CRITICAL) | (i) The **dev-selected fixed full channel** becomes the primary comparator: sweep (s, η) on dev for decision cost and freeze it. (ii) An **update-off control** with the same population prior and no online s-update. (iii) Report all three (population mean, nominal, dev-selected) so the gain is not inflated. The A6 prior is labelled "known synthetic population", and a dev-estimated prior is added. | added controls |
+| W6 | Adaptation (A6) and conditional answers (A5) never tested together; they may substitute rather than reinforce (CRITICAL) | New decisive 2×2: {adaptive, dev-selected fixed} × {conditional menu on, off}, under misleading replies μ ∈ {0, 0.1, 0.2}, with the same reader, candidates, losses and horizon. We *report the operating region* where adaptation adds value on top of conditional answers, and where cheap conditional answers absorb it. Either outcome is informative. | added ablation |
+| W7 | Conditional-answer penalty charged only when the true intent is in the cover set, so a correct fallback is free (IMPORTANT) | Charge the conditional burden c_cond·(k−1) on **all** intents (it represents response length/reading cost), with the current path-dependent version as an ablation. Only conditional responses that the answerer can realise and the environment can score are allowed (on ClarifyBench: tool calls with a branching argument are not scorable, so a conditional answer there means "answer for top-k with an explicit if-clause", scored as success if the true branch is executed). | method adjustment |
+| W8 | Cooperative users: +3.5% vs the 2% non-inferiority bar, and a tighter prior will not obviously close it (IMPORTANT) | Treat the prior strength (a₀+b₀) and the fixed-vs-adaptive trade-off as a **dev-selected Pareto choice**. Sweep it on dev, plot the population-cost vs reliable-user-cost frontier, and freeze the point that meets the 2% margin. The claim is restated as *Pareto dominance over every fixed channel on (population cost, cooperative-user cost)*. If no frozen point meets 2%, the claim is the frontier plus the smallest achievable margin, stated explicitly. | reframed claim + selection procedure |
+| W9 | Language/noisy-reader generalisation untested (IMPORTANT) | Pilot one environment (ClarifyBench_A) and one backbone after W1/W5/W6. Measure reader confusion on 300 simulator replies with gold classes, and check that the mechanism survives measured confusion before any expansion. | plan |
+| W10 | Lemma A threshold should use s_nominal·G_nominal (the nominal planner uses s=0.9); "over-asks exactly" is one-step per-question only (MINOR→correctness) | Restated (below), with stopping characterised through max_q [E[s]G_q − c(q)]. | correction |
+| W11 | Stale numbers, the A4 convexity claim violated at ρ̂=0.75, the robust-exactness paragraph left in `dp.py`, regret ablation reported only if it helps (MINOR) | The proposal now uses the Stage A numbers only. Convexity is replaced by "excess grows with the overestimate; not convex at ρ̂=0.75". The `dp.py` docstring fix is tracker R014 (this run makes no code edits). The regret ablation is reported regardless. | synchronised |
+
+## Revised Proposal
+
+# Research Proposal: When to Stop Asking: Reply-History-Aware Communication Decisions for LLM Clarification
+
+### Technical Gap
+VoI/EVPI clarifiers value a question by the decision gain from a cooperative answer. In the Stage A sandbox (8 intents, 3 yes/no questions, horizon 3), nominal VoI over-asks: **+25%** decision cost at ρ=0.2, **+15%** at (ρ=0.7, μ=0.1) and **+39%** at μ=0.2. Max–min robustness and minimax regret over plug-in planners both sit near never-ask (minimax regret is only 9% better than never-ask in worst-case regret).
+
+The missing piece is that the *reply history* is evidence about how much further interaction is worth, and the right response to that evidence is often not "ask again" or "guess" but a **conditional answer** (A5: conditional answers cut oracle cost by 28–63%). Abstention-aware Bayesian active learning (BALAF) learns response propensity for *labelling*. It does not make consequence-sensitive choices among asking, answering, conditional answering and abstaining. Prompted persona forecasting (ClarifyAgent) re-estimates cooperativeness without a value calculation.
+
+### Method Thesis
+- **One-sentence thesis:** A clarifying agent should treat each reply, including a non-answer, as evidence about the value of *further* interaction. It then chooses among asking, answering, conditional answering and abstaining by Bayesian lookahead over a small joint belief on (intent, answer propensity, conditional error).
+- **Smallest adequate intervention:** it changes the reply model, the belief update and the terminal menu of an existing VoI/EVPI agent. Question generation and answering are reused.
+- **Timely:** simulated users are over-cooperative (Ask2Decide: 43% vs 7% withholding), VoI clarifiers are being deployed, and LLM readers make the language → observation interface practical.
+
+### Contribution Focus
+- **Dominant:** reply-history-aware communication decisions (RA-VoI), and evidence that the history-driven switch from asking to conditional answering lowers decision cost against a dev-selected fixed noisy channel with the same action menu.
+- **Supporting:**
+  - Lemma A (ideal NULL gate): VoI(q) = E[s]·G_q, where G_q = R(p) − E_{r|answered,q}[R(p^{q,r})] and R is the Bayes risk over the full terminal menu. The agent stops iff max_q [E[s]G_q − c(q)] ≤ 0. Nominal over-asks on question q, *at a common belief and menu, one step*, iff E[s]G_q ≤ c(q) < s_nom·G_q^nom.
+  - Corollary 1 (switch): with one question left and the best terminal action conditional, one NULL flips ask → conditional iff a/(a+b+1) ≤ c(q)/G_q < a/(a+b). The intent belief does not move, only the value of interaction does.
+- **Non-contributions:** the Beta/abstention factorisation (credited to BALAF / BA-POMDPs); benchmarks; RL; calibrated severe-error guarantees.
+
+### Proposed Method
+- **Model:** a persistent user with s ~ Beta(a₀, b₀) and η on the grid {0, 0.05, 0.15, 0.3}. K(NULL) = 1−s; K(g_q(θ)) = s(1−η); K(other) = sη/(m−1).
+- **Reader:** an LLM maps the reply to r ∈ labels ∪ {NULL} with confusion C(r|y), estimated on dev replies with gold classes.
+- **Belief (general reader):** the mixture p_t(s,θ,η) = Σ_{k≤t} W_{t,k}(θ,η)·Beta(s; a₀+k, b₀+t−k). An update branches over latent answered/NULL status, weighting each branch by C, and merges equal-k branches. With a perfect NULL gate it reduces to Beta(a₀+n_ans, b₀+n_null)·p(θ,η).
+- **Action menu (shared by all compared policies):**
+  - answer a;
+  - conditional answer (cover set S, fallback a), with burden c_cond·(|S|−1) on all intents and a scorable form only;
+  - abstain;
+  - ask q from the base agent's candidates.
+- **Rule:** Bayesian lookahead with H=2 and receding horizon, under a total question budget T=3.
+- **Priors:** (a₀, b₀) and the η-prior are fitted on dev dialogues, by beta-binomial maximum likelihood on reader-corrected counts and EM on η. The prior strength is chosen on dev from the Pareto frontier (W8) and frozen.
+- **Diagnostics:** the minimax-regret variant and the path-dependent conditional penalty, both always reported.
+
+### Claim-Driven Validation Sketch
+- **C1 (anchor):** RA-VoI beats nominal VoI / SAGE / ClarifyAgent and the dev-selected fixed full channel on decision cost under persistent unreliable users with μ ∈ {0, 0.1, 0.2}. It Pareto-dominates fixed channels on (population cost, cooperative-user cost), with the frozen point within a 2% cooperative margin.
+- **C2 (mechanism):** the gain comes from history-dependent decisions.
+  - (a) Adaptive vs update-off (same prior) vs dev-selected fixed vs oracle.
+  - (b) A 2×2 of {adaptive, fixed} × {conditional menu on, off}, which maps where adaptation adds value on top of conditional answers.
+  - (c) The switch rate: the fraction of dialogues where a NULL triggers ask→conditional, compared against Corollary 1's prediction.
+- **Pipeline:** sandbox (exact H=T=3 reference), then ClarifyBench_A with one backbone and measured reader confusion, then a held-out persona family.
+
+### Experiment Handoff Inputs
+- **Must-prove:** C1, C2.
+- **Must-run:**
+  - η-joint inference and reader mixture, with enumeration tests;
+  - dev-selected fixed channel and update-off control;
+  - the 2×2 conditional menu study under μ > 0;
+  - the Pareto prior-strength selection;
+  - the reader confusion measurement.
+- **Highest-risk:** conditional answers may absorb most of the adaptive gain; cooperative non-inferiority; whether realisable conditional answers on ClarifyBench preserve the A5 savings.
+
+### Compute & Timeline
+- GPU 0. Sandbox on CPU.
+- ClarifyBench_A pilot: about 9k API calls with one backbone.
+- Expand only after the C2 sandbox gate and the pilot pass.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\adaptive.py'; Get-Content -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\dp.py' -TotalCount 130; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests' -File | Select-Object Name,Length,LastWriteTime; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a' -File | Select-Object Name,Length,LastWriteTime" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes' -File | ForEach-Object { Select-String -LiteralPath "'$_.FullName -Pattern '"'R013','R014','beta','Pareto' -SimpleMatch }; Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\external\\ClarifyBench\\simulation\\evaluation.py'" in C:\Users\nigel
+ succeeded in 7135ms:
+"""RC-2 and minimax-regret policies for the sandbox.
+
+* ``BayesAdaptivePlanner``: within-dialogue learning of user reliability. With
+  truthful-or-NULL replies (mislead = 0) the intent posterior is rho-free, so the
+  sufficient state is (b, #truthful, #null, t). rho ~ Beta(a, b0) a priori and the
+  reply channel at each step is the posterior predictive. Exact DP over that state.
+* ``calibrate_channel``: plug-in (rho, mu) from n labelled calibration replies
+  (empirical Bayes RC-2 across users).
+* ``minimax_regret_select``: pick, from a family of plug-in planners, the one whose
+  worst-case regret against the channel-oracle over a channel grid is smallest.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .channels import ReplyChannel
+from .dp import Action, Evaluation, Planner, Problem, _key, evaluate, posterior
+
+
+class BayesAdaptivePlanner:
+    def __init__(self, problem: Problem, a: float, b0: float):
+        if a <= 0 or b0 <= 0:
+            raise ValueError("Beta prior parameters must be positive")
+        self.p, self.a, self.b0 = problem, a, b0
+        self._base = Planner(problem, ReplyChannel(1.0))   # only for terminal actions
+        self._memo: dict = {}
+
+    def rho_pred(self, s: int, f: int) -> float:
+        return (self.a + s) / (self.a + self.b0 + s + f)
+
+    def solve(self, b, s=0, f=0, t=0):
+        key = (_key(b), s, f, t)
+        if key in self._memo:
+            return self._memo[key]
+        cands = [(a, J) for a, J, _ in self._base._terminal(b)]
+        if t < self.p.horizon:
+            r = self.rho_pred(s, f)
+            for qi, q in enumerate(self.p.questions):
+                K = ReplyChannel(1.0).matrix(q)            # truthful part; NULL handled separately
+                m = q.n_answers
+                J = np.full(self.p.n_theta, float(q.cost))
+                for y in range(m):
+                    J = J + r * K[:, y] * self.solve(posterior(b, K, y), s + 1, f, t + 1)[1]
+                J = J + (1 - r) * self.solve(b, s, f + 1, t + 1)[1]
+                cands.append((Action("ask", qi), J))
+        vals = [float(b @ J) for _, J in cands]
+        best = cands[int(np.argmin(np.round(vals, 12)))]
+        self._memo[key] = best
+        return best
+
+    def evaluate(self, b0, rho_true: float) -> Evaluation:
+        p = self.p
+
+        def rec(b, s, f, t):
+            a, _ = self.solve(b, s, f, t)
+            if a.kind != "ask":
+                for act, J, sev in self._base._terminal(b):
+                    if act == a:
+                        return Evaluation(J, np.zeros(p.n_theta), sev)
+            q = p.questions[a.index]
+            K = ReplyChannel(1.0).matrix(q)
+            cost, nq, sev = np.full(p.n_theta, float(q.cost)), np.ones(p.n_theta), np.zeros(p.n_theta)
+            for y in range(q.n_answers):
+                ch = rec(posterior(b, K, y), s + 1, f, t + 1)
+                w = rho_true * K[:, y]
+                cost, nq, sev = cost + w * ch.cost, nq + w * ch.questions, sev + w * ch.severe
+            ch = rec(b, s, f + 1, t + 1)
+            w = 1 - rho_true
+            return Evaluation(cost + w * ch.cost, nq + w * ch.questions, sev + w * ch.severe)
+
+        return rec(np.asarray(b0, float), 0, 0, 0)
+
+
+def calibrate_channel(rho: float, mu: float, n: int, rng: np.random.Generator,
+                      prior: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> ReplyChannel:
+    """Posterior-mean (rho, mu) from n labelled replies drawn from the true channel
+    (Dirichlet prior over truthful / misleading / null)."""
+    counts = rng.multinomial(n, [rho, mu, max(0.0, 1 - rho - mu)]) if n > 0 else np.zeros(3)
+    post = np.asarray(prior) + counts
+    post = post / post.sum()
+    return ReplyChannel(float(post[0]), float(post[1]))
+
+
+def minimax_regret_select(problem: Problem, b0, family: dict, grid: list) -> tuple[str, dict]:
+    """family: name -> Planner. grid: channels the world might use.
+    Returns the name minimising max_K [cost(pi, K) - cost(oracle_K, K)] and the regret table."""
+    oracle = {i: Planner(problem, K).value(b0) for i, K in enumerate(grid)}
+    table = {}
+    for name, pl in family.items():
+        regs = [evaluate(pl, b0, K).summary(b0)["cost"] - oracle[i] for i, K in enumerate(grid)]
+        table[name] = max(regs)
+    return min(table, key=table.get), table
+
+"""Finite-horizon belief-state DP for clarify / answer / conditional-answer / abstain.
+
+The agent keeps a belief b over a small discrete intent set, updated by Bayes' rule
+with its *update model* K_hat. Planning values each action through a theta-indexed
+cost-to-go vector J[theta] (the expected future cost if the true intent is theta).
+
+* Nominal planning (RC-1 analogue): the channel set is {K_hat}.
+* Robust planning (RC-3/RC-4): for each theta and question, an adversary picks the
+  reply channel from a finite set of extreme points (a (theta, q)-rectangular set):
+      J_ask[theta] = c(q) + max_{K in set} sum_y K(y | theta, q) J_child(b_y)[theta]
+  The action is still chosen to minimise b . J. This is a conservative *heuristic*:
+  b . J upper-bounds the expected cost of the resulting policy under every channel
+  sequence drawn from the set (see tests), but it is NOT the exact robust optimum,
+  because the adversary may condition on theta while the agent cannot (an external
+  review found a 5.86 vs 6.5 counterexample). Do not describe it as exact.
+
+Structural fact used in the paper: when replies are only truthful or NULL
+(mislead = 0), the posterior b_y does not depend on rho. The robust DP over a rho
+band is then exact, and only the band's endpoints matter.
+
+Horizon <= 3 with <= 16 intents is intended. Beliefs are memoised after rounding.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Sequence
+
+import numpy as np
+
+from .channels import Question
+
+
+@dataclass
+class Problem:
+    loss: np.ndarray                     # (n_actions, n_theta) loss of each terminal answer
+    questions: Sequence[Question]
+    horizon: int                         # max number of clarification turns
+    abstain_cost: float | None = None    # constant cost of deferring; None disables
+    cond_k: tuple[int, ...] = ()         # allowed conditional-answer sizes (actions == intents)
+    cond_cost: float = 0.0               # cost per *extra* intent covered by a conditional answer
+    severe: float = np.inf               # a terminal loss >= this counts as a severe failure
+
+    @property
+    def n_theta(self) -> int:
+        return self.loss.shape[1]
+
+
+@dataclass(frozen=True)
+class Action:
+    kind: str          # "answer" | "ask" | "conditional" | "abstain"
+    index: int = -1    # answer index, question index, or fallback answer for conditional
+    cover: tuple = ()  # conditional answer: the intents it covers
+
+    def __str__(self) -> str:
+        if self.kind == "conditional":
+            return f"conditional{list(self.cover)}->{self.index}"
+        return self.kind if self.index < 0 else f"{self.kind}[{self.index}]"
+
+
+def _key(b: np.ndarray) -> tuple:
+    return tuple(np.round(b, 10))
+
+
+def posterior(b: np.ndarray, K: np.ndarray, y: int) -> np.ndarray:
+    """Bayes update; if the agent's model gives the reply probability 0, keep b."""
+    w = b * K[:, y]
+    s = w.sum()
+    return b.copy() if s <= 1e-15 else w / s
+
+
+class Planner:
+    def __init__(self, problem: Problem, update_channel, channel_set=None):
+        self.p = problem
+        self.update_channel = update_channel
+        self.channel_set = list(channel_set) if channel_set is not None else [update_channel]
+        self._memo: dict = {}
+
+    # ---- terminal actions -------------------------------------------------
+    @cached_property
+    def _conditional_table(self):
+        """All conditional answers (cover set S of size k, fallback answer a for theta not in S).
+        Belief-independent, so the action space is the same at every belief (required for the
+        DP to be Bayes-optimal; a top-k-by-belief rule made the action set depend on b)."""
+        from itertools import combinations
+        p, acts, Js, sevs = self.p, [], [], []
+        for k in p.cond_k:
+            for S in combinations(range(p.n_theta), k):
+                covered = np.zeros(p.n_theta, bool); covered[list(S)] = True
+                for a in range(p.loss.shape[0]):
+                    acts.append(Action("conditional", a, S))
+                    Js.append(np.where(covered, p.cond_cost * (k - 1), p.loss[a]))
+                    sevs.append(((~covered) & (p.loss[a] >= p.severe)).astype(float))
+        return acts, np.array(Js), np.array(sevs)
+
+    def _terminal(self, b: np.ndarray) -> list[tuple[Action, np.ndarray, np.ndarray]]:
+        """(action, cost vector J[theta], severe indicator[theta])."""
+        p, out = self.p, []
+        for a in range(p.loss.shape[0]):
+            J = p.loss[a].astype(float)
+            out.append((Action("answer", a), J, (J >= p.severe).astype(float)))
+        if p.abstain_cost is not None:
+            out.append((Action("abstain"), np.full(p.n_theta, p.abstain_cost), np.zeros(p.n_theta)))
+        if p.cond_k:
+            acts, Js, sevs = self._conditional_table
+            i = int(np.argmin(np.round(Js @ b, 12)))
+            out.append((acts[i], Js[i].astype(float), sevs[i]))
+        return out
+
+    # ---- DP ---------------------------------------------------------------
+    def solve(self, b: np.ndarray, t: int = 0) -> tuple[Action, np.ndarray]:
+        """Best action at belief b after t questions, and its cost-to-go vector J[theta]."""
+        key = (_key(b), t)
+        if key in self._memo:
+            return self._memo[key]
+        cands = [(a, J) for a, J, _ in self._terminal(b)]
+        if t < self.p.horizon:
+            for qi, q in enumerate(self.p.questions):
+                Kh = self.update_channel.matrix(q, t)
+                Ks = [K.matrix(q, t) for K in self.channel_set]
+                support = np.flatnonzero(np.max([K.max(0) for K in Ks + [Kh]], axis=0) > 0)
+                child = {y: self.solve(posterior(b, Kh, y), t + 1)[1] for y in support}
+                per_K = [sum(K[:, y] * child[y] for y in support) for K in Ks]
+                cands.append((Action("ask", qi), float(q.cost) + np.max(per_K, axis=0)))
+        # Ties are broken by list order (answer < abstain < conditional < ask): asking needs a strict gain.
+        vals = [float(b @ J) for _, J in cands]
+        i = int(np.argmin(np.round(vals, 12)))
+        self._memo[key] = cands[i]
+        return cands[i]
+
+
+Name                        Length LastWriteTime         
+----                        ------ -------------         
+test_adaptive.py              1441 28/11/2026 11:06:02 AM
+test_dp.py                    3320 28/11/2026 11:06:02 AM
+test_voi.py                   1054 28/11/2026 1:10:50 AM 
+a2b_bayes_adaptive.csv        1894 28/11/2026 11:06:02 AM
+a2_calibration.csv            3853 28/11/2026 11:06:02 AM
+a3_minimax_regret_curve.csv   3190 28/11/2026 11:06:02 AM
+a3_minimax_regret_table.csv   2142 28/11/2026 11:06:02 AM
+a4_overasking_gap.csv         2918 28/11/2026 11:06:02 AM
+a4_theory_checks.csv           550 28/11/2026 11:06:02 AM
+a5_conditional.csv            2023 28/11/2026 11:06:02 AM
+a6_heterogeneous.csv           538 28/11/2026 11:06:02 AM
+stage_a.png                 362507 28/11/2026 11:06:02 AM
+
+
+
+ succeeded in 13512ms:
+
+Desktop\ACL-27\robust-clarify\notes\research_plan.md:94:| A2 | **RC-2:** Beta posterior on ρ (NULL replies are 
+observable) and a contradiction-based μ estimate, updated across turns and users; re-plan with the plug-in or 
+posterior-predictive channel | Fig. 1 + RC-2 curve | next |
+Desktop\ACL-27\robust-clarify\notes\research_plan.md:109:| B3 | E2 | cost–accuracy frontier: vary ask cost c | c ∈ 
+{0.5, 1, 2, 4} × L | Pareto front |
+Desktop\ACL-27\robust-clarify\notes\stage_a_results.md:14:| A2b | RC-2 within one dialogue: Bayes-adaptive planner, 
+Beta prior on ρ (μ = 0) | It caps the worst case (14.8 vs 18.1 at ρ = 0.05) but pays about 0.3–0.4 at high ρ. Three 
+turns are too few to learn ρ well inside one dialogue. |
+from typing import Dict, List, Any, Tuple, Optional
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+SimulationVisualizer = None
+
+class SimulationEvaluator:
+    """Class for evaluating simulation results."""
+    
+    def __init__(self):
+        """Initialize a simulation evaluator."""
+        pass
+
+    def _values_match(self, actual_val, gt_val):
+        """Compare two values with type coercion."""
+        # Handle lists
+        if isinstance(actual_val, list) and isinstance(gt_val, list):
+            if len(actual_val) != len(gt_val):
+                return False
+            return all(self._values_match(a, g) for a, g in zip(actual_val, gt_val))
+        
+        # Handle dicts
+        if isinstance(actual_val, dict) and isinstance(gt_val, dict):
+            return self._params_match(actual_val, gt_val)
+        
+        # Handle None/null variations
+        if actual_val is None or gt_val is None:
+            return (actual_val is None and str(gt_val).lower() in ["none", "null"]) or \
+                   (gt_val is None and str(actual_val).lower() in ["none", "null"]) or \
+                   (actual_val is None and gt_val is None)
+        
+        # Handle boolean variations
+        if isinstance(actual_val, bool) or isinstance(gt_val, bool):
+            return str(actual_val).lower() == str(gt_val).lower()
+        
+        # Try numeric comparison
+        try:
+            # Handle scientific notation and precision
+            return abs(float(str(gt_val)) - float(str(actual_val))) < 1e-10
+        except (ValueError, TypeError):
+            pass
+        
+        # Fall back to string comparison (strip whitespace)
+        return str(actual_val).strip() == str(gt_val).strip()
+
+    def _params_match(self, actual_params, gt_params):
+        """Compare parameters with type coercion for numeric values."""
+        # Handle DEFAULT parameter case
+        if "DEFAULT" in gt_params and len(gt_params) == 1:
+            if len(actual_params) == 1:
+                gt_val = gt_params["DEFAULT"]
+                actual_val = list(actual_params.values())[0]
+                return self._values_match(actual_val, gt_val)
+        
+        if len(actual_params) != len(gt_params):
+            return False
+        
+        for key, gt_val in gt_params.items():
+            if key not in actual_params:
+                return False
+            
+            if not self._values_match(actual_params[key], gt_val):
+                return False
+                
+        return True
+
+    def _extract_final_planned_calls(self, attempts: List[Dict]) -> List[Dict]:
+        """Extract the final planned state of each unique tool call."""
+        tool_call_map = {}
+        
+        for attempt in attempts:
+            tool_call = attempt.get("tool_call", {})
+            tool_name = tool_call.get("tool_name", "")
+            arguments = tool_call.get("arguments", {})
+            
+            # Create a signature based on tool name and arguments structure
+            # We use argument keys to identify the "same" tool call across attempts
+            arg_keys = sorted(arguments.keys())
+            signature = f"{tool_name}:{arg_keys}"
+            
+            # Keep the latest version of each unique tool call
+            # Later attempts in the list will overwrite earlier ones
+            tool_call_map[signature] = tool_call
+        
+        return list(tool_call_map.values())
+    
+    # def _extract_final_planned_calls(self, attempts: List[Dict]) -> List[Dict]:
+    #     """
+    #     Extract the final planned state of each unique tool call.
+        
+    #     Strategy:
+    #     1. Group attempts by tool name and argument structure
+    #     2. For each group, take the latest attempt that was planned to be executed
+    #     3. Return the tool call from that attempt
+    #     """
+    #     # Group attempts by tool signature
+    #     tool_groups = {}
+        
+    #     for i, attempt in enumerate(attempts):
+    #         tool_call = attempt.get("tool_call", {})
+    #         tool_name = tool_call.get("tool_name", "")
+    #         arguments = tool_call.get("arguments", {})
+            
+    #         # Create a more specific signature that considers both tool name and argument keys
+    #         # This helps distinguish between different calls to the same tool
+    #         arg_keys = tuple(sorted(arguments.keys()))
+    #         signature = (tool_name, arg_keys)
+            
+    #         # Store attempt with its index for ordering
+    #         if signature not in tool_groups:
+    #             tool_groups[signature] = []
+    #         tool_groups[signature].append((i, attempt))
+        
+    #     # For each group, get the latest planned tool call
+    #     final_tool_calls = []
+    #     for signature, group_attempts in tool_groups.items():
+    #         # Sort by index to get chronological order
+    #         group_attempts.sort(key=lambda x: x[0])
+            
+    #         # Take the latest attempt (highest index)
+    #         latest_attempt = group_attempts[-1][1]
+    #         tool_call = latest_attempt.get("tool_call", {})
+            
+    #         # Only include if it's a valid tool call
+    #         if tool_call.get("tool_name"):
+    #             final_tool_calls.append(tool_call)
+        
+    #     return final_tool_calls
+
+    def _extract_executed_calls(self, attempts: List[Dict]) -> List[Dict]:
+        """Extract only tool calls that were actually executed."""
+        return [
+            a["tool_call"] for a in attempts 
+            if a.get("was_executed", False)
+        ]
+
+    def _extract_successful_executions(self, attempts: List[Dict]) -> List[Dict]:
+        """Extract only tool calls that executed successfully."""
+        return [
+            a for a in attempts 
+            if a.get("was_executed", False) and a.get("success", False)
+        ]
+
+    def _calculate_execution_metrics(self, attempts: List[Dict]) -> Dict[str, Any]:
+        """Calculate metrics about execution attempts."""
+        if not attempts:
+            return {
+                "total_attempts": 0,
+                "executed_attempts": 0,
+                "successful_attempts": 0,
+                "duplicate_attempts": 0,
+                "execution_rate": 0.0,
+                "success_rate": 0.0,
+                "execution_success": False
+            }
+        
+        total_attempts = len(attempts)
+        executed_attempts = len([a for a in attempts if a.get("was_executed")])
+        successful_attempts = len([a for a in attempts if a.get("success")])
+        duplicate_attempts = len([a for a in attempts if a.get("reason") == "duplicate"])
+        failed_attempts = len([a for a in attempts if a.get("was_executed") and not a.get("success")])
+        
+        # Calculate rates
+        execution_rate = executed_attempts / total_attempts if total_attempts > 0 else 0.0
+        success_rate = successful_attempts / executed_attempts if executed_attempts > 0 else 0.0
+        
+        # Overall execution success means at least one tool was executed successfully
+        # and no executed tools failed
+        execution_success = successful_attempts > 0 and failed_attempts == 0
+        
+        return {
+            "total_attempts": total_attempts,
+            "executed_attempts": executed_attempts,
+            "successful_attempts": successful_attempts,
+            "failed_attempts": failed_attempts,
+            "duplicate_attempts": duplicate_attempts,
+            "execution_rate": execution_rate,
+            "success_rate": success_rate,
+            "execution_success": execution_success,
+            "attempt_breakdown": {
+                "new_executions": len([a for a in attempts if a.get("reason") == "new tool call" and a.get("was_executed")]),
+                "clarification_executions": len([a for a in attempts if a.get("reason") == "new tool call after clarification" and a.get("was_executed")]),
+                "skipped_duplicates": duplicate_attempts,
+                "validation_failures": len([a for a in attempts if not a.get("was_executed") and a.get("reason") != "duplicate"])
+            }
+        }
+    
+    def evaluate_simulation(
+        self,
+        simulation_data: Dict[str, Any],
+        simulation_result: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Evaluate a simulation run using ONLY tool call attempts.
+        
+        Args:
+            simulation_data: Original simulation data
+            simulation_result: Result of the simulation
+            
+        Returns:
+            Evaluation metrics
+        """
+        metrics = {}
+        
+        # Extract ground truth
+        ground_truth = simulation_data.get("ground_truth_tool_calls", [])
+        
+        # Check if ground truth has turn information
+        has_turn_info = any("turn" in tc for tc in ground_truth)
+        
+        # For backward compatibility, if no turn info is present, assume all are from turn 1
+        if not has_turn_info:
+            ground_truth = [{"turn": 1, **tc} for tc in ground_truth]
+        
+        # Extract data from tool call attempts - THIS IS THE ONLY SOURCE
+        all_tool_call_attempts = simulation_result.get("all_tool_call_attempts", [])
+        final_tool_calls = simulation_result.get("final_tool_calls", [])
+        
+        # Extract conversation and questions
+        conversation = simulation_result.get("conversation", [])
+        questions = simulation_result.get("questions", [])
+        all_candidate_questions = simulation_result.get("all_candidate_questions", [])
+        
+        # Calculate ALL metrics directly from attempts
+        attempt_metrics = self._calculate_attempt_based_metrics(all_tool_call_attempts, ground_truth, final_tool_calls)
+        conversation_metrics = self._calculate_conversation_metrics(conversation)
+
+        # Combine all metrics
+        metrics.update(attempt_metrics)
+        metrics["conversation"] = conversation_metrics
+
+        return metrics
+    def _calculate_validity_metrics(
+        self,
+        final_tool_calls: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate validity metrics - whether tool calls are executable.
+        
+        Args:
+            final_tool_calls: Final tool calls from the simulation
+            
+        Returns:
+            Validity metrics
+        """
+        metrics = {}
+        
+        valid_count = 0
+        total_count = len(final_tool_calls)
+        
+        for tc in final_tool_calls:
+            # Check if tool has all required parameters (not <UNK>)
+            is_valid = True
+            arguments = tc.get("arguments", tc.get("parameters", {}))
+            
+            # For this simulation, we consider a tool call valid if it doesn't have <UNK> values
+            for param, value in arguments.items():
+                if value == "<UNK>":
+                    is_valid = False
+                    break
+            
+            if is_valid:
+                valid_count += 1
+        
+        metrics["total_tool_calls"] = total_count
+        metrics["valid_tool_calls"] = valid_count
+        metrics["validity_rate"] = valid_count / total_count if total_count > 0 else 0.0
+        metrics["all_valid"] = valid_count == total_count
+        
+        return metrics
+    
+    def _calculate_correctness_metrics_for_final_calls(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        final_tool_calls: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate correctness metrics for final tool calls - whether tool calls match ground truth.
+        
+        Args:
+            ground_truth: Ground truth tool calls (with turn information)
+            final_tool_calls: Final tool calls from the simulation
+            
+        Returns:
+            Correctness metrics for final calls
+        """
+        if not ground_truth:
+            return {
+                "exact_match": False,
+                "tool_match_rate": 0.0,
+                "param_match_rate": 0.0,
+                "tools_fully_matched_rate": 0.0
+            }
+            
+        # Create sets of tool names for comparison
+        gt_tool_names = {tc.get("tool_name") for tc in ground_truth}
+        actual_tool_names = {tc.get("name", tc.get("tool_name")) for tc in final_tool_calls}
+        
+        # Calculate tool match rate
+        if not gt_tool_names:
+            tool_match_rate = 0.0
+        else:
+            # Calculate intersection
+            matching_tools = gt_tool_names.intersection(actual_tool_names)
+            tool_match_rate = len(matching_tools) / len(gt_tool_names)
+        
+        # Calculate parameter match rate
+        total_params = 0
+        matching_params = 0
+        
+        for gt_tc in ground_truth:
+            gt_tool_name = gt_tc.get("tool_name")
+            gt_params = gt_tc.get("parameters", {})
+            
+            # Find matching tool call
+            matching_tc = None
+            for tc in final_tool_calls:
+                if tc.get("name", tc.get("tool_name")) == gt_tool_name:
+                    matching_tc = tc
+                    break
+            
+            if matching_tc:
+                actual_params = matching_tc.get("args", matching_tc.get("arguments", matching_tc.get("parameters", {})))
+                
+                # Count parameters
+                for param_name, gt_value in gt_params.items():
+                    total_params += 1
+                    
+                    if param_name in actual_params:
+                        actual_val = actual_params[param_name]
+                        if self._values_match(actual_val, gt_value):
+                            matching_params += 1
+                        # Check if one is a single-element list containing the other
+                        elif (isinstance(actual_val, list) and len(actual_val) == 1 and actual_val[0] == gt_value) or \
+                            (isinstance(gt_value, list) and len(gt_value) == 1 and gt_value[0] == actual_val):
+                            # Single-element list matches the other value
+                            matching_params += 1
+
+        
+        param_match_rate = matching_params / total_params if total_params > 0 else 0.0
+        
+
+        # Check for exact match of tool calls (success)
+        exact_match = self._check_exact_match(ground_truth, final_tool_calls)
+        
+        return {
+            "exact_match": exact_match,
+            "tool_match_rate": tool_match_rate,
+            "param_match_rate": param_match_rate,
+            "tools_fully_matched_rate": 1.0 if tool_match_rate == 1.0 else 0.0
+        }
+
+    def _calculate_correctness_metrics_for_all_attempts(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        all_attempts: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate correctness metrics for ALL attempts (not just successful ones).
+        
+        Args:
+            ground_truth: Ground truth tool calls
+            all_attempts: All tool call attempts (successful and failed)
+            
+        Returns:
+            Correctness metrics for all attempts
+        """
+        if not ground_truth:
+            return {
+                "exact_match": False,
+                "tool_match_rate": 0.0,
+                "param_match_rate": 0.0,
+                "tools_fully_matched_rate": 0.0
+            }
+        
+        # Convert all attempts to comparable format
+        actual_calls = []
+        for attempt in all_attempts:
+            tool_call = attempt.get("tool_call", {})
+            call_signature = {
+                "tool_name": tool_call.get("name", tool_call.get("tool_name", "")),
+                "parameters": tool_call.get("args", tool_call.get("arguments", {}))
+            }
+            actual_calls.append(call_signature)
+        
+        # Create sets of tool names for comparison
+        gt_tool_names = {tc.get("tool_name") for tc in ground_truth}
+        actual_tool_names = {tc.get("tool_name") for tc in actual_calls}
+        
+        # Calculate tool match rate
+        if not gt_tool_names:
+            tool_match_rate = 0.0
+        else:
+            # Calculate intersection
+            matching_tools = gt_tool_names.intersection(actual_tool_names)
+            tool_match_rate = len(matching_tools) / len(gt_tool_names)
+        
+        # Calculate parameter match rate
+        total_params = 0
+        matching_params = 0
+        
+        for gt_tc in ground_truth:
+            gt_tool_name = gt_tc.get("tool_name")
+            gt_params = gt_tc.get("parameters", {})
+            
+            # Find matching tool call
+            matching_tc = None
+            for tc in actual_calls:
+                if tc.get("tool_name") == gt_tool_name:
+                    matching_tc = tc
+                    break
+            
+            if matching_tc:
+                actual_params = matching_tc.get("parameters", {})
+                
+                # Count parameters
+                for param_name, gt_value in gt_params.items():
+                    total_params += 1
+                    
+                    if param_name in actual_params:
+                        actual_val = actual_params[param_name]
+                        if self._values_match(actual_val, gt_value):
+                            matching_params += 1
+                        # Check if one is a single-element list containing the other
+                        elif (isinstance(actual_val, list) and len(actual_val) == 1 and actual_val[0] == gt_value) or \
+                            (isinstance(gt_value, list) and len(gt_value) == 1 and gt_value[0] == actual_val):
+                            # Single-element list matches the other value
+                            matching_params += 1
+
+        
+        param_match_rate = matching_params / total_params if total_params > 0 else 0.0
+        
+        # Check for exact match - need to compare against actual_calls format
+        exact_match = self._check_exact_match_for_attempts(ground_truth, actual_calls)
+        
+        return {
+            "exact_match": exact_match,
+            "tool_match_rate": tool_match_rate,
+            "param_match_rate": param_match_rate,
+            "tools_fully_matched_rate": 1.0 if tool_match_rate == 1.0 else 0.0
+        }
+
+    def _check_exact_match_for_attempts(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        actual_calls: List[Dict[str, Any]]
+    ) -> bool:
+        """Check if there's an exact match between ground truth and actual calls from attempts."""
+        if len(ground_truth) != len(actual_calls):
+            return False
+            
+        # Check each tool call
+        for gt_tc in ground_truth:
+            gt_tool_name = gt_tc.get("tool_name")
+            gt_params = gt_tc.get("parameters", {})
+            
+            # Find matching tool call
+            matching_tc = None
+            for tc in actual_calls:
+                if tc.get("tool_name") == gt_tool_name:
+                    matching_tc = tc
+                    break
+            
+            if not matching_tc:
+                return False
+                
+            # Compare parameters
+            actual_params = matching_tc.get("parameters", {})
+            
+            # Check for missing or extra parameters
+            if set(gt_params.keys()) != set(actual_params.keys()):
+                return False
+                
+            # Check parameter values
+            for param_name, gt_value in gt_params.items():
+                if param_name not in actual_params or actual_params[param_name] != gt_value:
+                    return False
+        
+        return True
+
+    def _check_exact_match(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        final_tool_calls: List[Dict[str, Any]]
+    ) -> bool:
+        """Check if there's an exact match between ground truth and final tool calls."""
+        if len(ground_truth) != len(final_tool_calls):
+            return False
+            
+        # Check each tool call
+        for gt_tc in ground_truth:
+            gt_tool_name = gt_tc.get("tool_name")
+            gt_params = gt_tc.get("parameters", {})
+            
+            # Find matching tool call
+            matching_tc = None
+            for tc in final_tool_calls:
+                if tc.get("name", tc.get("tool_name")) == gt_tool_name:
+                    matching_tc = tc
+                    break
+            
+            if not matching_tc:
+                return False
+                
+            # Compare parameters
+            actual_params = matching_tc.get("args", matching_tc.get("arguments", matching_tc.get("parameters", {})))
+            
+            # Check for missing or extra parameters
+            if set(gt_params.keys()) != set(actual_params.keys()):
+                return False
+                
+            # Check parameter values
+            for param_name, gt_value in gt_params.items():
+                if param_name not in actual_params or actual_params[param_name] != gt_value:
+                    return False
+        
+        return True
+    
+    def _calculate_conversation_metrics(
+        self,
+        conversation: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate metrics for the conversation - excluding automated messages.
+        
+        Args:
+            conversation: List of conversation turns
+            
+        Returns:
+            Conversation metrics
+        """
+        metrics = {}
+        
+        # Only count human-relevant turns - exclude execution and confirmation messages
+        human_relevant_turns = []
+        for turn in conversation:
+            if turn.get("type") not in ["execution", "execution_result", "confirmation", "execution_retry", "execution_error"]:
+                human_relevant_turns.append(turn)
+        
+        metrics["total_turns"] = len(human_relevant_turns)
+        
+        # Count user turns
+        user_turns = [turn for turn in human_relevant_turns if turn.get("role") == "user"]
+        metrics["user_turns"] = len(user_turns)
+        
+        # Count agent turns (excluding automated)
+        agent_turns = [turn for turn in human_relevant_turns if turn.get("role") == "agent"]
+        metrics["agent_turns"] = len(agent_turns)
+        
+        # Count clarification questions
+        clarification_turns = [
+            turn for turn in human_relevant_turns 
+            if turn.get("role") == "agent" and turn.get("type") == "clarification"
+        ]
+        metrics["clarification_questions"] = len(clarification_turns)
+        
+        # Count follow-up requests
+        follow_up_turns = [
+            turn for turn in human_relevant_turns 
+            if turn.get("role") == "user" and turn.get("type") == "follow_up"
+        ]
+        metrics["follow_up_requests"] = len(follow_up_turns)
+        
+        return metrics
+    
+    def _calculate_question_metrics(
+        self,
+        questions: List[Dict[str, Any]],
+        all_candidate_questions: List[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Calculate metrics for the questions.
+
+        Args:
+            questions: List of questions with metrics
+            all_candidate_questions: List of all candidate questions (including rejected ones)
+
+        Returns:
+            Question metrics (removed for baseline - not applicable)
+        """
+        # Question metrics removed - not applicable for baseline agent
+        return {}
+    
+    def _calculate_state_based_success(
+        self,
+        simulation_data: Dict[str, Any],
+        successful_attempts: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate state-based success by comparing final states.
+        
+        Applies GT tool calls and actual tool calls to initial config,
+        then compares the resulting states.
+        
+        Args:
+            simulation_data: Original simulation data with initial_config and ground_truth
+            successful_attempts: List of successful tool call attempts
+            
+        Returns:
+            State-based success metrics
+        """
+        try:
+            # Extract initial config and ground truth
+            initial_config = simulation_data.get("initial_config", {})
+            ground_truth = simulation_data.get("ground_truth_tool_calls", [])
+            
+            if not initial_config or not ground_truth:
+                return {
+                    "state_based_success": False,
+                    "error": "Missing initial_config or ground_truth"
+                }
+            
+            # Get the plugin to simulate state changes
+            # For now, we'll do a simple comparison assuming the plugin can simulate
+            # In a full implementation, we'd need to actually execute the tool calls
+            
+            # Extract successful tool calls in the right format
+            actual_tool_calls = []
+            for attempt in successful_attempts:
+                tool_call = attempt.get("tool_call", {})
+                # Convert to ground truth format for comparison
+                converted_call = {
+                    "tool_name": tool_call.get("name", tool_call.get("tool_name", "")),
+                    "parameters": tool_call.get("args", tool_call.get("arguments", {}))
+                }
+                actual_tool_calls.append(converted_call)
+            
+            # For now, do a simplified comparison
+            # In a full implementation, we'd simulate both sequences and compare states
+            state_match = self._compare_tool_sequences(ground_truth, actual_tool_calls)
+            
+            return {
+                "state_based_success": state_match,
+                "gt_tool_count": len(ground_truth),
+                "actual_tool_count": len(actual_tool_calls),
+                "sequences_identical": ground_truth == actual_tool_calls
+            }
+            
+        except Exception as e:
+            return {
+                "state_based_success": False,
+                "error": f"State comparison failed: {str(e)}"
+            }
+    
+    def _calculate_coverage_success(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        successful_attempts: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate coverage success - whether all GT tool calls exist in final results.
+        
+        Args:
+            ground_truth: Ground truth tool calls
+            successful_attempts: List of successful tool call attempts
+            
+        Returns:
+            Coverage success metrics
+        """
+        if not ground_truth:
+            return {
+                "coverage_success": True,
+                "coverage_rate": 1.0,
+                "missing_calls": [],
+                "covered_calls": []
+            }
+        
+        # Convert successful attempts to comparable format
+        actual_calls = []
+        for attempt in successful_attempts:
+            tool_call = attempt.get("tool_call", {})
+            call_signature = {
+                "tool_name": tool_call.get("name", tool_call.get("tool_name", "")),
+                "parameters": tool_call.get("args", tool_call.get("arguments", {}))
+            }
+            actual_calls.append(call_signature)
+        
+        # Check coverage for each GT call
+        covered_calls = []
+        missing_calls = []
+        
+        for gt_call in ground_truth:
+            gt_tool_name = gt_call.get("tool_name", "")
+            gt_params = gt_call.get("parameters", {})
+            
+            # Look for exact match in actual calls
+            found_match = False
+            for actual_call in actual_calls:
+                if (actual_call.get("tool_name") == gt_tool_name and 
+                    self._params_match(actual_call.get("parameters", {}), gt_params)):
+                    found_match = True
+                    break
+            
+            if found_match:
+                covered_calls.append(gt_call)
+            else:
+                missing_calls.append(gt_call)
+        
+        coverage_rate = len(covered_calls) / len(ground_truth) if ground_truth else 1.0
+        coverage_success = len(missing_calls) == 0
+        
+        return {
+            "coverage_success": coverage_success,
+            "coverage_rate": coverage_rate,
+            "covered_calls": covered_calls,
+            "missing_calls": missing_calls,
+            "total_gt_calls": len(ground_truth),
+            "covered_count": len(covered_calls),
+            "missing_count": len(missing_calls)
+        }
+    
+    def _calculate_coverage_success_for_final_calls(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        final_tool_calls: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate coverage success for final tool calls (planned calls).
+
+        Args:
+            ground_truth: Ground truth tool calls
+            final_tool_calls: Final planned tool calls
+
+        Returns:
+            Coverage success metrics for final calls
+        """
+        if not ground_truth:
+            return {
+                "coverage_success": True,
+                "coverage_rate": 1.0,
+                "total_gt_calls": 0,
+                "covered_count": 0,
+                "missing_count": 0
+            }
+
+        # Convert final calls to comparable format
+        actual_calls = []
+        for call in final_tool_calls:
+            call_signature = {
+                "tool_name": call.get("name", call.get("tool_name", "")),
+                "parameters": call.get("args", call.get("arguments", call.get("parameters", {})))
+            }
+            actual_calls.append(call_signature)
+
+        # Check coverage for each GT call
+        covered_count = 0
+
+        for gt_call in ground_truth:
+            gt_tool_name = gt_call.get("tool_name", "")
+            gt_params = gt_call.get("parameters", {})
+
+            # Look for exact match in actual calls
+            found_match = False
+            for actual_call in actual_calls:
+                if (actual_call.get("tool_name") == gt_tool_name and
+                    self._params_match(actual_call.get("parameters", {}), gt_params)):
+                    found_match = True
+                    break
+
+            if found_match:
+                covered_count += 1
+
+        missing_count = len(ground_truth) - covered_count
+        coverage_rate = covered_count / len(ground_truth) if ground_truth else 1.0
+        coverage_success = missing_count == 0
+
+        return {
+            "coverage_success": coverage_success,
+            "coverage_rate": coverage_rate,
+            "total_gt_calls": len(ground_truth),
+            "covered_count": covered_count,
+            "missing_count": missing_count
+        }
+    
+    def _calculate_coverage_success_for_all_attempts(
+        self,
+        ground_truth: List[Dict[str, Any]],
+        all_attempts: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Calculate coverage success for ALL attempts (not just successful ones).
+        
+        Args:
+            ground_truth: Ground truth tool calls
+            all_attempts: All tool call attempts (successful and failed)
+            
+        Returns:
+            Coverage success metrics for all attempts
+        """
+        if not ground_truth:
+            return {
+                "coverage_success": True,
+                "coverage_rate": 1.0,
+                "missing_calls": [],
+                "covered_calls": []
+            }
+        
+        # Convert all attempts to comparable format
+        actual_calls = []
+        for attempt in all_attempts:
+            tool_call = attempt.get("tool_call", {})
+            call_signature = {
+                "tool_name": tool_call.get("name", tool_call.get("tool_name", "")),
+                "parameters": tool_call.get("args", tool_call.get("arguments", {}))
+            }
+            actual_calls.append(call_signature)
+        
+        # Check coverage for each GT call
+        covered_calls = []
+        missing_calls = []
+        
+        for gt_call in ground_truth:
+            gt_tool_name = gt_call.get("tool_name", "")
+            gt_params = gt_call.get("parameters", {})
+            
+            # Look for exact match in actual calls
+            found_match = False
+            for actual_call in actual_calls:
+                if (actual_call.get("tool_name") == gt_tool_name and 
+                    self._params_match(actual_call.get("parameters", {}), gt_params)):
+                    found_match = True
+                    break
+            
+            if found_match:
+                covered_calls.append(gt_call)
+            else:
+                missing_calls.append(gt_call)
+        
+        coverage_rate = len(covered_calls) / len(ground_truth) if ground_truth else 1.0
+        coverage_success = len(missing_calls) == 0
+        
+        return {
+            "coverage_success": coverage_success,
+            "coverage_rate": coverage_rate,
+            "covered_calls": covered_calls,
+            "missing_calls": missing_calls,
+            "total_gt_calls": len(ground_truth),
+            "covered_count": len(covered_calls),
+            "missing_count": len(missing_calls)
+        }
+    
+    def _compare_tool_sequences(
+        self,
+        gt_sequence: List[Dict[str, Any]],
+        actual_sequence: List[Dict[str, Any]]
+    ) -> bool:
+        """
+        Compare two tool call sequences for equivalence.
+        
+        This is a simplified comparison - in a full implementation,
+        we'd simulate the actual state changes.
+        
+        Args:
+            gt_sequence: Ground truth tool call sequence
+            actual_sequence: Actual tool call sequence
+            
+        Returns:
+            True if sequences are equivalent
+        """
+        # Simple approach: check if sequences are identical
+        if len(gt_sequence) != len(actual_sequence):
+            return False
+        
+        # Sort both sequences by tool name and parameters for comparison
+        # This handles cases where order doesn't matter
+        def sort_key(call):
+            tool_name = call.get("tool_name", "")
+            params = call.get("parameters", {})
+            # Create a sortable string representation
+            param_str = str(sorted(params.items())) if params else ""
+            return f"{tool_name}:{param_str}"
+        
+        sorted_gt = sorted(gt_sequence, key=sort_key)
+        sorted_actual = sorted(actual_sequence, key=sort_key)
+        
+        return sorted_gt == sorted_actual
+    
+    def _calculate_attempt_based_metrics(
+        self, 
+        attempts: List[Dict[str, Any]], 
+        ground_truth: List[Dict[str, Any]],
+        final_tool_calls: List[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Calculate all metrics directly from tool call attempts.
+        """
+        if not attempts:
+            return {
+                "execution": {"total_attempts": 0, "execution_success": False},
+                "validity": {"all_valid": False, "validity_rate": 0.0},
+                "correctness": {"exact_match": False, "tool_match_rate": 0.0},
+                "success": False
+            }
+        
+        # 1. EXECUTION METRICS - what actually happened
+        executed_attempts = [a for a in attempts if a.get("was_executed")]
+        successful_attempts = [a for a in attempts if a.get("success")]
+        duplicate_attempts = [a for a in attempts if a.get("reason") == "duplicate"]
+        
+        execution_metrics = {
+            "total_attempts": len(attempts),
+            "executed_attempts": len(executed_attempts),
+            "successful_attempts": len(successful_attempts),
+            "duplicate_attempts": len(duplicate_attempts),
+            "execution_rate": len(executed_attempts) / len(attempts),
+            "success_rate": len(successful_attempts) / len(executed_attempts) if executed_attempts else 0.0,
+            "execution_success": len(successful_attempts) > 0 and len(executed_attempts) == len(successful_attempts)
+        }
+        
+        
+        # 3. CORRECTNESS METRICS - do the final calls match ground truth?
+        # Only calculate correctness for final calls (not all attempts)
+        correctness_final = self._calculate_correctness_metrics_for_final_calls(ground_truth, final_tool_calls or [])
+
+        # Use final call correctness metrics directly
+        correctness_metrics = {
+            "exact_match": correctness_final.get("exact_match", False),
+            "tool_match_rate": correctness_final.get("tool_match_rate", 0.0),
+            "param_match_rate": correctness_final.get("param_match_rate", 0.0),
+            "tools_fully_matched_rate": correctness_final.get("tools_fully_matched_rate", 0.0)
+        }
+        
+        # 4. NEW SUCCESS METRICS
+        # Skip state-based success for now as it's not implemented
+        # state_metrics = {
+        #     "state_based_success": False,
+        #     "note": "State-based comparison not implemented yet"
+        # }
+        
+        # Coverage success - only calculate for final calls
+        coverage_final = self._calculate_coverage_success_for_final_calls(ground_truth, final_tool_calls or [])
+
+        # Use final call coverage metrics directly
+        coverage_metrics = {
+            "coverage_success": coverage_final.get("coverage_success", False),
+            "coverage_rate": coverage_final.get("coverage_rate", 0.0),
+            "total_gt_calls": coverage_final.get("total_gt_calls", 0),
+            "covered_count": coverage_final.get("covered_count", 0),
+            "missing_count": coverage_final.get("missing_count", 0)
+        }
+        
+        # Overall success: correctness + execution
+        success = (
+            correctness_metrics["exact_match"] and
+            execution_metrics["execution_success"]
+        )
+
+        return {
+            "execution": execution_metrics,
+            "correctness": correctness_metrics,
+            "coverage": coverage_metrics,
+            "success": success
+        }
+    
+    """Class for visualizing simulation results."""
+    
+    def __init__(self):
+        """Initialize a simulation visualizer."""
+        pass
+    
+    def visualize_conversation(
+        self,
+        conversation: List[Dict[str, Any]]
+    ) -> str:
+        """
+        Visualize the conversation in a pretty format.
+        
+        Args:
+            conversation: List of conversation turns
+            
+        Returns:
+            Formatted conversation string
+        """
+        if not conversation:
+            return "No conversation recorded."
+            
+        lines = []
+        
+        for i, turn in enumerate(conversation):
+            role = turn.get("role", "unknown")
+            message = turn.get("message", "")
+            turn_type = turn.get("type", "")
+            
+            if role == "user":
+                prefix = "User"
+                if turn_type == "initial":
+                    prefix = "User (initial)"
+                elif turn_type == "follow_up":
+                    prefix = "User (follow-up)"
+                elif turn_type == "clarification_response":
+                    prefix = "User (clarification)"
+                    
+                lines.append(f"\n{prefix}: {message}")
+                
+            elif role == "agent":
+                prefix = "Agent"
+                if turn_type:
+                    prefix = f"Agent ({turn_type})"
+                lines.append(f"\n{prefix}: {message}")
+                
+            else:
+                lines.append(f"\n{role}: {message}")
+        
+        return "\n".join(lines)
+    
+    def visualize_questions(
+        self,
+        questions: List[Dict[str, Any]],
+        all_candidate_questions: List[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Visualize the questions and their metrics.
+        
+        Args:
+            questions: List of questions with metrics
+            all_candidate_questions: List of all candidate questions
+            
+        Returns:
+            Formatted questions string
+        """
+        if not questions and not all_candidate_questions:
+            return "No questions asked."
+            
+        lines = ["Questions and Metrics:"]
+        
+        if all_candidate_questions:
+            lines.append(f"\nTotal candidate questions: {len(all_candidate_questions)}")
+            lines.append(f"Total selected questions: {len(questions)}")
+            lines.append(f"Selection rate: {len(questions)/len(all_candidate_questions):.2f} if all_candidate_questions else 'N/A'")
+            
+            # Display selected questions
+            if questions:
+                lines.append("\nSelected Questions:")
+                for i, q in enumerate(questions):
+                    question_text = q.get("question_text", "")
+                    target_args = q.get("target_args", [])
+                    metrics = q.get("metrics", {})
+                    
+                    # Format target arguments
+                    target_args_str = ", ".join([f"{tool}.{arg}" for tool, arg in target_args])
+                    
+                    # Format metrics
+                    evpi = metrics.get("evpi", 0.0)
+                    regret_reduction = metrics.get("regret_reduction", 0.0)
+                    ucb_score = metrics.get("ucb_score", 0.0)
+                    
+                    lines.append(f"\nQuestion {i+1}: {question_text}")
+                    lines.append(f"Target Arguments: {target_args_str}")
+                    lines.append(f"Metrics: EVPI={evpi:.4f}, Regret Reduction={regret_reduction:.4f}, UCB Score={ucb_score:.4f}")
+        else:
+            # Legacy format with only selected questions
+            for i, q in enumerate(questions):
+                question_text = q.get("question_text", "")
+                target_args = q.get("target_args", [])
+                metrics = q.get("metrics", {})
+                
+                # Format target arguments
+                target_args_str = ", ".join([f"{tool}.{arg}" for tool, arg in target_args])
+                
+                # Format metrics
+                evpi = metrics.get("evpi", 0.0)
+                regret_reduction = metrics.get("regret_reduction", 0.0)
+                ucb_score = metrics.get("ucb_score", 0.0)
+                
+                lines.append(f"\nQuestion {i+1}: {question_text}")
+                lines.append(f"Target Arguments: {target_args_str}")
+                lines.append(f"Metrics: EVPI={evpi:.4f}, Regret Reduction={regret_reduction:.4f}, UCB Score={ucb_score:.4f}")
+        
+        return "\n".join(lines)
+    
+    def visualize_tool_calls(
+        self,
+        tool_calls: List[Dict[str, Any]],
+        title: str = "Tool Calls",
+        all_tool_call_attempts: List[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Visualize tool calls in a pretty format.
+        
+        Args:
+            tool_calls: List of tool calls
+            title: Title for the visualization
+            all_tool_call_attempts: List of all tool call attempts (successful and failed)
+            
+        Returns:
+            Formatted tool calls string
+        """
+        lines = []
+        
+        if all_tool_call_attempts:
+            lines.append(f"All Tool Call Attempts: {len(all_tool_call_attempts)}")
+            successful_attempts = sum(1 for a in all_tool_call_attempts if a.get("was_executed", False) and a.get("success", False))
+            lines.append(f"Successful Attempts: {successful_attempts}")
+            lines.append(f"Failed Attempts: {sum(1 for a in all_tool_call_attempts if a.get('was_executed', False) and not a.get('success', False))}")
+            lines.append(f"Skipped Attempts: {sum(1 for a in all_tool_call_attempts if not a.get('was_executed', False))}")
+            
+            # Add detailed visualization of attempts if desired
+            # (omitted for brevity)
+            
+        if not tool_calls:
+            lines.append(f"\n{title}: None")
+            return "\n".join(lines)
+            
+        lines.append(f"\n{title}:")
+        
+        for i, tc in enumerate(tool_calls):
+            tool_name = tc.get("tool_name", "")
+            arguments = tc.get("arguments", tc.get("parameters", {}))
+            
+            # Format parameters
+            params_str = ", ".join([f"{k}={v}" for k, v in arguments.items()])
+            
+            lines.append(f"\n{i+1}. {tool_name}({params_str})")
+        
+        return "\n".join(lines)
+    
+    def visualize_metrics(
+        self,
+        metrics: Dict[str, Any]
+    ) -> str:
+        """
+        Visualize evaluation metrics in a pretty format.
+        
+        Args:
+            metrics: Evaluation metrics
+            
+        Returns:
+            Formatted metrics string
+        """
+        validity = metrics.get("validity", {})
+        correctness = metrics.get("correctness", {})
+        conversation = metrics.get("conversation", {})
+        questions = metrics.get("questions", {})
+        
+        lines = ["Evaluation Metrics:"]
+        
+        # Validity metrics
+        lines.append("\nValidity Metrics:")
+        lines.append(f"- Total Tool Calls: {validity.get('total_tool_calls', 0)}")
+        lines.append(f"- Valid Tool Calls: {validity.get('valid_tool_calls', 0)}")
+        lines.append(f"- Validity Rate: {validity.get('validity_rate', 0.0):.2f}")
+        lines.append(f"- All Valid: {'Yes' if validity.get('all_valid', False) else 'No'}")
+        
+        # Correctness metrics - updated for new structure
+        lines.append("\nCorrectness Metrics:")
+        
+        # Check if we have the new structure with attempts and final_calls
+        if isinstance(correctness.get("attempts"), dict) or isinstance(correctness.get("final_calls"), dict):
+            # New structure
+            correctness_attempts = correctness.get("attempts", {})
+            correctness_final = correctness.get("final_calls", {})
+            
+            lines.append(f"- Overall Exact Match: {'Yes' if correctness.get('exact_match', False) else 'No'}")
+            lines.append(f"- Overall Tool Match Rate: {correctness.get('tool_match_rate', 0.0):.2f}")
+            lines.append(f"- Overall Parameter Match Rate: {correctness.get('param_match_rate', 0.0):.2f}")
+            
+            lines.append(f"\nCorrectness from All Attempts:")
+            lines.append(f"- Exact Match: {'Yes' if correctness_attempts.get('exact_match', False) else 'No'}")
+            lines.append(f"- Tool Match Rate: {correctness_attempts.get('tool_match_rate', 0.0):.2f}")
+            lines.append(f"- Parameter Match Rate: {correctness_attempts.get('param_match_rate', 0.0):.2f}")
+            
+            lines.append(f"\nCorrectness from Final Planned Calls:")
+            lines.append(f"- Exact Match: {'Yes' if correctness_final.get('exact_match', False) else 'No'}")
+            lines.append(f"- Tool Match Rate: {correctness_final.get('tool_match_rate', 0.0):.2f}")
+            lines.append(f"- Parameter Match Rate: {correctness_final.get('param_match_rate', 0.0):.2f}")
+        else:
+            # Legacy structure
+            lines.append(f"- Exact Match: {'Yes' if correctness.get('exact_match', False) else 'No'}")
+            lines.append(f"- Tool Match Rate: {correctness.get('tool_match_rate', 0.0):.2f}")
+            lines.append(f"- Parameter Match Rate: {correctness.get('param_match_rate', 0.0):.2f}")
+        
+        # New success metrics
+        state_based = metrics.get("state_based", {})
+        coverage = metrics.get("coverage", {})
+        
+        lines.append("\nNew Success Metrics:")
+        lines.append(f"- Coverage Success (Overall): {'Yes' if metrics.get('coverage_success', False) else 'No'}")
+        
+        # Coverage details for attempts
+        coverage_attempts = coverage.get("attempts", {})
+        lines.append(f"\nCoverage from All Attempts:")
+        lines.append(f"- Coverage Rate: {coverage_attempts.get('coverage_rate', 0.0):.2f}")
+        lines.append(f"- Coverage Success: {'Yes' if coverage_attempts.get('coverage_success', False) else 'No'}")
+        lines.append(f"- Missing GT Calls: {coverage_attempts.get('missing_count', 0)}/{coverage_attempts.get('total_gt_calls', 0)}")
+        
+        # Coverage details for final calls
+        coverage_final = coverage.get("final_calls", {})
+        lines.append(f"\nCoverage from Final Planned Calls:")
+        lines.append(f"- Coverage Rate: {coverage_final.get('coverage_rate', 0.0):.2f}")
+        lines.append(f"- Coverage Success: {'Yes' if coverage_final.get('coverage_success', False) else 'No'}")
+        lines.append(f"- Missing GT Calls: {coverage_final.get('missing_count', 0)}/{coverage_final.get('total_gt_calls', 0)}")
+        
+        # Overall success
+        lines.append(f"\nSuccess Summary:")
+        lines.append(f"- Traditional Success: {'Yes' if metrics.get('success', False) else 'No'}")
+        lines.append(f"- Coverage Success: {'Yes' if metrics.get('coverage_success', False) else 'No'}")
+        lines.append(f"- Any Success: {'Yes' if metrics.get('any_success', False) else 'No'}")
+        
+        # Conversation metrics
+        lines.append(f"\nConversation Metrics:")
+        lines.append(f"- Total Turns (Human-Relevant): {conversation.get('total_turns', 0)}")
+        lines.append(f"- User Turns: {conversation.get('user_turns', 0)}")
+        lines.append(f"- Agent Turns: {conversation.get('agent_turns', 0)}")
+        lines.append(f"- Clarification Questions: {conversation.get('clarification_questions', 0)}")
+        lines.append(f"- Follow-up Requests: {conversation.get('follow_up_requests', 0)}")
+        
+        # Question metrics
+        lines.append(f"\nQuestion Metrics:")
+        lines.append(f"- Total Questions: {questions.get('total', 0)}")
+        lines.append(f"- Total Candidate Questions: {questions.get('total_candidates', 0)}")
+        if questions.get('total_candidates', 0) > 0:
+            lines.append(f"- Selection Rate: {questions.get('total', 0) / questions.get('total_candidates', 1):.2f}")
+        lines.append(f"- Average EVPI: {questions.get('average_evpi', 0.0):.4f}")
+        lines.append(f"- Average Regret Reduction: {questions.get('average_regret_reduction', 0.0):.4f}")
+        lines.append(f"- Average UCB Score: {questions.get('average_ucb_score', 0.0):.4f}")
+        
+        # Tool call attempt metrics 
+        lines.append(f"\nTool Call Attempt Metrics:")
+        lines.append(f"- Total Tool Call Attempts: {metrics.get('num_tool_call_attempts', 0)}")
+        
+        return "\n".join(lines)
+    """Class for visualizing simulation results."""
+    
+    def __init__(self):
+        """Initialize a simulation visualizer."""
+        pass
+    
+    def visualize_conversation(
+        self,
+        conversation: List[Dict[str, Any]]
+    ) -> str:
+        """
+        Visualize the conversation in a pretty format.
+        
+        Args:
+            conversation: List of conversation turns
+            
+        Returns:
+            Formatted conversation string
+        """
+        if not conversation:
+            return "No conversation recorded."
+            
+        lines = []
+        
+        for i, turn in enumerate(conversation):
+            role = turn.get("role", "unknown")
+            message = turn.get("message", "")
+            turn_type = turn.get("type", "")
+            
+            if role == "user":
+                prefix = "User"
+                if turn_type == "initial":
+                    prefix = "User (initial)"
+                elif turn_type == "follow_up":
+                    prefix = "User (follow-up)"
+                elif turn_type == "clarification_response":
+                    prefix = "User (clarification)"
+                    
+                lines.append(f"\n{prefix}: {message}")
+                
+            elif role == "agent":
+                prefix = "Agent"
+                if turn_type:
+                    prefix = f"Agent ({turn_type})"
+                lines.append(f"\n{prefix}: {message}")
+                
+            else:
+                lines.append(f"\n{role}: {message}")
+        
+        return "\n".join(lines)
+    
+    def visualize_questions(
+        self,
+        questions: List[Dict[str, Any]],
+        all_candidate_questions: List[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Visualize the questions and their metrics.
+        
+        Args:
+            questions: List of questions with metrics
+            all_candidate_questions: List of all candidate questions
+            
+        Returns:
+            Formatted questions string
+        """
+        if not questions and not all_candidate_questions:
+            return "No questions asked."
+            
+        lines = ["Questions and Metrics:"]
+        
+        if all_candidate_questions:
+            lines.append(f"\nTotal candidate questions: {len(all_candidate_questions)}")
+            lines.append(f"Total selected questions: {len(questions)}")
+            lines.append(f"Selection rate: {len(questions)/len(all_candidate_questions):.2f} if all_candidate_questions else 'N/A'")
+            
+            # Display selected questions
+            if questions:
+                lines.append("\nSelected Questions:")
+                for i, q in enumerate(questions):
+                    question_text = q.get("question_text", "")
+                    target_args = q.get("target_args", [])
+                    metrics = q.get("metrics", {})
+                    
+                    # Format target arguments
+                    target_args_str = ", ".join([f"{tool}.{arg}" for tool, arg in target_args])
+                    
+                    # Format metrics
+                    evpi = metrics.get("evpi", 0.0)
+                    regret_reduction = metrics.get("regret_reduction", 0.0)
+                    ucb_score = metrics.get("ucb_score", 0.0)
+                    
+                    lines.append(f"\nQuestion {i+1}: {question_text}")
+                    lines.append(f"Target Arguments: {target_args_str}")
+                    lines.append(f"Metrics: EVPI={evpi:.4f}, Regret Reduction={regret_reduction:.4f}, UCB Score={ucb_score:.4f}")
+        else:
+            # Legacy format with only selected questions
+            for i, q in enumerate(questions):
+                question_text = q.get("question_text", "")
+                target_args = q.get("target_args", [])
+                metrics = q.get("metrics", {})
+                
+                # Format target arguments
+                target_args_str = ", ".join([f"{tool}.{arg}" for tool, arg in target_args])
+                
+                # Format metrics
+                evpi = metrics.get("evpi", 0.0)
+                regret_reduction = metrics.get("regret_reduction", 0.0)
+                ucb_score = metrics.get("ucb_score", 0.0)
+                
+                lines.append(f"\nQuestion {i+1}: {question_text}")
+                lines.append(f"Target Arguments: {target_args_str}")
+                lines.append(f"Metrics: EVPI={evpi:.4f}, Regret Reduction={regret_reduction:.4f}, UCB Score={ucb_score:.4f}")
+        
+        return "\n".join(lines)
+    
+    def visualize_tool_calls(
+        self,
+        tool_calls: List[Dict[str, Any]],
+        title: str = "Tool Calls",
+        all_tool_call_attempts: List[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Visualize tool calls in a pretty format.
+        
+        Args:
+            tool_calls: List of tool calls
+            title: Title for the visualization
+            all_tool_call_attempts: List of all tool call attempts (successful and failed)
+            
+        Returns:
+            Formatted tool calls string
+        """
+        lines = []
+        
+        if all_tool_call_attempts:
+            lines.append(f"All Tool Call Attempts: {len(all_tool_call_attempts)}")
+            successful_attempts = sum(1 for a in all_tool_call_attempts if a.get("was_executed", False) and a.get("success", False))
+            lines.append(f"Successful Attempts: {successful_attempts}")
+            lines.append(f"Failed Attempts: {sum(1 for a in all_tool_call_attempts if a.get('was_executed', False) and not a.get('success', False))}")
+            lines.append(f"Skipped Attempts: {sum(1 for a in all_tool_call_attempts if not a.get('was_executed', False))}")
+            
+            # Add detailed visualization of attempts if desired
+            # (omitted for brevity)
+            
+        if not tool_calls:
+            lines.append(f"\n{title}: None")
+            return "\n".join(lines)
+            
+        lines.append(f"\n{title}:")
+        
+        for i, tc in enumerate(tool_calls):
+            tool_name = tc.get("tool_name", "")
+            arguments = tc.get("arguments", tc.get("parameters", {}))
+            
+            # Format parameters
+            params_str = ", ".join([f"{k}={v}" for k, v in arguments.items()])
+            
+            lines.append(f"\n{i+1}. {tool_name}({params_str})")
+        
+        return "\n".join(lines)
+
+
+
+codex
+Most round-2 issues now have sound fixes in the proposal, though implementation and experiments are still pending. I’m checking three remaining points: the switch corollary’s assumptions, the stronger claim of dominance over every fixed policy, and how ClarifyBench would select and execute a conditional branch without access to the hidden intent.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Select-String -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\external\\ClarifyBench\\simulation\\evaluation.py' -Pattern 'Evaluate a simulation run using ONLY tool call attempts','THIS IS THE ONLY SOURCE','def _calculate_attempt_based_metrics','conditional','branch' -Context 2,4; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes' -File | Select-Object Name,Length,LastWriteTime" in C:\Users\nigel
+ succeeded in 11236ms:
+
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:194:    ) -> Dict[str, Any]:
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:195:        """
+> Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:196:        Evaluate a simulation run 
+using ONLY tool call attempts.
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:197:        
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:198:        Args:
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:199:            simulation_data: 
+Original simulation data
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:200:            simulation_result: 
+Result of the simulation
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:215:            ground_truth = 
+[{"turn": 1, **tc} for tc in ground_truth]
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:216:        
+> Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:217:        # Extract data from tool 
+call attempts - THIS IS THE ONLY SOURCE
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:218:        all_tool_call_attempts = 
+simulation_result.get("all_tool_call_attempts", [])
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:219:        final_tool_calls = 
+simulation_result.get("final_tool_calls", [])
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:220:        
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:221:        # Extract conversation and 
+questions
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:878:        return sorted_gt == 
+sorted_actual
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:879:    
+> Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:880:    def 
+_calculate_attempt_based_metrics(
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:881:        self, 
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:882:        attempts: List[Dict[str, 
+Any]], 
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:883:        ground_truth: 
+List[Dict[str, Any]],
+  Desktop\ACL-27\robust-clarify\external\ClarifyBench\simulation\evaluation.py:884:        final_tool_calls: 
+List[Dict[str, Any]] = None
+
+Name          : .round1_log.txt
+Length        : 183377
+LastWriteTime : 28/11/2026 1:20:13 AM
+
+
+Name          : .round2_log.txt
+Length        : 129941
+LastWriteTime : 28/11/2026 11:13:09 AM
+
+
+Name          : .round3_log.txt
+Length        : 0
+LastWriteTime : 28/11/2026 11:14:41 AM
+
+
+Name          : .round3_raw.md
+Length        : 0
+LastWriteTime : 28/11/2026 11:14:41 AM
+
+
+Name          : codex_round_1_review_bundle.md
+Length        : 3850
+LastWriteTime : 28/11/2026 1:13:29 AM
+
+
+Name          : codex_round_2_review_bundle.md
+Length        : 4497
+LastWriteTime : 28/11/2026 11:06:45 AM
+
+
+Name          : codex_round_3_review_bundle.md
+Length        : 2454
+LastWriteTime : 28/11/2026 11:14:41 AM
+
+
+Name          : EXPERIMENT_PLAN.md
+Length        : 7768
+LastWriteTime : 28/11/2026 1:23:07 AM
+
+
+Name          : EXPERIMENT_TRACKER.md
+Length        : 1844
+LastWriteTime : 28/11/2026 1:23:07 AM
+
+
+Name          : FINAL_PROPOSAL.md
+Length        : 7477
+LastWriteTime : 28/11/2026 1:22:26 AM
+
+
+Name          : hkustdial-framing.md
+Length        : 5767
+LastWriteTime : 28/11/2026 1:12:22 AM
+
+
+Name          : MANIFEST.md
+Length        : 636
+LastWriteTime : 28/11/2026 1:24:10 AM
+
+
+Name          : PIPELINE_SUMMARY.md
+Length        : 2316
+LastWriteTime : 28/11/2026 1:24:10 AM
+
+
+Name          : REFINEMENT_REPORT.md
+Length        : 2921
+LastWriteTime : 28/11/2026 1:24:10 AM
+
+
+Name          : REFINE_STATE.json
+Length        : 384
+LastWriteTime : 28/11/2026 11:14:41 AM
+
+
+Name          : REVIEW_SUMMARY.md
+Length        : 2136
+LastWriteTime : 28/11/2026 1:24:10 AM
+
+
+Name          : round-0-initial-proposal.md
+Length        : 11902
+LastWriteTime : 28/11/2026 1:13:09 AM
+
+
+Name          : round-1-refinement.md
+Length        : 13174
+LastWriteTime : 28/11/2026 1:21:41 AM
+
+
+Name          : round-1-review.md
+Length        : 12995
+LastWriteTime : 28/11/2026 1:20:39 AM
+
+
+Name          : round-2-refinement.md
+Length        : 13877
+LastWriteTime : 28/11/2026 11:14:25 AM
+
+
+Name          : round-2-review.md
+Length        : 12833
+LastWriteTime : 28/11/2026 11:13:33 AM
+
+
+Name          : score-history.md
+Length        : 687
+LastWriteTime : 28/11/2026 11:13:33 AM
+
+
+Name          : env_audit.md
+Length        : 2192
+LastWriteTime : 28/11/2026 1:10:50 AM
+
+
+Name          : literature.md
+Length        : 4340
+LastWriteTime : 28/11/2026 1:10:50 AM
+
+
+Name          : novelty.md
+Length        : 6171
+LastWriteTime : 28/11/2026 1:10:50 AM
+
+
+Name          : research_plan.md
+Length        : 13764
+LastWriteTime : 28/11/2026 11:06:02 AM
+
+
+Name          : stage_a_results.md
+Length        : 5583
+LastWriteTime : 28/11/2026 11:06:02 AM
+
+
+
+
+codex
+The Beta-mixture claim checks out. The corollary I suggested last round needs a tighter statement: it must cover all candidate questions and exclude stops forced by the question budget. I’ll give those corrections explicitly. The larger readiness gap is now the planned implementation and matched experiment, rather than another redesign.
+
+collab: Wait
+collab: Wait
+codex
+**Verdict: REVISE. Weighted overall: 7.75/10**, up from 6.95.
+
+The **Problem Anchor is preserved**. The proposal now describes one focused, implementable method. Most round-2 concerns have sound resolutions in the specification. The remaining blockers concern implementation, conditional-response scoring, and evidence—not additional modules or a broader method.
+
+This round adds a better proposal, but no new results establishing the revised headline claim. No files were edited.
+
+| Dimension | Score |
+|---|---:|
+| Problem Fidelity | 9 |
+| Method Specificity | 8 |
+| Contribution Quality | 7 |
+| Frontier Leverage | 8 |
+| Feasibility | 8 |
+| Validation Focus | 7 |
+| Venue Readiness | 6 |
+
+**W1–W11 resolution audit**
+
+“Resolved in specification” means the proposed fix is adequate; it does not mean its implementation or empirical validation is complete.
+
+| Item | Assessment | Minimal remaining fix |
+|---|---|---|
+| **W1: general-reader posterior** | **Resolved mathematically.** The mixture representation is correct. | Implement it and the enumeration check. Fit priors through the latent-status likelihood rather than treating reader-corrected counts as observed counts. |
+| **W2: joint \(\eta\) inference** | **Pending, honestly acknowledged.** Current code remains erasure-only. | Implement the joint model and test. Replace “implemented model” in the Anchor Check with “proposed model” meanwhile. |
+| **W3: lookahead versus budget** | **Resolved in specification.** | Use depth \(\min(2,T-t)\) consistently across policies; retain the exact sandbox reference. |
+| **W4: contribution positioning** | **Resolved as positioning.** | Demonstrate the proposed communication advantage; do not restore a novelty claim for factorization. |
+| **W5: fixed-channel controls** | **Adequate design; results pending.** | Run the frozen development-selected comparator and update-off control. Freeze only \(s\)-learning in that control; retain the same \(\eta\) inference. |
+| **W6: adaptation × conditional answers** | **Adequate design; results pending.** | Run the planned factorial comparison, reporting both complementary and substitutive effects. |
+| **W7: conditional burden/execution** | **Partial.** Uniform burden is the right correction, but execution remains ambiguous. | Implement the revised loss and define branch selection without hidden-intent assistance. |
+| **W8: cooperative trade-off** | **Not adequately resolved.** Universal Pareto dominance is an unnecessary stronger claim. | Replace it with constrained population-cost selection under the original 2% cooperative margin. |
+| **W9: language pilot** | **Adequate plan; evidence pending.** | Complete the existing pilot with frozen reader calibration and held-out evaluation. |
+| **W10: thresholds** | **Lemma A repaired; Corollary 1 needs qualification.** | Apply the multi-question and budget corrections below. |
+| **W11: stale artifacts** | **Proposal mostly repaired; source cleanup pending.** | Remove the remaining robust-exactness paragraph and synchronize the notes. Label A5 savings as results under the previous conditional-cost model. |
+
+**The mixture claim checks out**
+
+Assume an independent initial \(\operatorname{Beta}(a_0,b_0)\) prior on \(s\), a joint prior on \((\theta,\eta)\), and the stated stationary channel. Write
+\[
+A_r(\theta,\eta)=\sum_{y\ne\mathrm{NULL}}
+K_\eta(y\mid\theta,q)C(r\mid y),
+\qquad
+N_r=C(r\mid\mathrm{NULL}).
+\]
+The likelihood is
+\[
+sA_r(\theta,\eta)+(1-s)N_r.
+\]
+
+Multiplying a Beta density by \(s\) increments its answered count; multiplying by \(1-s\) increments its NULL count. Equal-count branches share the same Beta density and can be merged into one weighted \((\theta,\eta)\) table. Consequently, **at most \(t+1\) components suffice after \(t\) replies**.
+
+Two implementation details matter:
+
+- \(W_{t,k}(\theta,\eta)\) must preserve dependence between component identity, intent, and error. It is not a scalar mixture independent of a common intent posterior.
+- Normalize jointly over components, intents, and error values.
+
+For prior fitting under general reader confusion, use this same marginal likelihood or EM. Ordinary beta-binomial fitting to hard “corrected counts” is not generally exact.
+
+**Corollary 1 needs a correction to my earlier suggestion**
+
+My last-round statement was insufficiently qualified. The authors followed that suggestion; the correction should be made explicitly.
+
+First, crossing the threshold for one question can cause the agent to ask **another question**. With a fixed candidate set, define
+\[
+\tau=\min_{q:G_q>0}\frac{c(q)}{G_q}.
+\]
+For controlled **one-step decisions**, with the same intent/error belief and terminal menu, a perfect NULL gate, and another question still permitted after the NULL, the switch condition is
+\[
+\frac{a}{a+b+1}\le\tau<\frac{a}{a+b},
+\]
+provided the best terminal action is conditional.
+
+Second, an actual NULL consumes a question. If it exhausts the budget, stopping is forced regardless of propensity. The existing phrase “with one question left” therefore cannot explain the subsequent switch through that inequality.
+
+**Minimal fix — IMPORTANT:** present the corollary as a controlled one-step result. For actual \(H=2\) dialogues, compare adaptive and update-off decisions at the **same post-NULL history and remaining budget**, excluding budget-forced stops. Treat the corollary as explanatory structure rather than an exact predictor of every multi-step switch.
+
+**W8 should return to the original objective**
+
+“Pareto dominance over every fixed channel” is stronger than cooperative non-inferiority and is not generally achievable. A fixed policy that is already optimal for cooperative users cannot be improved on that coordinate; matching its optimum while changing behavior on shared histories may also be impossible.
+
+Use:
+\[
+\min_{\lambda} C_{\mathrm{population}}(\pi_\lambda)
+\quad\text{subject to}\quad
+C_{\mathrm{cooperative}}(\pi_\lambda)
+\le 1.02\,C_{\mathrm{cooperative}}(\pi_{\mathrm{reference}}).
+\]
+
+**Fix — IMPORTANT:** predeclare the cooperative reference, select the adaptive setting and best fixed comparator under the same constraint on development data, and freeze both. Report the frontiers without requiring universal dominance.
+
+If no point satisfies the constraint, reporting the smallest attainable margin is useful—but it means the original success condition remains unmet.
+
+**Conditional execution is the remaining evaluation blocker**
+
+The native [ClarifyBench evaluator](C:/Users/nigel/Desktop/ACL-27/robust-clarify/external/ClarifyBench/simulation/evaluation.py:196) scores concrete tool-call attempts. “Success if the true branch is executed” does not yet explain **who selects that branch and what information they use**.
+
+This is an unresolved evaluation contract, not evidence that leakage has occurred.
+
+**Fix — CRITICAL:** specify branch selection using information actually available during execution. Charge any additional user selection or interaction, including its possible errors. The scorer must not inspect hidden intent and select the correct proposed branch.
+
+If ClarifyBench cannot support such terminal responses, use it for the adaptation comparison and make an already-planned environment with legitimate conditional answers the conditional-response pilot. This preserves the research problem without inventing a new benchmark.
+
+Also rerun A5 under the unconditional burden. Its previous 28–63% savings do not establish savings under the newly specified utility.
+
+**Is the contribution now sharp enough for ACL main?**
+
+It is **sharp enough to organize an ACL main submission around**:
+
+> Reply history changes whether an agent should seek more information or provide a useful conditional response, beyond what a fixed noisy-user model achieves.
+
+That is a focused, clarification-specific empirical contribution. The corrected attribution to BALAF and Bayesian planning is appropriate. The threshold corollary explains the mechanism; it does not supply substantial novelty alone.
+
+The **single change most likely to raise Contribution Quality and Venue Readiness** is a completed, matched language experiment showing that updating user propensity causes a useful communication-action change and lowers cost beyond both the tuned fixed channel and update-off control, using legitimate conditional responses. Further machinery would contribute less.
+
+**Prioritized action items**
+
+1. **CRITICAL:** implement joint \(\eta\) inference and the general-reader mixture; pass the planned tiny enumeration check.
+2. **CRITICAL:** settle the conditional-execution contract, then run the existing matched controls and conditional-menu comparison under misleading replies.
+3. **IMPORTANT:** replace universal dominance with the constrained cooperative criterion; correct the corollary and switch diagnostic.
+4. **IMPORTANT:** complete the one-environment language pilot before expansion. Distinguish demonstrated erasure results from the newly proposed model.
+5. **MINOR:** synchronize code comments, notes, and cost-model qualifications. No additional method component is needed.
+
+**Simplification Opportunities**
+
+- Retain one Bayesian policy and one shared action menu.
+- Drop universal dominance as a requirement.
+- Keep regret as a diagnostic.
+
+**Modernization Opportunities**
+
+The structured reader and measured observation likelihood are sufficient. No additional training, model, or agent module is needed.
+
+**Drift Warning**
+
+No necessary problem drift. W8 introduces avoidable **claim expansion**, rather than solving a different problem. Reverting to constrained non-inferiority preserves the original anchor. Misleading replies must remain in the completed method.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 6 / Faster 5 / Stronger 7 / Cheaper 7 / Broader 6.**
+
+- **F1 novelty:** remaining risk; resolve through the matched communication-decision result.
+- **F2 data-refuted mechanism:** no fatal flaw; cooperative non-inferiority remains unachieved.
+- **F3 evaluation validity — CRITICAL pending:** define conditional execution without hidden-intent assistance.
+- **F4 baseline strength:** repaired in design; execute the fixed and update-off controls.
+
+**Precisely what would support READY:** the corrected specification implemented and checked; valid conditional execution; the planned comparison demonstrating the claimed mechanism; and evidence meeting the original ≥10% improvement against the strongest named baseline, cooperative non-inferiority, and three-environment success condition. A narrower result could still support a useful paper, but should be labeled as a revised claim rather than fulfillment of that anchor.
+
+The independent technical cross-check remains same-family and provisional.
+tokens used
+541,304
+**Verdict: REVISE. Weighted overall: 7.75/10**, up from 6.95.
+
+The **Problem Anchor is preserved**. The proposal now describes one focused, implementable method. Most round-2 concerns have sound resolutions in the specification. The remaining blockers concern implementation, conditional-response scoring, and evidence—not additional modules or a broader method.
+
+This round adds a better proposal, but no new results establishing the revised headline claim. No files were edited.
+
+| Dimension | Score |
+|---|---:|
+| Problem Fidelity | 9 |
+| Method Specificity | 8 |
+| Contribution Quality | 7 |
+| Frontier Leverage | 8 |
+| Feasibility | 8 |
+| Validation Focus | 7 |
+| Venue Readiness | 6 |
+
+**W1–W11 resolution audit**
+
+“Resolved in specification” means the proposed fix is adequate; it does not mean its implementation or empirical validation is complete.
+
+| Item | Assessment | Minimal remaining fix |
+|---|---|---|
+| **W1: general-reader posterior** | **Resolved mathematically.** The mixture representation is correct. | Implement it and the enumeration check. Fit priors through the latent-status likelihood rather than treating reader-corrected counts as observed counts. |
+| **W2: joint \(\eta\) inference** | **Pending, honestly acknowledged.** Current code remains erasure-only. | Implement the joint model and test. Replace “implemented model” in the Anchor Check with “proposed model” meanwhile. |
+| **W3: lookahead versus budget** | **Resolved in specification.** | Use depth \(\min(2,T-t)\) consistently across policies; retain the exact sandbox reference. |
+| **W4: contribution positioning** | **Resolved as positioning.** | Demonstrate the proposed communication advantage; do not restore a novelty claim for factorization. |
+| **W5: fixed-channel controls** | **Adequate design; results pending.** | Run the frozen development-selected comparator and update-off control. Freeze only \(s\)-learning in that control; retain the same \(\eta\) inference. |
+| **W6: adaptation × conditional answers** | **Adequate design; results pending.** | Run the planned factorial comparison, reporting both complementary and substitutive effects. |
+| **W7: conditional burden/execution** | **Partial.** Uniform burden is the right correction, but execution remains ambiguous. | Implement the revised loss and define branch selection without hidden-intent assistance. |
+| **W8: cooperative trade-off** | **Not adequately resolved.** Universal Pareto dominance is an unnecessary stronger claim. | Replace it with constrained population-cost selection under the original 2% cooperative margin. |
+| **W9: language pilot** | **Adequate plan; evidence pending.** | Complete the existing pilot with frozen reader calibration and held-out evaluation. |
+| **W10: thresholds** | **Lemma A repaired; Corollary 1 needs qualification.** | Apply the multi-question and budget corrections below. |
+| **W11: stale artifacts** | **Proposal mostly repaired; source cleanup pending.** | Remove the remaining robust-exactness paragraph and synchronize the notes. Label A5 savings as results under the previous conditional-cost model. |
+
+**The mixture claim checks out**
+
+Assume an independent initial \(\operatorname{Beta}(a_0,b_0)\) prior on \(s\), a joint prior on \((\theta,\eta)\), and the stated stationary channel. Write
+\[
+A_r(\theta,\eta)=\sum_{y\ne\mathrm{NULL}}
+K_\eta(y\mid\theta,q)C(r\mid y),
+\qquad
+N_r=C(r\mid\mathrm{NULL}).
+\]
+The likelihood is
+\[
+sA_r(\theta,\eta)+(1-s)N_r.
+\]
+
+Multiplying a Beta density by \(s\) increments its answered count; multiplying by \(1-s\) increments its NULL count. Equal-count branches share the same Beta density and can be merged into one weighted \((\theta,\eta)\) table. Consequently, **at most \(t+1\) components suffice after \(t\) replies**.
+
+Two implementation details matter:
+
+- \(W_{t,k}(\theta,\eta)\) must preserve dependence between component identity, intent, and error. It is not a scalar mixture independent of a common intent posterior.
+- Normalize jointly over components, intents, and error values.
+
+For prior fitting under general reader confusion, use this same marginal likelihood or EM. Ordinary beta-binomial fitting to hard “corrected counts” is not generally exact.
+
+**Corollary 1 needs a correction to my earlier suggestion**
+
+My last-round statement was insufficiently qualified. The authors followed that suggestion; the correction should be made explicitly.
+
+First, crossing the threshold for one question can cause the agent to ask **another question**. With a fixed candidate set, define
+\[
+\tau=\min_{q:G_q>0}\frac{c(q)}{G_q}.
+\]
+For controlled **one-step decisions**, with the same intent/error belief and terminal menu, a perfect NULL gate, and another question still permitted after the NULL, the switch condition is
+\[
+\frac{a}{a+b+1}\le\tau<\frac{a}{a+b},
+\]
+provided the best terminal action is conditional.
+
+Second, an actual NULL consumes a question. If it exhausts the budget, stopping is forced regardless of propensity. The existing phrase “with one question left” therefore cannot explain the subsequent switch through that inequality.
+
+**Minimal fix — IMPORTANT:** present the corollary as a controlled one-step result. For actual \(H=2\) dialogues, compare adaptive and update-off decisions at the **same post-NULL history and remaining budget**, excluding budget-forced stops. Treat the corollary as explanatory structure rather than an exact predictor of every multi-step switch.
+
+**W8 should return to the original objective**
+
+“Pareto dominance over every fixed channel” is stronger than cooperative non-inferiority and is not generally achievable. A fixed policy that is already optimal for cooperative users cannot be improved on that coordinate; matching its optimum while changing behavior on shared histories may also be impossible.
+
+Use:
+\[
+\min_{\lambda} C_{\mathrm{population}}(\pi_\lambda)
+\quad\text{subject to}\quad
+C_{\mathrm{cooperative}}(\pi_\lambda)
+\le 1.02\,C_{\mathrm{cooperative}}(\pi_{\mathrm{reference}}).
+\]
+
+**Fix — IMPORTANT:** predeclare the cooperative reference, select the adaptive setting and best fixed comparator under the same constraint on development data, and freeze both. Report the frontiers without requiring universal dominance.
+
+If no point satisfies the constraint, reporting the smallest attainable margin is useful—but it means the original success condition remains unmet.
+
+**Conditional execution is the remaining evaluation blocker**
+
+The native [ClarifyBench evaluator](C:/Users/nigel/Desktop/ACL-27/robust-clarify/external/ClarifyBench/simulation/evaluation.py:196) scores concrete tool-call attempts. “Success if the true branch is executed” does not yet explain **who selects that branch and what information they use**.
+
+This is an unresolved evaluation contract, not evidence that leakage has occurred.
+
+**Fix — CRITICAL:** specify branch selection using information actually available during execution. Charge any additional user selection or interaction, including its possible errors. The scorer must not inspect hidden intent and select the correct proposed branch.
+
+If ClarifyBench cannot support such terminal responses, use it for the adaptation comparison and make an already-planned environment with legitimate conditional answers the conditional-response pilot. This preserves the research problem without inventing a new benchmark.
+
+Also rerun A5 under the unconditional burden. Its previous 28–63% savings do not establish savings under the newly specified utility.
+
+**Is the contribution now sharp enough for ACL main?**
+
+It is **sharp enough to organize an ACL main submission around**:
+
+> Reply history changes whether an agent should seek more information or provide a useful conditional response, beyond what a fixed noisy-user model achieves.
+
+That is a focused, clarification-specific empirical contribution. The corrected attribution to BALAF and Bayesian planning is appropriate. The threshold corollary explains the mechanism; it does not supply substantial novelty alone.
+
+The **single change most likely to raise Contribution Quality and Venue Readiness** is a completed, matched language experiment showing that updating user propensity causes a useful communication-action change and lowers cost beyond both the tuned fixed channel and update-off control, using legitimate conditional responses. Further machinery would contribute less.
+
+**Prioritized action items**
+
+1. **CRITICAL:** implement joint \(\eta\) inference and the general-reader mixture; pass the planned tiny enumeration check.
+2. **CRITICAL:** settle the conditional-execution contract, then run the existing matched controls and conditional-menu comparison under misleading replies.
+3. **IMPORTANT:** replace universal dominance with the constrained cooperative criterion; correct the corollary and switch diagnostic.
+4. **IMPORTANT:** complete the one-environment language pilot before expansion. Distinguish demonstrated erasure results from the newly proposed model.
+5. **MINOR:** synchronize code comments, notes, and cost-model qualifications. No additional method component is needed.
+
+**Simplification Opportunities**
+
+- Retain one Bayesian policy and one shared action menu.
+- Drop universal dominance as a requirement.
+- Keep regret as a diagnostic.
+
+**Modernization Opportunities**
+
+The structured reader and measured observation likelihood are sufficient. No additional training, model, or agent module is needed.
+
+**Drift Warning**
+
+No necessary problem drift. W8 introduces avoidable **claim expansion**, rather than solving a different problem. Reverting to constrained non-inferiority preserves the original anchor. Misleading replies must remain in the completed method.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 6 / Faster 5 / Stronger 7 / Cheaper 7 / Broader 6.**
+
+- **F1 novelty:** remaining risk; resolve through the matched communication-decision result.
+- **F2 data-refuted mechanism:** no fatal flaw; cooperative non-inferiority remains unachieved.
+- **F3 evaluation validity — CRITICAL pending:** define conditional execution without hidden-intent assistance.
+- **F4 baseline strength:** repaired in design; execute the fixed and update-off controls.
+
+**Precisely what would support READY:** the corrected specification implemented and checked; valid conditional execution; the planned comparison demonstrating the claimed mechanism; and evidence meeting the original ≥10% improvement against the strongest named baseline, cooperative non-inferiority, and three-environment success condition. A narrower result could still support a useful paper, but should be labeled as a revised claim rather than fulfillment of that anchor.
+
+The independent technical cross-check remains same-family and provisional.

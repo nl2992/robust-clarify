@@ -1,0 +1,266 @@
+% ACL 2027 submission draft. Needs acl.sty / acl_natbib.bst from the official ACL template
+% (https://github.com/acl-org/acl-style-files) copied next to this file.
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times,latexsym,amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\title{When to Stop Asking: Reply-History-Aware Communication Decisions for LLM Clarification}
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Value-of-information (VoI) policies for clarifying questions assume that the user answers, and answers correctly. Users often reply ``not sure'' or give a confident wrong detail. Under such replies, nominal VoI over-asks. In a controlled sandbox it costs 25\% more than an oracle when the answer rate is 0.2, and it is worse than never asking whenever the answer rate is below 0.4. Max-min robust VoI avoids this only by never asking, which costs 58\% more on cooperative users. We propose RA-VoI, which keeps a Bayesian belief over the user's answer rate and error rate alongside the intent. It plans over a menu that includes conditional answers, and it carries the user belief across sessions through outcome feedback. We show that one non-answer flips the decision from asking to stopping exactly when the posterior mean answer rate crosses a closed-form threshold, and that the number of questions spent on a user who never answers does not grow with the question budget. In the sandbox, RA-VoI costs 20--27\% less than nominal VoI from the second session onward and stays within 2\% of nominal VoI on cooperative users. On 26 ClarifyBench tasks with a simulated noisy user, it asks 26\% fewer questions than the benchmark's agent at equal task success, and it behaves exactly like that agent with a cooperative user. With a second backbone it is cheaper than that agent in all five noisy settings we tried. Combined with a persona prompt, it is the cheapest agent in every condition on that backbone. On OR-Clarify, with a planning step shared by all agents, it cuts the asking baseline's decision cost by 17\% under a noisy client on 20 cases.
+\end{abstract}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_teaser.pdf}
+\caption{\textbf{a} A user who cannot answer keeps receiving questions. \textbf{b} Nominal VoI keeps asking, and max-min robust VoI never asks. \textbf{c} RA-VoI lowers its belief about the user's answer rate after a non-answer and switches to a conditional answer once that belief falls below the threshold $\tau$ (Corollary~1).}
+\label{fig:teaser}
+\end{figure*}
+
+\section{Introduction}
+An LLM agent that receives an underspecified request can ask a clarifying question or act on its best guess. VoI and EVPI policies make this choice by comparing the expected loss reduction from a question with the question's cost \citep{dong2026voi,sage2026}. The reduction is computed under the agent's own model of the reply, and that model assumes a cooperative user who knows the answer.
+
+Benchmarks with persona-varied or human-calibrated users contradict this assumption. RegretBench and ClarifyMT-Bench include vague and contradictory personas, and agent rewards drop under them \citep{regretbench,clarifymt}. In Ask2Decide's human sessions, people withheld the correcting fact in 43\% of replies after a wrong plan \citep{ask2decide}.
+
+When replies are unreliable, a policy that assumes reliable replies asks questions that are not worth their cost (Figure~\ref{fig:teaser}b). The obvious fix, optimising against the worst reply channel in a set, collapses to never asking once the set contains a user who rarely answers (Section~\ref{sec:sandbox}). The agent has to learn how the user in front of it replies.
+
+RA-VoI does this with a joint belief over the intent and two user parameters: the probability $s$ that the user answers at all, and the probability $\eta$ that an answer is wrong (Figure~\ref{fig:method}). Non-answers identify $s$ within a dialogue. Wrong answers identify $\eta$ only once an outcome reveals the intent, so RA-VoI carries $(s,\eta)$ across sessions. When asking stops paying, the planner can commit, abstain, or give a conditional answer that covers the remaining intents.
+
+Our contributions are:
+\begin{itemize}
+\item a reply-channel model of clarification with an identifiable user part $(s,\eta)$, and RA-VoI, which plans over ask, answer, conditional answer and abstain under that model;
+\item exact results for when one non-answer stops the questions (Corollary~1), how many questions a non-answering user receives (Proposition~2), and how much nominal VoI loses per question (Proposition~3), each checked numerically on 300 random problems;
+\item a grouped user model in which answer rates depend on the kind of question, with an exact switch rule (Proposition~4), so the agent learns how to ask a returning user and not only whether to ask;
+\item sandbox evidence that cross-session outcome feedback cuts cost by 20--27\% relative to nominal VoI within the 2\% cooperative budget, and ClarifyBench evidence that the RA-VoI gate removes 26\% of questions at equal success.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Value-based clarification.} \citet{dong2026voi} choose questions by net VoI, with the reply distribution predicted by the LLM under the hypothesis that each intent is true. SAGE-Agent ranks aspect questions by EVPI computed under perfect resolution \citep{sage2026}. Information-gain and RL variants follow the same pattern \citep{deng2026,cigask,askbench,dialoggrpo}. All of them model the reply as a function of the intent alone. RA-VoI adds a user term to that model and learns it.
+
+\paragraph{Unreliable users.} RegretBench reports regret under cooperative, vague and contradictory personas \citep{regretbench}. ClarifyMT-Bench defines six personas, and its ClarifyAgent infers the persona with a prompted forecaster before deciding to ask \citep{clarifymt}. Ask2Decide calibrates a simulated operator on 79 human sessions \citep{ask2decide}. These works measure the problem or address it with prompting. We give a decision rule with an explicit belief and compare against a ClarifyAgent-style persona prompt (Section~\ref{sec:cb}).
+
+\paragraph{Bayes-adaptive planning and robustness.} The Beta factorisation of an erasure channel is standard in Bayes-adaptive POMDPs \citep{bapomdp}; we use it as a gate for clarification and derive the switch and count results in Section~\ref{sec:theory}. Robust MDPs optimise against a channel set \citep{robustmdp}. In our setting this collapses to never asking once the set contains a rarely-answering user (Figure~\ref{fig:overasking}).
+\section{Problem: Clarification over an Imperfect Reply Channel}
+Intent $\theta \sim p$; question $q$ with labels $g_q(\theta)$ and cost $c(q)$; terminal menu $\mathcal{A}$ = answer, conditional answer with cover set $S$ and fallback, abstain; loss $L(a,\theta)$.
+A persistent user has answer propensity $s$ and conditional error $\eta$:
+\[
+K(\textsc{null})=1-s,\quad K(g_q(\theta))=s(1-\eta),\quad K(y')=\tfrac{s\eta}{m-1}.
+\]
+Only $s$ is identifiable from unlabelled replies within a dialogue. $\eta$ needs outcome feedback.
+
+\section{RA-VoI}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_method.pdf}
+\caption{RA-VoI. A reader classifies each reply. The joint belief over the answer rate $s$, the error rate $\eta$ and the intent $\theta$ feeds a depth-2 planner over four actions. After execution reveals $\theta$, every past reply is labelled correct, wrong or NULL, and $(s,\eta)$ is updated for the user's next session (dashed).}
+\label{fig:method}
+\end{figure*}
+\paragraph{Belief.} The agent keeps $s\sim\mathrm{Beta}(a,b)$ and $\eta$ on the grid $\{0,0.05,0.15,0.3\}$, jointly with the intent. With a reader confusion matrix $C[r,y]$ the exact posterior after $t$ replies is a $(t{+}1)$-component Beta mixture. With a perfect reader it reduces to $\mathrm{Beta}(a+\#\text{ans},\,b+\#\textsc{null})\times p(\theta,\eta\mid\text{replies})$.
+
+\paragraph{Planning.} The planner runs a depth-2 Bayesian lookahead with receding horizon over four actions: ask a question, answer, give a conditional answer, or abstain. A conditional answer covers a set $S$ of intents with a fallback $a$ and pays a burden $c_{\text{cond}}(|S|-1)$ under every intent. In the sandbox, depth 2 matches the exact depth-3 policy to three decimals (Section~\ref{sec:sandbox}).
+
+\paragraph{Across sessions.} After execution, a tool result or a plan's regret reveals $\theta$. Each past reply is then NULL, correct or wrong, and $\eta$ has the closed-form posterior $\pi(\eta)(1-\eta)^{\#\text{correct}}(\eta/(m-1))^{\#\text{wrong}}$. The next session starts from the updated $(s,\eta)$.
+
+\paragraph{Question-dependent answerability.} Users often answer some kinds of questions and not others. A user may confirm ``a file or a folder?'' but be unable to say ``which format do you need?''. We therefore let each question $q$ belong to a group $g(q)$, such as open or yes/no questions, and give the user a propensity vector $u=(s_1,\dots,s_G)$. The agent keeps an exact belief over $(u,\theta,\eta)$ with $u$ on a grid. Its prior is calibrated on a development population. A non-answer to an open question then lowers the belief for open questions only, and the planner can switch to a yes/no question instead of stopping (Proposition~4). Across sessions the agent carries $u$ and $\eta$, so a returning user who answers only yes/no questions receives them from the first turn.
+
+\paragraph{Gate for LLM agents.} For an LLM agent whose questions are free text, $G_q$ is not available. We apply Corollary~1 directly: the agent may ask while $\mathbb{E}[s]>\tau$, and otherwise it is re-prompted to commit. With the prior $\mathrm{Beta}(1.5,0.5)$ and $\tau=0.6$, one non-answer closes the gate and one answer reopens it.
+
+\section{Theory}\label{sec:theory}
+\begin{lemma}[NULL gate]
+$\mathrm{VoI}(q)=\mathbb{E}[s]\,G_q$, where $G_q = R(p)-\sum_r P(r\mid\text{answered})R(p^{q,r})\ge 0$ does not depend on $(a,b)$.
+\end{lemma}
+\begin{corollary}
+With $\tau=\min_{q:G_q>0}c(q)/G_q$, one NULL flips ask$\to$stop iff $\frac{a}{a+b+1}\le\tau<\frac{a}{a+b}$.
+\end{corollary}
+\begin{proposition}
+A depth-1 agent asks a never-answering user exactly $k^*=\min(T,\max(0,\lceil a/\tau-a-b\rceil))$ questions; a fixed-$s$ planner asks $0$ or $T$.
+\end{proposition}
+\begin{proposition}
+If nominal ($s_{\text{nom}}\ge\mathbb{E}[s]$) asks $q^*$ where the true one-step policy stops, the excess is $c(q^*)-\mathbb{E}[s]G_{q^*}<c(q^*)(1-\mathbb{E}[s]/s_{\text{nom}})$.
+\end{proposition}
+\begin{proposition}[Switch, not stop]
+Let each question $q$ have a group $g(q)$ and the user a propensity vector $u$ independent of $(\theta,\eta)$. Then $\mathrm{VoI}(q)=\mathbb{E}[s_{g(q)}]\,G_q$. If the groups are independent under the prior, a non-answer to a question in group $g$ leaves $\mathbb{E}[s_{g'}]G_{q'}-c(q')$ unchanged for every $q'$ in another group $g'$, whereas a shared-$s$ agent stops once $a/(a+b+1)\le\tau$.
+\end{proposition}
+% Proofs: Appendix A (from notes/theory.md). Numerical checks: 4e-15, 300/300, 73/73; P4 200/200.
+
+\section{Experiments}
+\subsection{Controlled sandbox}\label{sec:sandbox}
+\paragraph{Setup.} The sandbox has 8 intents and three yes/no attribute questions, each costing 2. A wrong answer costs 20, or 60 on one high-stakes intent, and abstaining costs 15. A conditional answer covers two intents for a burden of 3. The budget is $T=3$ questions. Users have a persistent $(s,\eta)$. The development population mixes $s\in\{0.95,0.6,0.15\}$ and $\eta\in\{0,0.1,0.25\}$, and the held-out test population mixes $s\in\{0.95,0.5,0.2\}$ and $\eta\in\{0,0.15,0.3\}$ with different weights. Cooperative users have $s=0.95$ and $\eta=0$. All costs are exact expectations computed by enumerating replies, so they carry no sampling error. RA-VoI hyperparameters (prior mean $m_0=0.75$, strength $\lambda=2$, $\eta$-prior weight $\kappa=0.1$) are selected on the development population, subject to a cooperative cost at most 2\% above nominal VoI, and then frozen.
+
+\paragraph{Nominal VoI over-asks.} Figure~\ref{fig:overasking} shows the cost of a planner that assumes $s=0.9$ when the true answer rate is $\rho$. At $\rho=0.2$ it asks 2.8 questions and costs 16.06 against 12.86 for the oracle (+25\%). It is worse than never asking whenever $\rho<0.4$. Misleading replies add to the loss: +15\% at a misleading rate of 0.1 and +39\% at 0.2. Max-min robust VoI over $\rho\in[0.5,0.9]$ removes the over-asking only by never asking, which costs 10.14 on cooperative users against 6.41 for nominal VoI (+58\%). Minimax regret over a family of plug-in planners has a worst-case regret only 9\% below never asking.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Policy & Test & Coop. & Questions \\
+\midrule
+Never ask / max-min & 10.14 & 10.14 & 0.00 \\
+Nominal VoI ($s=0.9$) & 12.93 & 6.41 & 3.00 \\
+RA-VoI, session 1 & 12.29 & 6.44 & 2.54 \\
+RA-VoI, session 2 & 10.39 & 6.52 & -- \\
+RA-VoI, session 6 & \textbf{9.49} & 6.44 & -- \\
+\midrule
+Per-user oracle & 9.25 & 6.41 & 1.08 \\
+\bottomrule
+\end{tabular}
+\caption{Sandbox decision cost (lower is better) on the held-out test population and on cooperative users. Sessions 2 and 6 carry $(s,\eta)$ forward from outcome feedback. Nominal VoI is the strongest baseline that meets the 2\% cooperative budget.}
+\label{tab:sandbox}
+\end{table}
+
+\paragraph{One session.} Within a single dialogue, RA-VoI costs 12.29 against 12.93 for nominal VoI ($-4.9\%$) at a cooperative cost of 6.44 (+0.4\%; Table~\ref{tab:sandbox}). The gain comes from stopping after non-answers. It grows with the question budget: RA-VoI costs 12.29 at $T=3$, 4 and 5, while nominal VoI rises from 12.93 to 13.88 and 14.68, a gap of $-16.3\%$ at $T=5$ with a cooperative cost of +1.8\% (Figure~\ref{fig:horizon}). Proposition~2 predicts this flat curve. Depth-2 planning matches the exact depth-3 policy (12.293 for both), and the $\eta$ grid moves the cost by at most 0.05.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/fig_horizon.pdf}
+\caption{Test cost against the question budget $T$. RA-VoI spends a fixed number of questions on non-answering users, so its cost does not grow with $T$.}
+\label{fig:horizon}
+\end{figure}
+
+\paragraph{Fixed question caps.} A cap on the number of questions is a strong practical baseline. We sweep the question cost $c$ and compare RA-VoI with nominal VoI limited to one or two questions. At $c=1$ and $c=2$ the caps cost less than single-session RA-VoI on the test population, but they cost 26 to 107\% more than the oracle on cooperative users, where RA-VoI stays within 0.3\%. At $c=3$, RA-VoI beats the one-question cap on both populations (11.57 against 11.85 on test, 8.57 against 9.07 on cooperative users). No single cap is best across $c$, while RA-VoI needs no tuned budget.
+
+\paragraph{The $\eta$ limit.} A confident wrong answer looks like a correct one inside a short dialogue. With every user at $\eta=0.2$, never asking is the oracle (10.14), and single-session RA-VoI costs 15.0. Nominal VoI costs 15.9. Adding ``did you mean X?'' confirmation questions does not change this, because the planner still trusts the answers it receives.
+
+\paragraph{Returning users.} Outcome feedback fixes the $\eta$ limit (Figure~\ref{fig:sessions}). Each user returns for six sessions with a fresh intent, and execution reveals the intent after each one. Carrying $(s,\eta)$ forward cuts the test cost from 12.29 to 10.39 in session 2 ($-19.6\%$ against nominal VoI) and to 9.49 by session 6 ($-26.6\%$). Session 6 is 6.4\% below never asking and 2.6\% above the per-user oracle. Cooperative cost stays within the 2\% budget at every session, at worst +1.7\%. For users with $\eta=0.2$ the cost falls from 15.02 to 10.38, close to the oracle's 10.14. Carrying only $s$ plateaus at 10.82 on the test population, so most of the remaining gain comes from detecting wrong answers.
+
+\subsection{Learning how to ask}\label{sec:answerability}
+\paragraph{Setup.} We add one open question to the sandbox. It has four labels and resolves two intent bits at once, at the same cost as a yes/no question. The open question forms one group and the three yes/no questions form the other. Test users are cooperative $(0.95,0.95)$ for 40\%, answer only yes/no questions $(0.15,0.9)$ for 30\%, and rarely answer anything $(0.2,0.2)$ for 30\%. The shared-$s$ agent receives the same development data collapsed to one $s$ per user, so the comparison isolates the user model.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Users & Policy & S1 & S4 & S6 \\
+\midrule
+Held-out & shared $s$ & 9.87 & 8.86 & 8.68 \\
+         & grouped $u$ & 10.35 & 8.50 & \textbf{8.25} \\
+Yes/no only & shared $s$ & 11.45 & 10.30 & 10.24 \\
+            & grouped $u$ & 10.73 & 9.33 & \textbf{8.97} \\
+No difference & shared $s$ & 9.35 & 8.60 & \textbf{8.43} \\
+              & grouped $u$ & 10.29 & 8.64 & 8.46 \\
+\bottomrule
+\end{tabular}
+\caption{Decision cost by session (S1, S4, S6) when both agents carry their user belief and $\eta$ across sessions. Nominal VoI costs 11.38 on the held-out users and the per-user oracle 7.87.}
+\label{tab:answerability}
+\end{table}
+
+\paragraph{Results.} Within one session the grouped model helps the users it targets: it costs 6.2\% less on users who answer only yes/no questions. On the mixed population it costs 4.8\% more, because telling these users apart from disengaged ones uses a turn of a three-question budget. Across sessions the grouped agent overtakes the shared-$s$ agent from session 3 (Table~\ref{tab:answerability}, Figure~\ref{fig:answerability}). By session 6 it costs 4.9\% less on the held-out population (8.25 against 8.68) and 12.4\% less on yes/no-only users (8.97 against 10.24). On the held-out population this is 27.5\% below nominal VoI and 4.9\% above the per-user oracle. When question types do not differ, the extra flexibility costs at most 0.5\%. Carrying $u$ without $\eta$ backfires on yes/no-only users (11.24 at session 6), because the agent learns to rely on answers that are wrong up to 30\% of the time. This matches the single-propensity result: answer rate and error rate have to be learned together.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_answerability.pdf}
+\caption{Cost by session with question-dependent answerability. The grouped user model (blue) learns which kind of question each user answers and overtakes the shared-$s$ RA-VoI (green) from session 3 on the held-out population (\textbf{a}) and on users who answer only yes/no questions (\textbf{b}). It costs 0.5\% more when question types do not differ (\textbf{c}).}
+\label{fig:answerability}
+\end{figure*}
+
+\subsection{ClarifyBench with a reply-channel wrapper}\label{sec:cb}
+\paragraph{Setup.} We use ClarifyBench's ReAct baseline agent and its user simulator without changes \citep{sage2026}. A wrapper turns the simulator into a noisy user: with probability 0.5 the reply becomes a canned non-answer, and with probability 0.05 it becomes a confident wrong value for the asked detail. The draw is fixed per task. The agent runs on gpt-6.1-sol and the simulator on gpt-6-luna, both through a cached Codex endpoint, so agents that build the same prompt get the same reply and comparisons are paired. We compare the baseline, the RA-VoI gate (prior $\mathrm{Beta}(1.5,0.5)$, $\tau=0.6$), a cap of one question per request, and a ClarifyAgent-style persona prompt \citep{clarifymt}. Decision cost is $10\,(1-\text{coverage success})+\#\text{questions}$. We exclude two tasks whose ground truth contradicts the query, which leaves 26 paired tasks: 12 with no follow-up request and 14 with one.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llccc}
+\toprule
+Agent & User & Cov. & Q/task & Cost \\
+\midrule
+Baseline & coop. & 0.231 & 1.27 & 8.96 \\
+         & noisy & 0.231 & 1.35 & 9.04 \\
+Cap-1    & coop. & 0.231 & 0.92 & 8.62 \\
+         & noisy & 0.231 & 0.92 & 8.62 \\
+Persona  & coop. & 0.269 & 1.46 & 8.77 \\
+         & noisy & 0.231 & 1.04 & 8.73 \\
+RA-VoI   & coop. & 0.231 & 1.27 & 8.96 \\
+         & noisy & 0.231 & \textbf{1.00} & 8.69 \\
+\bottomrule
+\end{tabular}
+\caption{ClarifyBench, 26 paired tasks, one sample per task. Noisy user: $s=0.5$, $\eta=0.1$. Cost $=10(1-\text{coverage})+\#\text{questions}$.}
+\label{tab:cb}
+\end{table}
+
+\paragraph{Results.} The noisy user raises the baseline's questions from 1.27 to 1.35 per task (+6\%) with no change in coverage success (Table~\ref{tab:cb}, Figure~\ref{fig:cb}). On the first 18 tasks the rise was +46\% (0.72 to 1.06), so the size of this effect varies across tasks. RA-VoI asks 1.00 questions under the noisy user, 26\% fewer than the baseline, at the same coverage. Its decision cost is 3.9\% below the baseline. With the cooperative user it matches the baseline on every task. On the 14 one-follow-up tasks the gap in questions is wider: 1.21 for RA-VoI against 1.71 for the baseline. The strongest competitor on cost is the cap of one question per request, at 8.62 under both users ($-4.7\%$ against the baseline under noise). Coverage is flat at 0.23 for every agent except one extra persona success, so on this sample cost differences come only from the number of questions, and a cap loses nothing by removing them. The persona prompt has the lowest cooperative cost (8.77 against 8.96) for the same reason. Separating the gates on cost needs tasks where a second question changes success, which the terse-user and OR-Clarify runs are designed to supply.
+
+\paragraph{Second backbone and stress tests.} We repeat the comparison with gpt-6-luna as agent and user simulator on 28 paired tasks (Table~\ref{tab:cb-luna}). This backbone asks more under the noisy user (1.71 to 2.21 questions) and its coverage is lower (0.07 to 0.25), so its numbers are not comparable with Table~\ref{tab:cb}. RA-VoI is again identical to the baseline with the cooperative user. Under the noisy user it asks 1.00 questions against 2.21 and costs 10.29 against 11.14 ($-7.7\%$). It is cheaper than the baseline in all five noisy settings we tried, by 2\% to 9\%: a terse user who answers only the first detail of a question (10.89 against 11.36), $s=0.3$ (11.00 against 11.96), $s=0.8$ (10.11 against 10.32), $\eta=0.2$ (10.29 against 11.18), and non-answers written by the simulator in its own words (9.86 against 10.89). The last case needs a wider non-answer reader: the original pattern list caught none of the 66 model-written non-answers and the wider one catches all 66, with no change on the standard noisy user.
+
+\paragraph{Gate plus targeting.} On this backbone the persona prompt is a strong competitor (9.00 cooperative, 9.93 noisy), because coverage is the bottleneck and its note to think about the user raises coverage to 0.25. The persona prompt changes which question is asked, and the gate changes whether to ask again, so the two compose. RA-VoI on top of the persona prompt, with the wider reader, is the cheapest agent in every condition we ran. It matches the persona prompt with the cooperative user (9.00). Under the noisy user it costs 9.36, against 9.93 for the persona prompt ($-5.8\%$), 10.18 for the one-question cap ($-8\%$) and 11.14 for the baseline ($-16\%$). It asks 1.14 questions against 2.07 for the persona prompt and keeps more coverage than RA-VoI alone (0.18 against 0.07). With model-written non-answers it also costs 9.36.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+User & Baseline & RA-VoI & +persona \\
+\midrule
+cooperative & 9.93 & 9.93 & \textbf{9.00} \\
+noisy ($s=0.5,\eta=0.1$) & 11.14 & 10.29 & \textbf{9.36} \\
+terse & 11.36 & \textbf{10.89} & -- \\
+$s=0.3,\eta=0.1$ & 11.96 & \textbf{11.00} & -- \\
+$s=0.8,\eta=0.1$ & 10.32 & \textbf{10.11} & -- \\
+$s=0.5,\eta=0.2$ & 11.18 & \textbf{10.29} & -- \\
+LLM-written non-answers$^\dagger$ & 10.89 & 9.86 & \textbf{9.36} \\
+\bottomrule
+\end{tabular}
+\caption{ClarifyBench decision cost with gpt-6-luna as agent and user, 28 paired tasks. +persona is RA-VoI on top of the persona prompt. $^\dagger$With the wider non-answer reader. Under the default noisy user the one-question cap costs 10.18 and the persona prompt 9.93.}
+\label{tab:cb-luna}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_clarifybench.pdf}
+\caption{ClarifyBench on 26 paired tasks. Error bars are standard errors over tasks. RA-VoI removes the extra questions caused by the noisy user and leaves cooperative behaviour unchanged.}
+\label{fig:cb}
+\end{figure*}
+
+\subsection{OR-Clarify: hidden planning requirements}\label{sec:orclarify}
+\paragraph{Setup.} OR-Clarify gives an agent a public brief for an operations-research planning task and withholds 1 to 5 requirements per case, each with a severity (P0, P1 or P2). We use its fixed, fact-bounded user answers behind the same reply channel as on ClarifyBench. A router model maps each question to the requirements it asks about, using the benchmark's own hit rule; it routed 11 of 11 reference questions correctly with no false hits. Decision cost is the loss of each unresolved requirement (10, 5 or 2 by severity) plus 1 per question. This pilot uses gpt-6-luna for the agent, the simulator and the router.
+
+\paragraph{Pilot results.} On 10 paired cases with 18 hidden requirements, RA-VoI asks 1.4 questions per case under the noisy client against 1.8 for the baseline ($-22\%$) and resolves the same requirements, so its cost is 3.7\% lower (10.5 against 10.9). With the clean client it is identical to the baseline. A one-question cap is cheaper still (9.8), because this agent model asks about requirements that are not withheld: only 40\% of the baseline's questions hit a hidden requirement even with the clean client. Targeting, not the reply channel, limits what asking can gain here. The ClarifyAgent-style persona prompt targets better (hit rate 0.47) and is cheapest with the clean client (8.1). Under the noisy client its hit rate stays high (0.55), but it does not follow up after a non-answer, so it resolves almost nothing and costs 11.2. This is the case that question-dependent answerability addresses: after a non-answer to an open question, ask a closed one instead of stopping (Section~\ref{sec:answerability}). We therefore add a planning step shared by all agents, which lists the requirements missing from the brief before the dialogue, and report the hit rate next to cost.
+
+\paragraph{With a shared planning step.} The planning step is one extra model call, identical for every agent, that lists up to six requirements missing from the brief. It makes every asking agent ask more, 5.1 to 5.6 questions per case with the clean client, which costs little with a clean client and a lot under noise. We report it on 20 paired cases (36 hidden requirements). Under the noisy client the baseline asks 6.35 questions and costs 14.15. With the same step, RA-VoI asks 3.15 questions and costs 11.7 ($-17\%$), and with the clean client it is identical to the baseline (10.4). On the first 10 cases the gap was 23\% (10.3 against 13.4). The one-question cap is the cheapest agent here (10.05 clean, 10.8 noisy), because each of this model's planned questions resolves about one requirement or fewer. Among the agents that ask more than once, RA-VoI and its switching variant have the lowest cost under noise (Figure~\ref{fig:or}).
+
+\paragraph{Open-hard client and the switch rule.} We also simulate a client who answers closed questions with probability 0.9 and open ones with probability 0.3 ($\eta=0.1$). We test the switch rule of Proposition~4 with an agent that combines persona targeting with the RA-VoI gate. After an open question gets a non-answer, it re-asks the same requirement as a closed question, with candidate values from the planning step. On 20 cases with the planning step and the default noisy client, it resolves 11 requirements against 9 for RA-VoI at the same cost (11.7), and it beats the persona prompt (12.3). On the open-hard client the persona prompt is cheapest (12.0), followed by the switching agent (12.3), RA-VoI (12.75) and the baseline (12.85). The closed follow-up now recovers requirements, but each recovery costs a question, so the switch improves recovery more than cost on this backbone.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_orclarify.pdf}
+\caption{OR-Clarify with gpt-6-luna for agent, user and router. Error bars are standard errors over cases. \textbf{a, b} With a planning step shared by all agents (20 paired cases), RA-VoI halves the baseline's questions under the noisy client and keeps its clean-client cost. \textbf{c} Without the step (10 cases), targeting limits what any agent gains from asking.}
+\label{fig:or}
+\end{figure*}
+
+\section{Limitations}\label{sec:limits}
+Within one short dialogue, $\eta$ is not identifiable: with three independent yes/no questions every answer pattern is consistent, so RA-VoI needs outcome feedback from earlier sessions to protect against confident wrong answers. Users with $\eta\ge 0.2$ cost RA-VoI 15.0 in the first session against 10.1 for never asking. The non-answer reader is a pattern matcher. Our first pattern list missed every non-answer the simulator wrote in its own words. A wider list catches all 66 we logged, but it is tuned on that sample, and real users will need a model-based reader with a confusion model. All ClarifyBench users are LLM simulators wrapped by our channel, results use one sample per task with two backbones of the same family, and task success does not change across agents on the 26 tasks, so those results show lower interaction cost at equal success.
+
+\bibliography{refs}
+\appendix
+\section{Proofs}\label{app:proofs}
+Throughout, the reader is perfect, $s\sim\mathrm{Beta}(a,b)$ is independent of $(\theta,\eta)\sim p$, and $R(p)$ is the minimum expected terminal loss over the menu. $R$ is concave in $p$ as a minimum of linear functions. The reader-confusion case is handled exactly in code but is not covered by these closed forms.
+
+\paragraph{Lemma 1.} The reply class (NULL or answered) has probability $1-s$ whatever $(\theta,\eta)$ is, so a NULL leaves the $(\theta,\eta)$ belief unchanged. Given an answer, the label distribution depends only on $(\theta,\eta)$, so $P(r\mid\text{answered})$ and the posterior $p^{q,r}$ do not involve $s$. Hence
+\[
+\mathbb{E}[R(\text{after})]=(1-\mathbb{E}[s])R(p)+\mathbb{E}[s]\textstyle\sum_r P(r\mid\text{answered})R(p^{q,r}),
+\]
+and subtracting from $R(p)$ gives $\mathbb{E}[s]G_q$. $G_q\ge 0$ follows from the concavity of $R$ and Jensen's inequality. \qed
+
+\paragraph{Corollary 1.} By Lemma 1, asking some $q$ is worth its cost iff $\mathbb{E}[s]>c(q)/G_q$ for some $q$, that is, iff $\mathbb{E}[s]>\tau$. After a NULL the posterior is $\mathrm{Beta}(a,b+1)$ with mean $a/(a+b+1)$, while $p$ and hence every $G_q$ and $\tau$ are unchanged. The decision flips iff the mean crosses $\tau$, which is the stated interval. \qed
+
+\paragraph{Proposition 2.} After $j$ NULLs, $p$ is the initial belief, so $\tau$ is fixed, and $\mathbb{E}[s]=a/(a+b+j)$. The agent asks at step $j$ iff $a/(a+b+j)>\tau$, that is, iff $j<a/\tau-a-b$. The condition is monotone in $j$, so the agent asks at exactly the steps $j=0,\dots,k^*-1$, capped by $T$. A fixed-$s$ planner sees the same $\mathbb{E}[s]$ at every step and makes the same choice $T$ times. \qed
+
+\paragraph{Proposition 3.} Under the true belief, asking $q^*$ costs $c(q^*)-\mathbb{E}[s]G_{q^*}\ge 0$ more than stopping (Lemma 1), and this is nonnegative because the true policy stops. The nominal planner asks, so $s_{\text{nom}}G_{q^*}>c(q^*)$, which gives $G_{q^*}>c(q^*)/s_{\text{nom}}$. Substituting gives the bound. \qed
+
+\paragraph{Proposition 4.} The proof of Lemma 1 goes through with $s$ replaced by $s_{g(q)}$, because the reply class still has probability $1-s_{g(q)}$ whatever $(\theta,\eta)$ is. A non-answer to group $g$ multiplies the weight of each type $u$ by $1-s_g$. Under an independent prior this factor changes only the marginal of $s_g$, so $\mathbb{E}[s_{g'}]$ is unchanged, and the $(\theta,\eta)$ belief is unchanged by step 1 of Lemma 1. Hence $\mathbb{E}[s_{g'}]G_{q'}-c(q')$ is unchanged for every $q'$ in $g'$. The shared-$s$ statement is Corollary 1. On 200 random problems the factorisation holds to $5\times10^{-15}$ and the invariance holds in all cases. \qed
+
+\paragraph{Numerical checks.} On 300 random problems, Lemma 1 holds to $4\times10^{-15}$, Corollary 1 and Proposition 2 agree with exact enumeration in 300 of 300 cases, and the bound in Proposition 3 holds in all 73 cases where nominal VoI over-asks (Figure~\ref{fig:theory}). In 34 of the 95 problems where the agent starts by asking, RA-VoI stops before the horizon while the fixed-$s$ planner asks until $T$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_theory.pdf}
+\caption{\textbf{a} Posterior mean answer rate against consecutive non-answers (Proposition 2). \textbf{b} Nominal VoI's one-step excess cost against the bound of Proposition 3 on 73 over-asking cases.}
+\label{fig:theory}
+\end{figure}
+\end{document}

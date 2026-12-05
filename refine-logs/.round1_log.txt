@@ -1,0 +1,2762 @@
+OpenAI Codex v0.171.0-alpha.13.2
+--------
+workdir: C:\Users\nigel\Desktop\ACL-27\robust-clarify
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a220c9-b36f-71a0-94b8-c1de73785d6a
+--------
+user
+Read the review bundle at C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/codex_round_1_review_bundle.md and follow all instructions in it.
+
+codex
+I’ll read the review bundle and follow its instructions.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Content -Raw -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\codex_round_1_review_bundle.md'" in C:\Users\nigel\Desktop\ACL-27\robust-clarify
+ exited -1 in 0ms:
+Failed to create unified exec process: CreateProcessWithLogonW failed: 267
+2026-11-28T06:13:46.052293Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"Failed to create unified exec process: CreateProcessWithLogonW failed: 267\")" }
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\codex_round_1_review_bundle.md'" in C:\Users\nigel
+ succeeded in 749ms:
+You are a senior reviewer for a top NLP/ML venue (ACL / NeurIPS level). This is an early-stage, method-first research proposal targeting ACL 2027 (Dialogue and Interactive Systems).
+Your job is NOT to reward extra modules, contribution sprawl, or a giant benchmark checklist.
+Your job IS to stress-test whether the proposed method:
+(1) still solves the original anchored problem,
+(2) is concrete enough to implement,
+(3) presents a focused, elegant contribution,
+(4) uses foundation-model-era techniques appropriately when they are the natural fit.
+
+Review principles:
+- Prefer the smallest adequate mechanism over a larger system.
+- Penalize parallel contributions that make the paper feel unfocused.
+- If a modern LLM route would clearly produce a better paper, say so concretely. If the proposal is already modern enough, do NOT force trendy components.
+- Do not ask for extra experiments unless they are needed to prove the core claims.
+- Be adversarial about novelty: Bayes-adaptive POMDPs, robust MDPs (Nilim & El Ghaoui 2005; Iyengar 2005), minimax-regret decision rules, and VoI-based clarification (Dong et al. ACL 2026, arXiv 2601.06407; SAGE-Agent, ACL Findings 2026) are known. Judge whether what is left is a real contribution.
+- Check the math claims in the proposal (the "collapse result", the factorisation under truthful-or-NULL replies, the regret hedge) for correctness and for whether they are trivial.
+
+Read these files yourself (read-only):
+- Proposal: C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/round-0-initial-proposal.md   <- the thing under review
+- Framing pass that preceded it (hkustdial tech-paper-template + idea-evaluator): C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/hkustdial-framing.md
+- Context: C:/Users/nigel/Desktop/ACL-27/robust-clarify/PLAN.md, C:/Users/nigel/Desktop/ACL-27/robust-clarify/notes/novelty.md, C:/Users/nigel/Desktop/ACL-27/robust-clarify/notes/env_audit.md
+- Evidence: C:/Users/nigel/Desktop/ACL-27/robust-clarify/experiments/figures/fig1_overasking.csv (Phase-1 sandbox results), code in C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/ (dp.py, channels.py, voi.py, sandbox.py)
+
+Read the Problem Anchor first. If your suggested fix would change the problem being solved, call that out explicitly as drift instead of treating it as a normal revision request.
+
+Score these 7 dimensions from 1-10:
+1. Problem Fidelity
+2. Method Specificity (interfaces, representations, estimation procedure, inference path concrete enough to implement?)
+3. Contribution Quality (one dominant mechanism-level contribution with real novelty and parsimony?)
+4. Frontier Leverage (LLM primitives used where they are the right tool, not forced?)
+5. Feasibility (with the stated resources and data?)
+6. Validation Focus (minimal but sufficient experiments?)
+7. Venue Readiness (sharp and timely enough for ACL main?)
+
+OVERALL SCORE (1-10), weighted: Problem Fidelity 15%, Method Specificity 25%, Contribution Quality 25%, Frontier Leverage 15%, Feasibility 10%, Validation Focus 5%, Venue Readiness 5%.
+
+For each dimension scoring < 7: the specific weakness; a concrete method-level fix; priority CRITICAL / IMPORTANT / MINOR.
+
+Then add:
+- Simplification Opportunities (1-3, or NONE)
+- Modernization Opportunities (1-3, or NONE)
+- Drift Warning (NONE or explanation)
+- hkustdial idea-evaluator cross-check: a one-line score for Higher / Faster / Stronger / Cheaper / Broader and any fatal flaw (F1 novelty, F2 data-refuted mechanism, F3 evaluation validity, F4 baseline strength) you think is CRITICAL.
+- Verdict: READY / REVISE / RETHINK
+  READY: overall >= 9, no meaningful drift, one focused dominant contribution, no complexity bloat.
+  REVISE: promising but not at READY bar.
+  RETHINK: core mechanism or framing fundamentally off.
+
+Output in Markdown. Do not edit any files.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\round-0-initial-proposal.md' -TotalCount 240" in C:\Users\nigel
+ succeeded in 324ms:
+# Research Proposal: Asking Users Who Don't Answer: Reliability-Adaptive Value of Information for LLM Clarification
+
+## Problem Anchor
+- **Bottom-line problem:** An LLM agent must choose among answering, asking a clarifying question, giving a conditional answer, or abstaining. It has to do this when its belief about the user's intent *and* its model of how the user will reply (the response channel K) are both unreliable.
+- **Must-solve bottleneck:** VoI/EVPI clarification policies (Dong et al. ACL 2026; SAGE-Agent ACL Findings 2026) score questions with the agent's own cooperative reply model. When real users give non-answers or wrong answers, these policies over-ask and pay more total decision cost. The standard robust fix (maxâ€“min over a channel set) removes asking entirely.
+- **Non-goals:** a new benchmark; post-training or RL of the LLM; modelling *why* users are unreliable (psychology); open-ended question generation (we reuse the question generator of the base agent); heavy POMDP theory for its own sake.
+- **Constraints:** ACL 2027 (Dialogue & Interactive Systems). API LLMs only, with no GPU training. CPU sandbox. About 40% of one researcher's effort. Data: ClarifyBench (local), AskBench/OR-Clarify (HF, fetched locally), RegretBench personas (GitHub). There is no human study unless it is cheap.
+- **Success condition:** On at least 3 environments, under reply channels the policy was not tuned on (independent persona simulators), the method shows (a) â‰¥10% lower end-to-end decision cost than the strongest of nominal VoI / SAGE / ClarifyAgent, (b) no loss (non-inferiority) when users are cooperative, and (c) the gain does not come from simply asking more or abstaining more.
+
+## Technical Gap
+Current pipeline: b(Î¸) comes from sampled interpretations, and KÌ‚(y|Î¸,q) is the LLM's predicted reply "if Î¸ were true". The policy picks argmax_q VoI(q) âˆ’ c(q) and stops when this is â‰¤ 0. The failure point is that the value of a question scales with the probability that the reply is informative. KÌ‚ fixes that probability near 1, so every question looks worth asking.
+
+Phase-1 sandbox (8 intents, 3 yes/no questions, horizon 3, ask cost 2, wrong-answer loss 20; `experiments/figures/fig1_overasking.csv`):
+- Under truthful-or-NULL replies with true Ï = 0.2, nominal VoI (assuming Ï = 0.9) always asks 3 questions. Its cost is 15.75 vs 12.86 for the oracle (never ask), which is **+22%**.
+- With misleading replies at Î¼ = 0.1, nominal costs 13.73 vs 10.48 for the oracle that knows K, which is **+31%**.
+- **Maxâ€“min robust DP** over Ï âˆˆ [0.2, 0.9] (or Ï âˆˆ [0.5, 0.9], Î¼ âˆˆ [0, 0.3]) never asks. Its cost is 12.86 at every grid point. That is safe, but it forfeits the 1.4â€“2.4 cost units the oracle gains by asking when users are reasonably reliable.
+
+Why naive fixes fail:
+- Lowering a global ÏÌ‚ trades over-asking on bad users for under-asking on good ones.
+- Prompting the LLM to "consider whether the user will answer" (ClarifyAgent's Forecaster) has no value calculation behind it.
+- Maxâ€“min robustness is dominated by the worst channel in the set, and that channel makes every question worthless.
+
+The missing mechanism is that **reliability is not a fixed nuisance to be hedged; it is partly observable from the dialogue.** A NULL/hedged reply is visible. A misleading reply is not directly visible, but it shows up as inconsistency across answers and with the prior.
+
+## Method Thesis
+- **One-sentence thesis:** Clarify with the value of information computed under a *learned, per-user posterior over the response channel*. The posterior combines a population prior over reliability with the user's own non-answers in this dialogue, and the policy hedges only the reliability component that the dialogue cannot reveal, using regret rather than worst-case cost.
+- **Smallest adequate intervention:** it replaces one input to an existing VoI/EVPI policy (KÌ‚ becomes E[K | dialogue] plus a regret hedge). The question generator, belief estimator and answerer are reused unchanged.
+- **Why timely:** LLM agents are being deployed with VoI/EVPI-style ask policies (SAGE, Dong et al.), and 2026 benchmarks (RegretBench, ClarifyMT, Ask2Decide) document that simulated users are over-cooperative. The LLM is also what makes reading reliability signals from free-text replies possible.
+
+## Contribution Focus
+- **Dominant contribution:** Reliability-Adaptive VoI (RA-VoI), a drop-in replacement for the reply model in VoI/EVPI clarification. It plans over the joint belief on (intent, reliability), with a population prior learned by empirical Bayes and a minimax-regret hedge over the unidentifiable misleading rate.
+- **Supporting contribution (analysis):** (i) the *collapse result*: under any channel set containing a fully uninformative channel, maxâ€“min robust clarification never asks. (ii) An over-asking bound for nominal VoI that is linear in Ï_assumed âˆ’ Ï_true. (iii) A structural result: when replies are truthful or NULL, the intent posterior is Ï-free and the reliability posterior depends only on (#NULL, #answered). The Bayes-adaptive DP is therefore exact on a tiny augmented state.
+- **Explicit non-contributions:** a new benchmark; RL training; the calibrated severe-error guarantee (RC-5 in PLAN.md, moved to the appendix/optional); multi-step robust DP beyond horizon 3.
+
+## Proposed Method
+### Complexity Budget
+- **Frozen / reused:** the base LLM (question generation, interpretation sampling â†’ b(Î¸), answer generation), and SAGE/Dong VoI scoring code paths.
+- **New components (none trainable by gradient):**
+  1. Reply reader: the same LLM, prompted to output (answer label or NULL/hedge, confidence). It is calibrated by isotonic regression on held-out simulator dialogues.
+  2. Reliability prior: Beta(Î±, Î²) over Ï and a small grid/Beta over Î¼. It is fit by empirical Bayes (marginal likelihood) on logged dialogues from a *development* simulator family, with an optional covariate (task domain).
+- **Intentionally not used:** RL fine-tuning of the asker; learned neural user models; a full robust POMDP over arbitrary KL balls; conformal/LTT calibration in the main method.
+
+### System Overview
+```
+user query â”€â”€> LLM samples interpretations â”€â”€> b(Î¸)
+                                               â”‚
+dialogue so far â”€â”€> reply reader â”€â”€> (labels, NULL flags, conf) â”€â”€> posterior p(Ï, Î¼ | dialogue)
+                                               â”‚
+for each candidate q (from base agent):        â–¼
+   RA-VoI(q) = E_{Ï,Î¼ ~ p}[ VoI(q; b, K_{Ï,Î¼}) ]  âˆ’ regret hedge over Î¼  âˆ’ c(q)
+                                               â”‚
+action = argmin over {answer, conditional answer, abstain, ask q*}  (horizon â‰¤ 3 lookahead DP)
+```
+
+### Core Mechanism
+- **Channel family:** K_{Ï,Î¼}(y|Î¸,q) gives the truthful label with prob. Ï, a uniform wrong label with prob. Î¼, and NULL with prob. 1âˆ’Ïâˆ’Î¼. Impatience is Ï_t = ÏÂ·Î´^t (as in `channels.py`).
+- **Belief state:** (b(Î¸), p(Ï,Î¼)). After a reply y to q:
+  - p(Î¸,Ï,Î¼ | y) âˆ b(Î¸) p(Ï,Î¼) K_{Ï,Î¼}(y|Î¸,q).
+  - With Î¼ = 0 this factorises: a NULL leaves b unchanged and multiplies p(Ï) by (1âˆ’Ï); an answer conditions b on the label and multiplies p(Ï) by Ï. The sufficient statistic is then (b, n_null, n_ans).
+- **Decision rule:** a finite-horizon (â‰¤ 3) Bayes-adaptive DP on this state, which extends `dp.py`. For Î¼, which a single dialogue cannot identify, choose the action minimising max over Î¼ âˆˆ [0, Î¼Ì„] of [V_Ï€(Î¼) âˆ’ V*(Î¼)] (minimax regret relative to the Î¼-oracle). Using regret rather than cost is what prevents the collapse to never-ask.
+- **Why this is the main novelty:** it is the clarification-specific structure (observable NULLs make Ï learnable within 1â€“3 turns; Î¼ is hedged by regret) that turns a textbook Bayes-adaptive/robust POMDP into a cheap, exact drop-in for LLM VoI agents.
+
+### Modern Primitive Usage
+- **LLM as reply reader:** it maps a free-text reply to the channel's observation alphabet (label / NULL / hedge with confidence), which is the interface between language and the decision model. Without it, the method only applies to multiple-choice replies.
+- **LLM as belief and question source:** reused from the base agent.
+- No LLM is used as a planner. Planning is exact DP on a small state, which is the point.
+
+### Integration
+RA-VoI wraps the base agent's ask/answer decision. On ClarifyBench it replaces SAGE's EVPI stopping/selection rule while keeping its aspect-structured questions. On AskBench/OR-Clarify it wraps a Dong-style VoI agent. The candidate-question and answer modules are unchanged.
+
+### Training Plan
+No gradient training.
+- Fit (Î±, Î², Î¼Ì„) by empirical Bayes on development dialogues (persona family A).
+- Calibrate the reply reader on 200â€“500 labelled replies (simulator ground truth gives the labels for free).
+- Evaluate on held-out persona families B/C (RegretBench, ClarifyMT) without refitting.
+
+### Failure Modes and Diagnostics
+- **Prior mismatch across populations:** compare against the oracle-K policy and report the gap. The regret hedge bounds the damage.
+- **Reply reader errors** (calling a real answer NULL): ablate with gold labels to separate reader error from policy error.
+- **No headroom** (oracle â‰ˆ never-ask, as when Ï â‰¤ 0.35 in the sandbox): report where asking has no value, and claim non-inferiority there.
+
+### Novelty and Elegance Argument
+- **Closest work:** Dong et al. (VoI, cooperative K, one-step); SAGE (EVPI with perfect resolution); ClarifyAgent (prompted persona forecaster); robust/Bayes-adaptive POMDPs (generic).
+- **Difference:** (a) the channel is a latent learned from the dialogue, not assumed; (b) regret hedging over the unidentifiable part; (c) exactness from the NULL-observability structure. It is one mechanism (the reply model) changed in one place.
+
+## Claim-Driven Validation Sketch
+### Claim 1: RA-VoI lowers end-to-end decision cost under unreliable users without hurting cooperative users.
+- **Minimal experiment:** sandbox + ClarifyBench_A + one of AskBench/OR-Clarify, with channel-wrapped simulators (Ï, Î¼ grid) plus held-out persona simulators.
+- **Baselines / ablations:** nominal VoI (Dong), SAGE EVPI, ClarifyAgent, maxâ€“min robust, fixed-ÏÌ‚ VoI tuned on dev, oracle-K.
+- **Metric:** total decision cost (loss + ask cost), with questions per task and severe-failure rate alongside.
+- **Expected evidence:** RA-VoI closes most of the nominal-to-oracle gap, does not collapse like maxâ€“min, and matches nominal under oracle users.
+
+### Claim 2: The gain comes from learning reliability within the dialogue, not from a better global constant.
+- **Minimal experiment:** heterogeneous user populations (mixtures of Ï).
+- **Ablations:** RA-VoI vs best fixed ÏÌ‚; RA-VoI without the in-dialogue update (prior only); without the regret hedge (Î¼ = 0 assumed).
+- **Metric:** decision cost and the questions-asked curve after the first NULL.
+- **Expected evidence:** the in-dialogue update matters most for mixed populations, and the regret hedge matters when Î¼ > 0.
+
+## Experiment Handoff Inputs
+- **Must-prove claims:** C1, C2.
+- **Must-run ablations:** in-dialogue update off; regret â†’ maxâ€“min; reader â†’ gold labels; fixed ÏÌ‚.
+- **Critical datasets / metrics:** ClarifyBench_A (programmatic), AskBench or OR-Clarify, RegretBench personas, and decision cost.
+- **Highest-risk assumptions:** (1) LLM replies have enough NULL/hedge signal to read; (2) a population prior transfers across simulator families; (3) there is real headroom between never-ask and oracle on actual benchmarks.
+
+## Compute & Timeline Estimate
+- GPU-hours: 0 (API models).
+- API cost: about 3 envs Ã— 4 backbones Ã— ~10 policies Ã— ~300 tasks Ã— ~4 calls. Run the sandbox first, then one backbone.
+- Timeline: 1 week sandbox/method; 2â€“3 weeks benchmarks; 1 week writing.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\PLAN.md'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command '$taskPaths = @('"'C:\\AGENTS.md','C:\\Users\\AGENTS.md','C:\\Users\\nigel\\AGENTS.md','C:\\Users\\nigel\\Desktop\\AGENTS.md','C:\\Users\\nigel\\Desktop\\ACL-27\\AGENTS.md','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\AGENTS.md'); foreach ("'$taskPath in $taskPaths) { if (Test-Path -LiteralPath $taskPath) { Write-Output $taskPath; Get-Content -Raw -Encoding UTF8 -LiteralPath $taskPath } }; rg --files -g AGENTS.md '"'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\.codex\\skills\\research-review\\SKILL.md'" in C:\Users\nigel
+ succeeded in 0ms:
+---
+name: "research-review"
+description: "Get a deep critical review of research from a fresh Codex agent or a selected Gemini, Grok, or Claude Code reviewer. Use when user says \"review my research\", \"help me review\", \"get external review\", or wants critical feedback on research ideas, papers, or experimental results."
+---
+
+# Research Review with a Selectable Reviewer
+
+> **Codex assurance:** the fresh base reviewer is same-family. Record
+> `review_independence: same-family` and `acceptance_status: provisional` in
+> traces and deliverables. A selected reviewer can record cross-family accepted
+> only after a completed, in-scope positive review with actual different model
+> families; an unavailable reviewer is BLOCKED, never a fabricated PASS.
+
+Get a multi-round critical review of research work from an external LLM with maximum reasoning depth.
+
+## Constants
+
+- REVIEWER_MODEL = `gpt-6-astra` — Model used via a secondary Codex agent, reasoning effort `ultra` (deep-audit tier). Must be an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`)
+- **REVIEWER_BACKEND = `codex`** — Default: a fresh Codex reviewer at the deep-audit tier (`ultra`). Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host codex --tier deep`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every call below; legacy `oracle-pro` rules remain in `reviewer-routing.md`.
+
+## Context: $ARGUMENTS
+
+## Prerequisites
+
+- The selected review tool must be available. Native Codex uses authorized `spawn_agent` and `send_input`; MCP routes use their own first/reply tools.
+- If the selected reviewer is unavailable, record `REVIEW_UNAVAILABLE`. The executor reviewing itself does not satisfy the fresh-reviewer requirement.
+
+## Workflow
+
+### Step 1: Gather Research Context
+Before calling the external reviewer, compile a comprehensive briefing:
+1. Read project narrative documents (e.g., STORY.md, README.md, paper drafts)
+2. Read any memory/notes files for key findings and experiment history
+3. Identify: core claims, methodology, key results, known weaknesses
+
+### Step 2: Initial Review (Round 1)
+Save the resolved route and its session id/cwd. Send the following substantive
+prompt through the selected first-call tool, with primary artifact paths inside
+the review workspace. The native Codex example uses ultra reasoning:
+
+```
+spawn_agent:
+  model: gpt-6-astra
+  reasoning_effort: ultra
+  message: |
+    [Original research question, author claims, specific questions, and primary
+    artifact/raw-result paths. Read those files to check the claims yourself.]
+    Please act as a senior ML reviewer (NeurIPS/ICML level). Start from the
+    assumption that the work is broken somewhere — your job is to find where.
+    Be adversarial. Trust nothing the author tells you — verify everything
+    yourself. Identify:
+    1. Logical gaps or unjustified claims
+    2. Missing experiments that would strengthen the story
+    3. Narrative weaknesses
+    4. Whether the contribution is sufficient for a top venue
+
+    === SCOPE LIMITS (these bound what you PROPOSE, never what you look for) ===
+    Report anything that is actually wrong here — including a rare-looking case, if
+    this repo actually produces it. Then keep the fix in scope:
+    1. This is a RESEARCH-WORKFLOW tool, not a security paper. Verification is
+       welcome; over-defense is not. Assume a cooperating operator on their own
+       machine — a malicious local user is NOT in the threat model.
+    2. Do NOT propose SHA / hash / content-fingerprint / digest-binding schemes.
+       Reporting a real defect in hashing code that already exists is fine.
+    3. NO speculative machinery: do not add feature flags, migration frameworks,
+       compat layers, wrappers, pins, or similar mechanisms unless evidence shows
+       a current repo defect they fix or an explicit existing invariant they must
+       preserve. "Load-bearing", "compatibility", and "not scaffolding" are labels,
+       not evidence. Point to the failing path/artifact or invariant, and check the
+       proposal's factual premises, such as whether a named package version exists.
+    4. NO corner-case obsession: exotic encodings, symlink races, RTL text and
+       millisecond races are out of scope unless you can show the case arises here.
+    5. Where a rubric or checklist is genuinely needed, do not over-mechanize
+       judgement. A clear sentence a human reads beats a scored table nobody
+       maintains.
+    Exception: code that runs remote commands, starts a network service, or installs
+    an MCP server runs on the user's machine with their credentials — trust-boundary
+    findings there are in scope and the default is strict.
+    Say plainly when something is correct. Do not manufacture findings.
+    Be brutally honest. If, after genuinely trying to break it, the work
+    holds up and is ready, say so clearly.
+```
+
+### Step 3: Iterative Dialogue (Rounds 2-N)
+Use the selected continuation tool with the saved session id. Preserve its
+model and cwd; for native Codex this is `send_input`:
+
+```text
+send_input:
+  target: [saved reviewer id from Step 2]
+  message: |
+    Please continue the review using the revised materials below.
+
+    Revised files:
+    - /absolute/path/to/file1
+    - /absolute/path/to/file2
+
+    Focus on unresolved weaknesses and whether the revision actually fixed them.
+```
+
+For each round:
+1. **Respond** to criticisms with evidence/counterarguments
+2. **Ask targeted follow-ups** on the most actionable points
+3. **Request specific deliverables**: experiment designs, paper outlines, claims matrices
+
+Key follow-up patterns:
+- "If we reframe X as Y, does that change your assessment?"
+- "What's the minimum experiment to satisfy concern Z?"
+- "Please design the minimal additional experiment package (highest acceptance lift per GPU week)"
+- "Please write a mock NeurIPS/ICML review with scores"
+- "Give me a results-to-claims matrix for possible experimental outcomes"
+
+### Step 4: Convergence
+Stop iterating when:
+- Both sides agree on the core claims and their evidence requirements
+- A concrete experiment plan is established
+- The narrative structure is settled
+
+### Step 5: Document Everything
+Save the full interaction and conclusions to a review document in the project root:
+- Round-by-round summary of criticisms and responses
+- Final consensus on claims, narrative, and experiments
+- Claims matrix (what claims are allowed under each possible outcome)
+- Prioritized TODO list with estimated compute costs
+- Paper outline if discussed
+
+Update project memory/notes with key review conclusions.
+
+If `— composed: <canonical-report-path>` is explicitly present, fold consensus,
+claims matrix, TODOs, and trace links into that report instead of writing a
+standalone review document. Without the directive, write the standalone review
+as documented; never infer composed mode from an existing file. `— standalone`
+always wins. See
+[`output-composition.md`](../shared-references/output-composition.md).
+
+### Step 6: Review Tracing
+
+Save a trace for every reviewer call following `../shared-references/review-tracing.md`. Record the resolved route, session id/cwd, requested and actual reported model/effort, prompt, raw response, decisions, and action items. Check successful completion and required file coverage before assigning a verdict. Record model-family independence and acceptance using `reviewer-backends.md`; agreement alone does not establish cross-family acceptance.
+
+## Key Rules
+
+- For the default Codex route, use `model: gpt-6-astra` + `reasoning_effort: ultra` (deep-audit tier; capability fallback per `reviewer-routing.md`, never below `xhigh`). Other selected routes use their resolved model/effort.
+- Provide comprehensive context and primary files in Round 1; require artifact-grounded verification. An unreadable file is missing evidence.
+- Be honest about weaknesses — hiding them leads to worse feedback
+- Push back on criticisms you disagree with, but accept valid ones
+- Focus on ACTIONABLE feedback — "what experiment would fix this?"
+- Document the agent id for potential future resumption
+- The review document should be self-contained (readable without the conversation)
+
+## Prompt Templates
+
+### For initial review:
+"I'm going to present a complete ML research project for your critical review. Please act as a senior ML reviewer (NeurIPS/ICML level)..."
+
+### For experiment design:
+"Please design the minimal additional experiment package that gives the highest acceptance lift per GPU week. Our compute: [describe]. Be very specific about configurations."
+
+### For paper structure:
+"Please turn this into a concrete paper outline with section-by-section claims and figure plan."
+
+### For claims matrix:
+"Please give me a results-to-claims matrix: what claim is allowed under each possible outcome of experiments X and Y?"
+
+### For mock review:
+"Please write a mock NeurIPS review with: Summary, Strengths, Weaknesses, Questions for Authors, Score, Confidence, and What Would Move Toward Accept."
+
+
+ succeeded in 0ms:
+# Paper 4 — Implementation Plan
+
+**Working title:** *The Risk of Asking: Robust Value of Information for LLM Clarification under Imperfect User Feedback*
+**Target:** ACL 2027 main conference, Dialogue and Interactive Systems. Long paper if the theory works out, otherwise short. Effort share: ~40%.
+
+**Research question:** how should an LLM choose between answering, asking for clarification, giving a conditional answer, or abstaining, when its belief about user intent *and* its model of how the user will reply are both unreliable?
+
+**What's already taken:** generic VoI / EVPI clarification (Dong et al. ACL 2026; SAGE-Agent), information-gain rewards (Deng et al. ICML 2026; CIGAsk), and RL elicitation (DialogGRPO, AskBench). Ask2Decide measures the gap between humans and simulators (humans leave out the correcting fact 43% of the time vs 7% for simulators) but does not propose a robust policy. **Our angle:** policies that stay robust to a misspecified *response channel* K, plus a calibrated limit on severe errors.
+
+---
+
+## 0. Formal core (`src/rclarify/`)
+
+- latent intent θ, belief b(θ), questions q, response channel K(y | θ, q), loss L(a, θ), ask cost c(q)
+- actions: **answer**, **ask q**, **conditional answer** (cover several intents in one turn), **abstain/defer**
+- nominal: V_stop(b) = min_a E_b L(a,θ); V_t(b) = min{ V_stop(b), min_q [c(q) + E_{y∼K_b} V_{t+1}(b_{q,y})] }
+- robust: sup over (b, K) ∈ 𝓑 × 𝓚. Start with **𝓚 = a reliability band ρ ∈ [ρ_lo, ρ_hi]** (probability the reply is informative), then move to a KL / total-variation ball around the nominal channel, then to rectangular sets for the multi-step DP
+
+| module | contents | status |
+|---|---|---|
+| `voi.py` | one-step VoI with an imperfect channel (informative / uninformative / misleading replies); robust one-step VoI over a ρ band | **done** (memo toy example: answer 6.0 vs ask 3.2; now rejects ρ + μ > 1) |
+| `channels.py` | controlled reply channels K(y given θ, q): oracle, helpful, vague, mistaken, impatient, heterogeneous mixture; `band()` gives extreme points of a (ρ, μ) box | **done** (label-level; LLM-level wrappers for P4.3 still todo) |
+| `dp.py` | finite-horizon belief DP with answer / ask / conditional answer / abstain; nominal and (θ,q)-rectangular robust; exact policy evaluation under a true channel | **done** (horizon ≤ 3, ≤ 16 intents) |
+| `sandbox.py` | 2^k intents, yes/no attribute questions, asymmetric (high-stakes) losses | **done** |
+| `beliefs.py` | intent beliefs from an LLM (sample candidate interpretations, then cluster and normalise), with temperature / ensemble variants | todo |
+| `policies/` | RC-1 nominal VoI (Dong et al.), SAGE-style EVPI, entropy / info-gain, CLAM, ClarifyAgent-style persona inference, a prompting baseline, RC-2..RC-5 | todo |
+| `calibrate.py` | Hoeffding + union bound over a policy family, then Learn-then-Test; severe-error constraint P(H_π) ≤ ε | todo |
+| `envs/` | adapters: ClarifyBench (`external/ClarifyBench`), AskBench (`external/askbench`), OR-Clarify, CAmbigNQ, RegretBench personas | todo |
+| `metrics.py` | total decision cost, severe-failure rate, questions per task, task success, regret vs oracle-intent policy (RegretBench definition) | partly in `dp.Evaluation` |
+
+### Method ladder
+| variant | method | objective |
+|---|---|---|
+| RC-1 | empirical-Bayes VoI | reproduce the strongest nominal policy (Dong et al.) |
+| RC-2 | response-reliability-adjusted VoI | correct for imperfect clarification (estimate ρ, μ per user / question type) |
+| RC-3 | distributionally robust VoI | protect against a misspecified response model |
+| RC-4 | multi-step robust DP | optimise sequences of questions (horizon ≤ 3) |
+| RC-5 | calibrated risk-constrained policy | min E[L_π + κ N_π] s.t. P(H_π = 1) ≤ ε, certified on held-out dialogues |
+
+### Phase-1 sandbox results (2026-11-28, `scripts/fig_overasking.py`, `experiments/figures/fig1_overasking.png`)
+Setting: 8 intents, prior 0.5 on the top intent, 3 yes/no questions at cost 2, wrong answer 20 (60 for one high-stakes intent), abstain 15, 2-way conditional answer at cost 3, horizon 3. Nominal planner assumes ρ = 0.9 and no misleading replies.
+- **Over-asking confirmed.** Nominal VoI always asks 3 questions. At true ρ = 0.2 it costs 15.75 vs 12.86 for the oracle (+22%), and it is worse than never asking whenever ρ < 0.4.
+- **Misleading replies hurt more than null replies.** At ρ = 0.7 with μ = 0.1 misleading replies, nominal costs 13.73 vs oracle 10.48 (+31%), and its severe-failure rate rises from 0.2% to 2.0%.
+- **Pure worst-case robustness is too conservative.** A band ρ ∈ [0.2, 0.9], or any band allowing μ up to 0.3, collapses to "never ask" (12.86 everywhere). A narrower band [0.5, 0.9] recovers most of the loss at low ρ but pays +17% at ρ = 0.9. **So the go/no-go criterion ("robust without just asking less") is not met by plain max-min.** The method contribution has to come from RC-2-style estimation of ρ/μ, data-driven or shrinking ambiguity sets, or a minimax-*regret* objective. This is now the first Phase-3 item.
+
+### Theory hooks found in the sandbox
+1. With truthful-or-null replies (μ = 0), the posterior is independent of ρ, so the robust DP over a ρ band is exact and cheap (tested).
+2. For a convex (θ,q)-rectangular channel set, the inner max is linear in K, so only extreme points matter (`channels.band`).
+3. The one-step ask threshold ρ* = c / (p_err · L) gives a closed-form over-asking region ρ_true < ρ* ≤ ρ_assumed. The aim is to generalise this to horizon H and to μ > 0.
+
+## 1. Phases and go/no-go
+
+### Phase 1 — Synthetic sandbox (CPU, ~1 week)
+Before touching LLMs, build a fully specified sandbox: discrete intents, known loss matrices, and channel families. Show analytically and numerically that nominal VoI **over-asks** when the real ρ is lower than assumed, and measure how much robust VoI recovers. This produces the paper's "mechanism" figure and tests the DP code against ground truth.
+
+### Phase 2 — Benchmarks and reproduction (API models)
+| step | task |
+|---|---|
+| P4.1 | ClarifyBench and AskBench are cloned in `external/`; fetch the HF data (`python -I scripts/fetch_data.py`); confirm the OR-Clarify and CAmbigNQ sources. Write `notes/env_audit.md` covering how each scores outcomes (executable vs LLM judge). |
+| P4.2 | Implement nominal VoI (Dong et al.) and a SAGE-inspired EVPI policy; reproduce one SAGE number on ClarifyBench_A as a sanity check. |
+| P4.3 | Wrap each environment's user simulator with the controlled channels in `channels.py`. |
+| P4.4 | Baseline decision loss over a grid of cost × reliability (E2, E3). |
+
+**P4 checklist (first 72 hours, from the research brief)**
+- [x] P4.0 Novelty check against Dong et al., SAGE-Agent and Ask2Decide → `notes/novelty.md`
+- [ ] P4.1 Acquire ClarifyBench (in `external/`, 214 A-split tasks), AskBench and OR-Clarify (`uv run python -I scripts/fetch_data.py` locally; Hugging Face is blocked in the cloud sandbox) → `notes/env_audit.md`
+- [ ] P4.2 Implement nominal VoI and SAGE-inspired clarification policies
+- [x] P4.3a Controlled imperfect-response channels (label level, `channels.py`)
+- [ ] P4.3b Wrap the LLM user simulators (ClarifyBench `llm/simulation.py`, AskBench judge) with these channels
+- [ ] P4.4 Baseline decision loss across reliability × cost regimes
+- [x] P4.5 Robust one-step VoI and small-horizon DP (`voi.py`, `dp.py`) — synthetic only
+- [ ] P4.6 Matched-budget regret and severe-error rates on held-out dialogues
+
+**Go/no-go:** go if strong nominal VoI / SAGE degrade noticeably under realistic channel misspecification (e.g. ≥ 10% higher decision cost when ρ_true is 0.2–0.3 below ρ_assumed) **and** a robust policy recovers a meaningful share of that loss *without* just asking more or abstaining more. If not, fall back to the conditional-answer angle (E8) or a short paper.
+
+### Phase 3 — Methods
+RC-2 (reliability-adjusted VoI) → RC-3 (DRO over K) → RC-4 (robust DP, horizon ≤ 3) → RC-5 (risk-constrained, calibrated). Prioritise robustness to the response model over heavy theory. Possible theory contributions: (i) a closed-form ask threshold under a ρ band, (ii) monotonicity / structure of the robust policy in ρ that permits more efficient calibration than generic LTT, (iii) a guarantee under bounded channel shift.
+
+### Phase 4 — Experiments E1–E10
+| ID | experiment |
+|---|---|
+| E1 | reproduce nominal VoI + SAGE-Agent |
+| E2 | vary ask cost; cost–accuracy frontier |
+| E3 | vary response reliability |
+| E4 | misspecify intent prior |
+| E5 | misspecify response channel (headline) |
+| E6 | entropy reduction vs realised decision value |
+| E7 | one-step vs multi-step |
+| E8 | conditional answer vs clarify |
+| E9 | risk-constrained calibration |
+| E10 | held-out domains and *independently built* simulators (Ask2Decide-calibrated traces if released; otherwise a separate simulator family) |
+
+### Baselines to beat
+| method | what we must show |
+|---|---|
+| Dong et al. VoI (ACL 2026) | better decisions when response probabilities are misspecified |
+| SAGE-Agent (ACL Findings 2026) | lower interaction cost at matched task performance |
+| ClarifyAgent (ClarifyMT-Bench) | principled reliability handling beats prompted persona inference |
+| CIGAsk (EMNLP Findings 2026) | consequence-sensitive decisions beat information-gain rewards |
+| DialogGRPO (EMNLP 2026) | competitive multi-turn efficiency without post-training |
+| Deng et al. (ICML 2026) | more robust to imperfect replies |
+| CLAM | better risk–coverage trade-off |
+| CAP / Learn then Test | advantage over ordinary abstention and calibration |
+| strong prompting baseline | gain beyond prompting the LLM to consider costs |
+| nominal POMDP / robust POMDP | gain attributable to robustness / to the NLP-specific construction |
+
+### Datasets and environments
+| dataset | use | scoring | status |
+|---|---|---|---|
+| ClarifyBench (A/E/I) | primary SAGE comparison | programmatic tool-call matching | in `external/` |
+| AskBench (AskMind / AskOverconfidence) | QA clarification | LLM judge simulates the user and grades | code in `external/`, data via HF |
+| OR-Clarify | executable optimisation outcomes | solver feasibility / objective (plus LLM judge for slot recovery) | HF, licence to confirm |
+| CAmbigNQ | open-domain ambiguous QA (5,653) | reference answers | source to confirm |
+| RegretBench | regret metric + cooperative / vague / contradictory personas (E10) | regret vs semantic reference | code on GitHub |
+| Ask2Decide | human-calibrated operator (CalOp), exact regret labels | solver | no code or traces in v2 |
+| VagueBench, ClarifyMT-Bench | open-domain elicitation; six heterogeneous personas | — | to check |
+| clarification-enhanced τ-bench | executable tool-use outcomes | executable | to check |
+
+Use ≥ 3 datasets and ≥ 4 backbones. Report synthetic channels as stress tests, not as validated models of human behaviour. Headline metric: end-to-end decision cost, not number of questions asked.
+
+**Internal targets:** −10% total decision cost vs the strongest baseline; −20% severe failures; fewer questions at matched success; non-inferior under oracle users.
+
+## 2. Immediate next actions
+1. ~~Novelty check~~ (done, `notes/novelty.md`). ~~Phase-1 sandbox + over-asking figure~~ (done).
+2. Fix the robustness gap the sandbox exposed: implement RC-2 (online / empirical-Bayes estimate of ρ, μ) and a minimax-regret variant of `dp.py`, and re-run Figure 1 with both.
+3. Run `uv run python -I scripts/fetch_data.py` locally and finish `notes/env_audit.md` (P4.1).
+4. P4.2: a nominal VoI policy on ClarifyBench_A with one backbone, plus the channel wrapper around its LLM user simulator.
+5. Read the five new papers listed in `notes/novelty.md`; RegretBench code is public (github.com/ngocminhta/RegretBench), but Ask2Decide v2 lists no code or traces.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\hkustdial-framing.md'" in C:\Users\nigel
+ succeeded in 285ms:
+# hkustdial framing pass (tech-paper-template + idea-evaluator)
+
+Written 2026-11-28 before round 0, so the ARIS refinement starts from a checked logic chain. Inputs: `PLAN.md`, `notes/novelty.md`, `notes/literature.md`, `notes/env_audit.md`, `src/rclarify/`, `experiments/figures/fig1_overasking.csv`.
+
+## 1. tech-paper-template
+
+**Paper type:** Technique paper (a new decision rule for an existing problem: when an LLM should ask). It is not a New-Problem paper. The problem (imperfect users break clarification policies) is already shown by RegretBench, ClarifyMT-Bench and Ask2Decide, so claiming the problem as the contribution would fail F1.
+
+| slot | content |
+|---|---|
+| Background | LLM agents decide between answering, asking, a conditional answer, and abstaining. VoI/EVPI policies (Dong et al. ACL 2026; SAGE-Agent) choose the question with the highest expected decision gain. |
+| Limitation 1 | They score a question with the agent's *own* reply model K̂, which assumes a cooperative, truthful user. Ask2Decide finds that people withhold the correcting fact in 43% of replies vs 7% for simulators. |
+| Limitation 2 | Our sandbox shows the cost: nominal VoI keeps asking (3 questions) and pays **+22% decision cost at ρ=0.2** and **+31% at μ=0.1** over the oracle that knows the true channel (15.75 vs 12.86 and 13.73 vs 10.48). |
+| Limitation 3 | The obvious fix, worst-case (max–min) robustness over a channel set, **collapses to never-ask** (cost 12.86 = never-ask on every grid point), while the oracle that knows K reaches 10.5–11.1 when μ ≤ 0.2. Robustness as usually done throws away all the value of asking. |
+| Key idea | Treat the user's reliability as a *latent variable that the dialogue itself reveals* (non-answers are observed; contradictions are partly observed). Plan over the joint belief on (intent, reliability), and hedge only the part that cannot be learned. |
+| Challenge 1 | Reliability is per-user and must be inferred from 1–3 replies: there is no data within one dialogue. |
+| Challenge 2 | Misleading replies are not self-identifying: a wrong "yes" looks like a right "yes". |
+| Challenge 3 | Real replies are free text, not labels. The channel must be read out of language. |
+| Module 1 (→C1) | Population prior over reliability from logged/simulated dialogues (empirical Bayes), updated per user within the dialogue. |
+| Module 2 (→C2) | Regret-based hedging (minimax regret over the unidentifiable μ) instead of max–min cost, so the policy does not collapse to never-ask. |
+| Module 3 (→C3) | An LLM reply reader that maps a reply to (answer label, NULL/hedge, confidence), calibrated on held-out dialogues. |
+| Contributions | (1) Formalisation + the collapse result (max–min → never-ask; nominal over-asking bound). (2) Reliability-adaptive VoI (the method). (3) Structural result: with truthful/NULL replies the joint posterior factorises, so the Bayes-adaptive DP is exact on state (b, #NULL, #answered). (4) Evaluation on ClarifyBench + AskBench/OR-Clarify with independent persona simulators. |
+
+**Self-consistency checks**
+1. Limitations → key idea: pass. L1 and L2 are fixed by learning K; L3 is fixed by hedging with regret rather than cost.
+2. Key idea → challenges: pass. All three come from "infer reliability from the dialogue".
+3. Challenges → modules: pass, one to one.
+4. Modules → contributions: **weak spot.** Contribution 3 (the factorisation) only holds when μ = 0. It must be stated as the special case that makes the method exact, with Module 2 covering μ > 0. Do not oversell it as a general theorem.
+
+**Severity:** MAJOR. There are four contributions with three modules, so merge contributions 1 and 3 into one "analysis" contribution.
+
+## 2. idea-evaluator
+
+- **First impression:** a Technique paper with a clear mechanism story, provided the method beats both nominal VoI and plain robustness. As it stands, PLAN.md's RC-2..RC-5 ladder is four methods, which is contribution sprawl.
+- **Fatal-flaws audit**
+  - F1 novelty: robust POMDPs and Bayes-adaptive POMDPs are textbook. *Not fatal* if the contribution is the clarification-specific structure (observable NULLs make reliability learnable; the factorisation) and the empirical result, and not "we apply robust POMDP". MAJOR.
+  - F2 data-refuted mechanism: the sandbox already refutes plain max–min robustness (it collapses to never-ask). **This is a CRITICAL flaw for RC-3/RC-4 as written in PLAN.md**, so they cannot be the headline. Reliability adaptation (RC-2) is not refuted: the oracle gap (≈1.7 cost units at μ=0.2) is the headroom it must capture.
+  - F3 evaluation validity: synthetic channels on LLM simulators are stress tests, and a reviewer will ask whether real users look like this. Mitigate with independent persona simulators (RegretBench, ClarifyMT) and Ask2Decide-style statistics. MAJOR.
+  - F4 baseline strength: ClarifyAgent's persona Forecaster is a prompted version of the same idea. It must be beaten. MAJOR.
+- **Five dimensions:** Higher 6 (decision cost −10% is the target, not yet shown); Faster 5; **Stronger 8** (robustness to user behaviour is the core); Cheaper 6 (no post-training); Broader 6 (any VoI/EVPI agent can use it).
+- **Paradigm-shift probe:** it challenges a hidden assumption: that the agent's reply model is the user. That is moderate, not a paradigm shift.
+- **Feasibility:** CPU sandbox plus API-model benchmarks. Hugging Face data must be fetched locally (env_audit blocker).
+- **Verdict: Accept with Revisions.**
+  1. Collapse RC-2..RC-5 to one method (reliability-adaptive VoI) plus one supporting piece.
+  2. Make the collapse of max–min robustness a *finding*, not a method.
+  3. Make RC-5 (calibrated severe-error control) optional or appendix.
+
+
+ exited 1 in 3732ms:
+rg : The term 'rg' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the 
+spelling of the name, or if a path was included, verify that the path is correct and try again.
+At line:2 char:375
++ ... et-Content -Raw -Encoding UTF8 -LiteralPath $taskPath } }; rg --files ...
++                                                                ~~
+    + CategoryInfo          : ObjectNotFound: (rg:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+
+codex
+The proposal’s core claim is that one to three replies reveal enough about user reliability to improve clarification decisions. I’m checking that claim against the sandbox code and the proposed posterior updates. I’m also using the research-review skill for an independent technical check; the bundle’s read-only instruction takes precedence over the skill’s file-writing steps.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes\\env_audit.md'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes\\novelty.md'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\dp.py'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\.codex\\skills\\shared-references\\reviewer-backends.md','C:\\Users\\nigel\\.codex\\skills\\shared-references\\review-tracing.md'; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify' -Filter AGENTS.md -Recurse -File | Select-Object -ExpandProperty FullName; if (Test-Path -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\.aris\\reviewer.json') { Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\.aris\\reviewer.json' }" in C:\Users\nigel
+ succeeded in 0ms:
+# Environment audit (P4.1), first pass 2026-11-28
+
+| env | where | size | how outcomes are scored | user simulator | plug point for `channels.py` |
+|---|---|---|---|---|---|
+| ClarifyBench (SAGE-Agent) | `external/ClarifyBench/ClarifyBench/{ClarifyBench_A,E,I}` + `sample` | A split: 214 task JSONs; E+I together ≈ 390 entries | **Programmatic.** `simulation/evaluation.py` matches tool calls and params against `ground_truth_tool_calls`, with state-based success, coverage success, exact match, and question / conversation metrics. No LLM judge for the outcome. | LLM simulator (`llm/simulation.py`) that holds `user_intention` and answers whenever the information is available (SAGE App. C.1.2, Eq. 16): an oracle-like channel | wrap the simulator reply: with prob 1−ρ−μ return a NULL / evasive reply, with prob μ answer from a perturbed intention |
+| AskBench (AskMind / AskOverconfidence) | code `external/askbench/ask_eval`; data HF `jialeuuz/askbench_bench` | to check after fetch | **LLM judge** both simulates the user and grades (checklist coverage of `required_points` / `misleading_points` plus final correctness) | the same judge model | judge prompt + post-filter on its reply; weaker for headline claims because the outcome is judge-scored |
+| OR-Clarify | HF `AIOR-Research/OR-Clarify` | to check | solver feasibility / objective (executable) plus an LLM judge for slot recovery (per Ask2Decide's related work) | to check | to check |
+| CAmbigNQ | source not confirmed | 5,653 questions | reference answers | none (static) | needs our own simulator |
+| RegretBench | github.com/ngocminhta/RegretBench | — | regret vs semantic reference | persona-conditioned: cooperative / vague / contradictory | use as the **independent** simulator family for E10 |
+
+## Blockers
+- Hugging Face is not reachable from the cloud sandbox or from the device VM. Run `uv run python -I scripts/fetch_data.py` on your own machine to fill `data/raw/`.
+
+## Next
+- After fetching: record split sizes and licences here, and check whether OR-Clarify's scoring can run without an LLM judge.
+- Read `external/ClarifyBench/llm/simulation.py` and write the channel wrapper (P4.3b).
+
+
+ succeeded in 0ms:
+# Novelty check: Paper 4 (robust VoI under imperfect user feedback)
+
+Checked 2026-11-28 against the local PDFs (`papers/pdf/`) plus a web sweep. Line references are to `pdftotext -layout` output and are only approximate.
+
+## Verdict
+
+**The angle is still open, but the gap is narrower than "nobody models noisy users".** No paper we found gives a *decision policy that is robust to a misspecified response channel K*. Several papers **evaluate** clarification under vague or contradictory users, though, and one adds **prompt-level persona inference**. The paper therefore has to win on (a) a principled robust policy with a statement about when it helps, and (b) end-to-end decision cost under channel shift. Showing that noisy users hurt is not enough on its own, because RegretBench and ClarifyMT-Bench already show it.
+
+## Checklist from `literature.md`
+
+| question | answer | evidence |
+|---|---|---|
+| Does Dong et al. (VoI, ACL 2026) model noisy or partial replies? | **No.** K(y given q, θ) is the LLM's own prediction of the reply "assuming θ is the ground truth", marginalised over b. Questions are closed-ended (yes/no or MC), the policy is a greedy one-step NetVoI = VoI − c, and there is no reply-noise term or robustness. Calibration is only checked for b (argmax accuracy), never for K. | §4.1–4.2 (Eq. 3–5); calibration paragraph; Limitations covers question generation, not user reliability |
+| Does SAGE-Agent model noisy replies? | **No.** EVPI is computed by "simulating perfect resolution" of the targeted aspects. Its simulator holds the true intent and answers whenever the answer is in K and I. The Limitations section concedes that ClarifyBench "may not fully reflect" real user behaviour. | §5 Step 3; App. C.1.2 Eq. 16; §10 |
+| Does Ask2Decide v2 propose a policy? | **No.** It is a benchmark (43 OR planning tasks with exact regret labels and ∆=0 "twin" controls) plus CalOp, a human-calibrated simulated operator built from 79 sessions with 19 people. Its key fact is that after a wrong plan, people withhold the correcting fact in 43% of replies vs 7% for DefaultOp. No code or trace URL appears in v2. | contributions list; §4; Related Work (cites Zhou et al. 2026, Seshadri et al. 2026 and others on over-cooperative simulators) |
+
+## Closest threats (new and important)
+
+| paper | what it already does | how we differ |
+|---|---|---|
+| **RegretBench** (arXiv 2607.21143, code: github.com/ngocminhta/RegretBench) | §5.4 "Persona Robustness": cooperative, vague and contradictory personas, reporting regret, success and turns per persona. Rewards drop sharply under harder personas. | Evaluation only, with no policy that adapts to persona reliability. **We can reuse its personas as an independent simulator family for E10**, and its regret definition for `metrics.py`. |
+| **ClarifyMT-Bench / ClarifyAgent** (arXiv 2512.21120) | Six behaviourally diverse personas (vague, contradictory, off-focus). ClarifyAgent's "Forecaster" *infers the user persona to anticipate behaviour* before the Planner decides ask vs answer. | Prompted, modular agent with no explicit decision-theoretic value and no uncertainty set or guarantee. It is the closest *method* competitor to RC-2, so **it must be a baseline**. |
+| Deng et al. (ICML 2026), CIGAsk, DialogGRPO, AskBench | info-gain, counterfactual IG and RL elicitation | None of these models reply unreliability (grep found no noisy, imperfect, misspecified or uncooperative-user modelling) |
+
+## New items from the web sweep, still to read
+
+- *Is That Clear? The Impacts of Clarifying Questions on Human-LLM Interaction*: arXiv 2611.01087 (human study, possibly a source of real reply statistics)
+- *CLAIM: Open-domain Active Clarification with Uncertainty Measurement*: arXiv 2608.11631
+- *Asking Clarifying Questions for Preference Elicitation with LLMs*: arXiv 2510.12015
+- *Drift-Bench* (cooperative breakdowns under input faults): arXiv 2602.02455
+- *AppWorld-UL* (diverse agent–user interactions for tool use): arXiv 2607.20536
+- SAFER (risk-constrained sample-then-filter, 2510.10193), and randomized/bootstrapped CRC for LLMs (2509.23007): RC-5 calibration neighbours
+- Over-cooperative simulator papers cited by Ask2Decide: Zhou et al. 2026; Seshadri et al. 2026; Dou et al. 2025; Wang et al. 2025
+
+## What this means for the plan
+
+1. **Positioning sentence:** "VoI and EVPI clarification policies (Dong et al.; SAGE) assume the user's reply follows the agent's own response model. Benchmarks (RegretBench, ClarifyMT, Ask2Decide) show that real or persona-varied users break this. We give the first clarification policy with guarantees under a misspecified response channel."
+2. **Must-have baselines added:** ClarifyAgent (persona-inference prompting) and RegretBench's persona setup. Both are now in `PLAN.md`.
+3. **The theory has to carry weight.** A plain robust POMDP is not novel. Candidate contributions that survive this check: (i) a closed-form robust ask threshold and the "posterior is ρ-free when replies are either truthful or null" structure, which makes robust DP exact and cheap (see `src/rclarify/dp.py`); (ii) the worst case sits at the extreme points of a (θ,q)-rectangular channel set, so a band only needs its endpoints; (iii) an over-asking bound for nominal VoI as a function of ρ_assumed − ρ_true.
+4. **Human-grounded K:** if Ask2Decide never releases CalOp or its traces, 2611.01087 or a small study are the routes to a non-synthetic channel for E10.
+
+Sources: [Dong et al.](https://arxiv.org/pdf/2601.06407), [SAGE-Agent](https://aclanthology.org/2026.findings-acl.2028.pdf), [Ask2Decide](https://arxiv.org/pdf/2611.13015), [RegretBench](https://arxiv.org/html/2607.21143v2), [ClarifyMT-Bench](https://arxiv.org/html/2512.21120), [Is That Clear?](https://arxiv.org/html/2611.01087), [CLAIM](https://arxiv.org/html/2608.11631v1), [Preference elicitation CQs](https://arxiv.org/html/2510.12015), [Drift-Bench](https://arxiv.org/html/2602.02455v1), [AppWorld-UL](https://arxiv.org/pdf/2607.20536), [SAFER](https://arxiv.org/html/2510.10193v3), [Bootstrapped CRC](https://arxiv.org/html/2509.23007v1)
+
+
+ succeeded in 0ms:
+"""Finite-horizon belief-state DP for clarify / answer / conditional-answer / abstain.
+
+The agent keeps a belief b over a small discrete intent set, updated by Bayes' rule
+with its *update model* K_hat. Planning values each action through a theta-indexed
+cost-to-go vector J[theta] (the expected future cost if the true intent is theta).
+
+* Nominal planning (RC-1 analogue): the channel set is {K_hat}.
+* Robust planning (RC-3/RC-4): for each theta and question, an adversary picks the
+  reply channel from a finite set of extreme points (a (theta, q)-rectangular set):
+      J_ask[theta] = c(q) + max_{K in set} sum_y K(y | theta, q) J_child(b_y)[theta]
+  The action is still chosen to minimise b . J, so b . J upper-bounds the expected
+  cost under every channel sequence drawn from the set (see tests).
+
+Structural fact used in the paper: when replies are only truthful or NULL
+(mislead = 0), the posterior b_y does not depend on rho. The robust DP over a rho
+band is then exact, and only the band's endpoints matter.
+
+Horizon <= 3 with <= 16 intents is intended. Beliefs are memoised after rounding.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Sequence
+
+import numpy as np
+
+from .channels import Question
+
+
+@dataclass
+class Problem:
+    loss: np.ndarray                     # (n_actions, n_theta) loss of each terminal answer
+    questions: Sequence[Question]
+    horizon: int                         # max number of clarification turns
+    abstain_cost: float | None = None    # constant cost of deferring; None disables
+    cond_k: tuple[int, ...] = ()         # allowed conditional-answer sizes (actions == intents)
+    cond_cost: float = 0.0               # cost per *extra* intent covered by a conditional answer
+    severe: float = np.inf               # a terminal loss >= this counts as a severe failure
+
+    @property
+    def n_theta(self) -> int:
+        return self.loss.shape[1]
+
+
+@dataclass(frozen=True)
+class Action:
+    kind: str          # "answer" | "ask" | "conditional" | "abstain"
+    index: int = -1    # answer index, question index, or k for conditional
+
+    def __str__(self) -> str:
+        return self.kind if self.index < 0 else f"{self.kind}[{self.index}]"
+
+
+def _key(b: np.ndarray) -> tuple:
+    return tuple(np.round(b, 10))
+
+
+def posterior(b: np.ndarray, K: np.ndarray, y: int) -> np.ndarray:
+    """Bayes update; if the agent's model gives the reply probability 0, keep b."""
+    w = b * K[:, y]
+    s = w.sum()
+    return b.copy() if s <= 1e-15 else w / s
+
+
+class Planner:
+    def __init__(self, problem: Problem, update_channel, channel_set=None):
+        self.p = problem
+        self.update_channel = update_channel
+        self.channel_set = list(channel_set) if channel_set is not None else [update_channel]
+        self._memo: dict = {}
+
+    # ---- terminal actions -------------------------------------------------
+    def _terminal(self, b: np.ndarray) -> list[tuple[Action, np.ndarray, np.ndarray]]:
+        """(action, cost vector J[theta], severe indicator[theta])."""
+        p, out = self.p, []
+        for a in range(p.loss.shape[0]):
+            J = p.loss[a].astype(float)
+            out.append((Action("answer", a), J, (J >= p.severe).astype(float)))
+        if p.abstain_cost is not None:
+            out.append((Action("abstain"), np.full(p.n_theta, p.abstain_cost), np.zeros(p.n_theta)))
+        if p.cond_k:
+            order = np.argsort(-b, kind="stable")
+            best = int(np.argmin(p.loss @ b))
+            for k in p.cond_k:
+                covered = np.zeros(p.n_theta, bool)
+                covered[order[:k]] = True
+                J = np.where(covered, p.cond_cost * (k - 1), p.loss[best])
+                out.append((Action("conditional", k), J, ((~covered) & (p.loss[best] >= p.severe)).astype(float)))
+        return out
+
+    # ---- DP ---------------------------------------------------------------
+    def solve(self, b: np.ndarray, t: int = 0) -> tuple[Action, np.ndarray]:
+        """Best action at belief b after t questions, and its cost-to-go vector J[theta]."""
+        key = (_key(b), t)
+        if key in self._memo:
+            return self._memo[key]
+        cands = [(a, J) for a, J, _ in self._terminal(b)]
+        if t < self.p.horizon:
+            for qi, q in enumerate(self.p.questions):
+                Kh = self.update_channel.matrix(q, t)
+                Ks = [K.matrix(q, t) for K in self.channel_set]
+                support = np.flatnonzero(np.max([K.max(0) for K in Ks + [Kh]], axis=0) > 0)
+                child = {y: self.solve(posterior(b, Kh, y), t + 1)[1] for y in support}
+                per_K = [sum(K[:, y] * child[y] for y in support) for K in Ks]
+                cands.append((Action("ask", qi), q.cost + np.max(per_K, axis=0)))
+        # Ties are broken by list order (answer < abstain < conditional < ask): asking needs a strict gain.
+        vals = [float(b @ J) for _, J in cands]
+        i = int(np.argmin(np.round(vals, 12)))
+        self._memo[key] = cands[i]
+        return cands[i]
+
+    def value(self, b: np.ndarray) -> float:
+        return float(b @ self.solve(np.asarray(b, float))[1])
+
+    def act(self, b: np.ndarray, t: int) -> Action:
+        return self.solve(np.asarray(b, float), t)[0]
+
+
+@dataclass
+class Evaluation:
+    cost: np.ndarray        # E[total cost | theta]
+    questions: np.ndarray   # E[# questions | theta]
+    severe: np.ndarray      # P(severe failure | theta)
+
+    def summary(self, prior: np.ndarray) -> dict:
+        return {"cost": float(prior @ self.cost), "questions": float(prior @ self.questions),
+                "severe": float(prior @ self.severe)}
+
+
+def evaluate(planner: Planner, b0: np.ndarray, true_channel) -> Evaluation:
+    """Exact policy evaluation: the planner acts on its own beliefs, replies come from true_channel."""
+    p, memo = planner.p, {}
+    terminal_cache = {}
+
+    def rec(b: np.ndarray, t: int) -> Evaluation:
+        key = (_key(b), t)
+        if key in memo:
+            return memo[key]
+        a = planner.act(b, t)
+        if a.kind != "ask":
+            for act, J, sev in planner._terminal(b):
+                if act == a:
+                    res = Evaluation(J, np.zeros(p.n_theta), sev)
+                    break
+        else:
+            q = p.questions[a.index]
+            Kt = true_channel.matrix(q, t)
+            Kh = planner.update_channel.matrix(q, t)
+            cost = np.full(p.n_theta, q.cost)
+            nq = np.ones(p.n_theta)
+            sev = np.zeros(p.n_theta)
+            for y in np.flatnonzero(Kt.max(0) > 0):
+                ch = rec(posterior(b, Kh, y), t + 1)
+                cost += Kt[:, y] * ch.cost
+                nq += Kt[:, y] * ch.questions
+                sev += Kt[:, y] * ch.severe
+            res = Evaluation(cost, nq, sev)
+        memo[key] = res
+        return res
+
+    return rec(np.asarray(b0, float), 0)
+
+
+ succeeded in 447ms:
+# Selectable Reviewers
+
+The complete Claude Code and Codex skill packs share this selection contract.
+It changes the reviewer transport at an existing review step, preserving the
+step's prompt, evidence, fresh-context requirements, rebuttal, and verdict schema.
+Generation workers and the main executor do not change.
+
+## Select once, preserve the session
+
+Selection order is **this invocation → project configuration → host default**.
+Use `— reviewer: <backend>` with optional `reviewer model:` and `reviewer effort:`
+directives. The project file is `.aris/reviewer.json`, for example:
+
+```json
+{"backend": "antigravity", "model": "gemini-4-argon-high", "effort": "high"}
+```
+
+Supported routes:
+
+| Backend | Transport and default pair |
+|---|---|
+| `codex` | Codex host: fresh native reviewer agent; Claude Code host: Codex MCP. `gpt-6-astra`, deep tier `ultra`, regular tier `xhigh`. |
+| `antigravity` / `gemini` | Antigravity MCP; `gemini-4-argon-high` / `high`. To use its Claude option, explicitly select e.g. `claude-opus-5-5-high` / `high`. |
+| `grok` | Grok MCP; `grok-4.7` / `xhigh`. |
+| `claude-code` / `claude` / `claude-review` | Local Claude Code through `claude-review` MCP. No model override by default; it uses the CLI's configured provider, which can be DeepSeek. |
+
+The aliases identify a transport, not proof of a model family. Always record the
+returned model. `agy` remains the older **gemini-review** route; it is not an
+alias for the separate Antigravity MCP. Existing `oracle-pro`, `manual`,
+`copilot`, and `copilot-native` contracts remain in `reviewer-routing.md`.
+
+Resolve `tools/reviewer_route.py` through `integration-contract.md` §2. It is a
+local parser, not an MCP client; it never launches a review or changes settings.
+Pass the actual host and the skill's existing tier, plus only the directives
+the user supplied. For example, an explicit Gemini review in the Codex host:
+
+```bash
+python3 "$REVIEWER_ROUTE" --project "$PWD" --host codex --tier deep \
+  --reviewer antigravity --model gemini-4-argon-high --effort high
+```
+
+Without an override, Claude Code retains Codex MCP and Codex retains its native
+reviewer. In the main pack's Copilot auto-review loop, apply the existing host
+marker protocol before supplying `copilot-native` as the host default; explicit
+or project selection takes precedence over that default. Do not probe Copilot
+when a different reviewer was already selected.
+
+An inline backend override to a different provider discards that provider's
+project model/effort. An override to the same backend may inherit those fields.
+`reviewer effort` is separate from ARIS workflow `effort`. The Claude Code bridge
+has no effort argument: omit it, and do not label the configured CLI effort as
+observed evidence. Configuration errors or an unavailable selected backend are
+`REVIEW_UNAVAILABLE` for the new MCP routes; do not silently switch providers.
+Existing Codex capability fallback and legacy Oracle/Agy warning/fallback rules
+remain in `reviewer-routing.md` and apply only to their own routes.
+
+Save the resolved route alongside the review session id and working directory.
+Forward an invocation override to child skills instead of silently resetting it
+to their default. A resumed run uses its saved route; changing provider/model or
+fixed session options starts a new review session. A step requiring a fresh
+reviewer always starts a fresh session, even when another reviewer session exists.
+The model/effort pins in a skill's Codex examples apply when `backend=codex`;
+use the selected backend's contract below for other routes.
+
+## First call and continuation
+
+Discover the tool names actually exposed by the host. The canonical names below
+may have normalized hyphens/underscores. Native `spawn_agent` / `send_input`
+may be exposed as `collaboration.spawn_agent` / `collaboration.followup_task`.
+Preserve the caller's delegation authorization and fresh-context boundaries.
+When the native tool is `collaboration.spawn_agent`, explicitly pass
+`fork_turns: "none"` with the selected `model` and `reasoning_effort`, supplying
+only the review task and primary input paths. Its default history fork would
+inherit the executor's conversation and disallow those model overrides. For
+other native hosts, use their actual fresh-context mechanism; do not pass an
+unsupported parameter merely because another host uses it.
+
+| Route | First call | Continuation |
+|---|---|---|
+| Codex native | `spawn_agent`: model, reasoning_effort, review task; a fresh context | `send_input` with the saved reviewer id and follow-up task |
+| Codex MCP | `mcp__codex__codex`: existing skill parameters and pinned model/effort | `mcp__codex__codex-reply`: saved thread id and prompt |
+| Antigravity | `mcp__antigravity__antigravity`: prompt, explicit cwd, model, effort | `antigravity-reply`: **only** threadId and prompt |
+| Grok | `mcp__grok__grok`: prompt, explicit cwd, model, effort; read-only sandbox and `read_file,grep,list_dir` | `grok-reply`: **only** threadId and prompt |
+| Claude Code | `mcp__claude-review__review`: prompt, cwd, optional model; `tools: Read,Grep,Glob` for file reviews, empty tools for prompt-only reviews | `review_reply`: threadId, prompt, and repeat cwd/tools and any explicit model override |
+
+Antigravity and Grok replies retain the first call's cwd, model, effort and
+review tools. Do not pass Claude's `tools` string to Antigravity, Codex `config`
+to Grok, or native agent ids to an MCP. Keep each route's saved session id.
+
+For a long Claude Code review, use `review_start` / `review_reply_start`, save
+the **jobId**, and poll `review_status` until `done=true`. A queued/running job
+is not a completed review; only its final payload supplies the conversation
+id and response. Repeat cwd/tools when starting a follow-up job.
+
+Artifact-grounded reviews still give the reviewer primary file paths and ask it
+to read them. Set cwd to a directory that contains the review inputs; do not
+replace unreadable evidence with the executor's conclusions. The prompt may
+include the original problem and author claims, clearly marked as claims.
+For an existing prompt-only step, preserve its full source material.
+
+Image/PDF visual review is a separate capability: preserve the skill's actual
+image inputs and verify that the selected tool can consume them. A text-only
+bridge or a reviewer that never opened the images cannot complete a visual
+review. Keep independent attack/defense sessions, per-item isolation, and
+mandatory deterministic checks where the skill already requires them.
+The same capability check applies to independent web/citation lookup or command
+execution: the file-review defaults above do not grant those tools. If a slot
+requires them and the selected bridge cannot provide them, record that slot as
+unavailable/incomplete; a file-only opinion cannot satisfy that requirement.
+
+## Completion, identity and acceptance
+
+Save the complete raw response before interpreting it. Check transport success:
+no MCP `isError`; Antigravity must report `status=SUCCESS`; Grok must report
+`stopReason=end_turn`; Claude sync calls must return a nonempty successful review,
+and async calls must reach `status=completed`. Timeout, cancellation, truncated
+output, queued work, or an unavailable tool is not a reviewer verdict. Do not
+automatically retry a dispatched paid call after an ambiguous failure.
+
+Use actual returned `model`, effort and their source fields, never the requested
+pair as substitute evidence. Claude's `modelSource=cli_model_usage` may report a
+configured alias; preserve that source and do not claim independent server
+identity verification. Antigravity's selected variant and Grok's session summary
+likewise have specific evidence limits. Missing values remain unknown/null.
+
+The current executor model also matters: Claude Code can run DeepSeek, and
+Antigravity can run Claude. Compute families from model identities, not bridge
+names. Known same-family review remains `same-family / provisional`, even when
+adversarial. A completed, in-scope, positive review with known different families
+can record `cross-family / accepted`; selecting a cross-family route alone
+cannot do so. An unavailable or incomplete review never becomes a fabricated PASS.
+Keep the substantive verdict separately, including negative findings.
+
+For the three new MCP routes, auto-review loops call `review_gate.py` with the
+canonical backend, score/verdict, actual executor/reviewer models, and
+`--review-status ok --review-completed --review-scope-complete` **only after**
+checking those facts. Missing identity/completion/scope gives `review_unavailable`;
+a positive same-family review may stop the drive loop provisionally. Existing
+Copilot native evidence and compatibility-finalizer obligations remain unchanged.
+
+Trace every call using `review-tracing.md`. With `save_trace.sh`, record backend,
+tool, requested model, reported model, actual effort and session id. Add
+`--verdict`, `--review-completed`, and `--review-scope-complete` only when warranted;
+add `--review-positive` only after the skill's own positive gate succeeds (for
+auto-review loops, score >= 6 AND ready/almost). A verdict word alone is not
+positivity;
+failed calls use `--status error`. Acceptance in a trace does not replace a
+skill's submission, proof, citation, or experiment gate.
+
+## Existing installations
+
+Use the full `skills/skills-codex/` pack with this selection mechanism. The two
+old partial reviewer overlays remain available for existing links, but receive
+no new workflow features. Do not delete their directories or overwrite customized
+installed skills during migration. See the Codex README for project-link and
+global-copy migration procedures.
+
+# Review Tracing Protocol
+
+## Purpose
+
+Save full prompt/response pairs for every reviewer call, enabling:
+
+- reviewer-independence audit
+- reproducibility across follow-up reviewer turns
+- meta-optimization from real review traces
+
+## When to Trace
+
+Trace every reviewer call from the Codex host that serves critique, scoring,
+claim verification, experiment audit or patch gating. This includes selectable
+routes under [reviewer-backends.md](reviewer-backends.md), regardless of family.
+
+This includes:
+
+- `spawn_agent` reviewer calls
+- `send_input` reviewer continuations
+- selected Antigravity, Grok or local Claude Code first calls and continuations
+- legacy reviewer routes and existing partial overlay installations
+- adversarial reviewer calls used for stress tests
+
+Do not trace purely informational agent calls that are not acting as reviewers.
+
+## How to Trace
+
+After each reviewer call, save the trace using `save_trace.sh`,
+resolved through the canonical helper chain (see
+`integration-contract.md` §2 — failure policy C, "forensic helper").
+A Codex-side SKILL must NOT hard-code `tools/save_trace.sh`; instead
+it resolves `$TRACE_HELPER` via the chain and either invokes the
+helper or writes trace artifacts directly per the schemas below. If
+the resolver returns the empty string, write the four files inline
+— do not silently skip unless `--- trace: off` was requested.
+
+## Completion, identity and helper flags
+
+Resolve the selected backend under [reviewer-backends.md](reviewer-backends.md)
+and record its actual tool/session id. The default remains a fresh native Codex
+reviewer, with same-family/provisional assurance. Other routes preserve their
+own first-call and continuation parameters; they do not use native agent ids.
+Keep the full raw response and the selected route's completion signal.
+
+With `save_trace.sh`, pass `--backend`, `--tool`, `--executor codex`, the actual
+`--executor-model` when known, and separate `--requested-reviewer-model` from
+`--reported-reviewer-model`. A missing reported model stays unknown/null;
+never copy the requested name into that flag. The helper's effective
+`reviewer_model` falls back to the request only with source `requested`, which
+cannot grant acceptance. It recognizes DeepSeek, xAI/Grok and the other known
+families through `review_gate.py`; the route name is not a family identity.
+
+Pass `--verdict "<actual verdict>"`. Add `--review-completed` only for a
+successful finished review and `--review-scope-complete` only when the requested
+inputs and obligations were actually covered. Add `--review-positive` only
+after the skill's own positive gate succeeds. For `/auto-review-loop`, that means
+score ≥ 6 AND verdict `ready`/`almost`, so a raw `ready` at score 5 is not positive.
+Other steps may use `clean`, PASS/KILL schemes or another raw verdict; keep that
+value in `--verdict` rather than duplicating its gate logic in the trace helper.
+For example, after checking those facts for a selected Grok review:
+
+```bash
+bash "$TRACE_HELPER" --skill "research-review" --purpose "initial-review" \
+  --backend grok --tool mcp__grok__grok --executor codex \
+  --executor-model "$ACTUAL_EXECUTOR_MODEL" \
+  --requested-reviewer-model "$REQUESTED_MODEL" \
+  --reported-reviewer-model "$REPORTED_MODEL" --model "$REPORTED_MODEL" \
+  --effort "$ACTUAL_EFFORT" --thread-id "$THREAD_ID" \
+  --prompt-file "$PROMPT_FILE" --response-file "$RESPONSE_FILE" \
+  --status ok --verdict ready --review-completed --review-scope-complete --review-positive
+```
+
+The helper recognizes successful statuses `ok`, `fallback_used`, `success`, and
+`completed`. It does not infer positivity from verdict text or scores. Use
+`--status error` for failures, preserving the actual outcome; do not add completion
+or positivity flags by default. A raw ready/PASS/WARN/clean alone cannot establish
+acceptance. `--trace-mode full|meta|off` selects the helper's storage mode.
+The inline fallback writer follows the same provenance/completion rules.
+
+`review_independence` is `same-family`, `cross-family`, or `unknown`, derived
+from the effective model pair. `acceptance_status` stays `provisional` unless a
+successful, completed, in-scope review with explicit skill-gate positivity has
+known different actual families and a backend-reported or validated host-event
+model. Unknown,
+requested-only, incomplete or negative outcomes remain provisional. The
+substantive verdict and call status stay separate. Identity evidence also stays
+separate: a known family relation alone never makes `independence_verified`
+true. The main pack's compatibility Copilot drive mode always stays provisional;
+its native host-event evidence and external-finalizer obligations remain as
+documented in the main [routing reference](../../shared-references/reviewer-routing.md).
+
+A trace's accepted classification does not replace the skill's proof, citation,
+experiment or submission gate. A deterministic verifier can accept only the
+properties it actually checks; it cannot impersonate a semantic model review.
+Existing partial overlays do not automatically confer acceptance.
+
+## Trace Directory
+
+```text
+.aris/traces/<skill-name>/<YYYY-MM-DD>_run<NN>/
+  run.meta.json
+  001-<purpose>.request.json
+  001-<purpose>.response.md
+  001-<purpose>.meta.json
+  002-<purpose>.request.json
+  ...
+```
+
+## File Schemas
+
+`run.meta.json` stores initial context, not an overall acceptance decision.
+Later call outcomes and model changes belong in their own metadata:
+
+`run.meta.json`:
+
+```json
+{
+  "skill": "auto-review-loop",
+  "run_id": "2026-04-15_run01",
+  "started_at": "2026-04-15T14:30:00+08:00",
+  "executor": "codex",
+  "executor_model": "gpt-6-astra",
+  "executor_family": "openai",
+  "executor_model_source": "caller-declared",
+  "reviewer_backend": "codex",
+  "project_dir": "/path/to/project"
+}
+```
+
+`NNN-<purpose>.request.json`:
+
+```json
+{
+  "call_number": 1,
+  "purpose": "round-1-review",
+  "timestamp": "2026-04-15T14:31:00+08:00",
+  "tool": "spawn_agent",
+  "model": "gpt-6-astra",
+  "effort": "xhigh",
+  "backend": "codex",
+  "executor_model": "gpt-6-astra",
+  "executor_family": "openai",
+  "requested_reviewer_model": "gpt-6-astra",
+  "reported_reviewer_model": null,
+  "reviewer_model": "gpt-6-astra",
+  "reviewer_model_source": "requested",
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "review_completed": true,
+  "review_scope_complete": true,
+  "verdict": "ready",
+  "files_referenced": [
+    "paper/sections/3_method.tex",
+    "results/table1.csv"
+  ],
+  "prompt": "<full prompt text>",
+  "review_positive": true
+}
+```
+
+`NNN-<purpose>.response.md` stores the full reviewer response verbatim.
+
+`NNN-<purpose>.meta.json`:
+
+```json
+{
+  "call_number": 1,
+  "purpose": "round-1-review",
+  "timestamp": "2026-04-15T14:33:00+08:00",
+  "agent_id": "019d8fe0-b25d-...",
+  "model": "gpt-6-astra",
+  "reviewer_model": "gpt-6-astra",
+  "reviewer_model_source": "requested",
+  "requested_reviewer_model": "gpt-6-astra",
+  "reported_reviewer_model": null,
+  "model_family": "openai",
+  "review_completed": true,
+  "review_scope_complete": true,
+  "verdict": "ready",
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "duration_ms": 142000,
+  "status": "ok",
+  "review_positive": true
+}
+```
+
+The request and call metadata retain `reviewer_model`, model source,
+`review_independence`, `acceptance_status`, `review_completed`,
+`review_scope_complete`, `review_positive`, and raw `verdict` in both full and
+meta modes. `model` keeps
+its legacy caller-supplied meaning; use `reviewer_model` and its source to
+interpret the effective identity. A request-only example above remains
+provisional even when the review completed. Helper output records native/MCP
+session identity as `thread_id`; direct native writers may additionally retain
+`agent_id`. Keep the returned identifier appropriate to the selected route.
+
+## Configuration
+
+Respect inline parameter `--- trace: off | meta | full`:
+
+- `full` default: save full prompt and full response
+- `meta`: save metadata only
+- `off`: disable tracing
+
+## Events
+
+After writing a trace, append a compact event to `.aris/meta/events.jsonl`:
+
+```json
+{"event":"review_trace","skill":"auto-review-loop","purpose":"round-1-review","agent_id":"...","trace_path":".aris/traces/auto-review-loop/2026-04-15_run01/","status":"ok"}
+```
+
+## Debugging With Traces
+
+Traces are not only audit evidence — they are the **first place to look when a
+verdict is surprising**: a score regresses round-to-round, two reviewer agents
+disagree, or a claim check contradicts an earlier round. Before re-invoking the
+reviewer for "a better answer", read the raw transcript and find the moment its
+judgment actually changed:
+
+```bash
+skill=auto-review-loop run=2026-04-15_run01
+diff ".aris/traces/$skill/$run/002-round-2.response.md" \
+     ".aris/traces/$skill/$run/003-round-3.response.md"
+grep -En 'however|but|concern|missing|cannot' \
+     ".aris/traces/$skill/$run/003-round-3.response.md"
+```
+
+The paragraph where the assessment changed **is** the causal explanation for the
+divergence — cite it, don't guess. Re-running the reviewer without reading the
+trace is tuning by vibe: you get a new opinion, not an explanation. Same muscle
+as reading a stack trace before retrying a failed run — the trace is just
+written in English, and most of it is the reviewer talking to itself.
+
+## Privacy
+
+`.aris/traces/` is project-local and should not be committed. Use `--- trace: off` for strict confidentiality projects.
+
+Get-ChildItem : Access to the path 'C:\Users\nigel\Desktop\ACL-27\robust-clarify\.pytest_cache' is denied.
+At line:2 char:184
++ ... racing.md'; Get-ChildItem -LiteralPath 'C:\Users\nigel\Desktop\ACL-27 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (C:\Users\nigel\...y\.pytest_cache:String) [Get-ChildItem], Unauthoriz 
+   edAccessException
+    + FullyQualifiedErrorId : DirUnauthorizedAccessError,Microsoft.PowerShell.Commands.GetChildItemCommand
+ 
+{"backend": "codex", "model": "gpt-6.1-sol", "effort": "xhigh"}
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\channels.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\voi.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\sandbox.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\figures\\fig1_overasking.csv'" in C:\Users\nigel
+ succeeded in 0ms:
+"""Controlled user-response channels K(y | theta, q) for the synthetic sandbox.
+
+A question q partitions the intent set: ``q.labels[theta]`` is the truthful answer
+index when the true intent is theta. A channel turns that into a reply distribution
+over ``n_answers + 1`` symbols, where the last symbol is NULL (the reply carries no
+usable information: "not sure", off-topic, declined).
+
+Per question and turn the reply is
+  * truthful with probability ``rho``,
+  * misleading with probability ``mislead`` (uniform over the *other* answers),
+  * NULL otherwise.
+
+This label-level model is deliberately coarse. "Vague" users map to a low ``rho``
+here; richer vagueness (coarse or partially correct replies) needs the LLM
+environments. Synthetic channels are stress tests, not models of real people.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Question:
+    labels: tuple[int, ...]   # truthful answer index for each intent
+    cost: float = 1.0
+    name: str = ""
+
+    @property
+    def n_answers(self) -> int:
+        return max(self.labels) + 1
+
+
+@dataclass(frozen=True)
+class ReplyChannel:
+    rho: float                 # P(truthful reply)
+    mislead: float = 0.0       # P(wrong but confident reply)
+    decay: float = 1.0         # impatience: rho_t = rho * decay**turn (lost mass goes to NULL)
+    name: str = ""
+
+    def __post_init__(self):
+        if not (0.0 <= self.rho <= 1.0 and 0.0 <= self.mislead <= 1.0):
+            raise ValueError("rho and mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1.0 + 1e-12:
+            raise ValueError(f"rho + mislead = {self.rho + self.mislead:.3f} > 1")
+        if not 0.0 < self.decay <= 1.0:
+            raise ValueError("decay must lie in (0, 1]")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        """Row-stochastic matrix of shape (n_theta, n_answers + 1); last column is NULL."""
+        n, m = len(q.labels), q.n_answers
+        rho = self.rho * self.decay**turn
+        mis = self.mislead * self.decay**turn
+        K = np.zeros((n, m + 1))
+        for th, lab in enumerate(q.labels):
+            K[th, lab] += rho
+            if m > 1:
+                K[th, [a for a in range(m) if a != lab]] += mis / (m - 1)
+            else:
+                K[th, lab] += mis
+            K[th, m] = 1.0 - rho - mis
+        return K
+
+
+@dataclass(frozen=True)
+class MixtureChannel:
+    """Heterogeneous users: a fixed mixture of channels (a population, not one user)."""
+    components: tuple[ReplyChannel, ...]
+    weights: tuple[float, ...]
+    name: str = "heterogeneous"
+
+    def __post_init__(self):
+        if len(self.components) != len(self.weights) or not np.isclose(sum(self.weights), 1.0):
+            raise ValueError("weights must match components and sum to 1")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        return sum(w * c.matrix(q, turn) for c, w in zip(self.components, self.weights))
+
+
+def oracle() -> ReplyChannel:
+    return ReplyChannel(1.0, name="oracle")
+
+
+def helpful(rho: float = 0.85) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"helpful(rho={rho})")
+
+
+def vague(rho: float = 0.4) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"vague(rho={rho})")
+
+
+def mistaken(rho: float = 0.7, mislead: float = 0.15) -> ReplyChannel:
+    return ReplyChannel(rho, mislead, name=f"mistaken(rho={rho},mu={mislead})")
+
+
+def impatient(rho: float = 0.85, decay: float = 0.5) -> ReplyChannel:
+    return ReplyChannel(rho, decay=decay, name=f"impatient(rho={rho},decay={decay})")
+
+
+def heterogeneous() -> MixtureChannel:
+    return MixtureChannel((helpful(0.9), vague(0.3), mistaken(0.6, 0.2)), (0.5, 0.3, 0.2))
+
+
+def band(rho_lo: float, rho_hi: float, mislead_lo: float = 0.0, mislead_hi: float = 0.0) -> list[ReplyChannel]:
+    """Extreme points of a (rho, mislead) box. For a (theta, q)-rectangular set the
+    worst case of a linear objective is attained at an extreme point, so these suffice."""
+    pts = {(r, m) for r in (rho_lo, rho_hi) for m in (mislead_lo, mislead_hi) if r + m <= 1.0 + 1e-12}
+    return [ReplyChannel(r, m, name=f"band({r},{m})") for r, m in sorted(pts)]
+
+"""One-step value of information for clarification with an imperfect response channel.
+
+Simplest model (from the project memo): the agent's current best answer is wrong
+with probability p_err, costing `loss`. Asking costs `ask_cost`; with probability
+`rho` the reply resolves the ambiguity (loss -> 0), otherwise the uncertainty is
+unchanged. Optional `mislead` = probability the reply is wrong and makes the agent
+confidently err (error prob becomes `mislead_err`).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class OneStep:
+    p_err: float      # P(misunderstanding intent) if answering now
+    loss: float       # loss of a wrong decision
+    ask_cost: float   # cost of one clarification turn
+    rho: float        # P(reply resolves ambiguity)
+    mislead: float = 0.0       # P(reply is misleading)
+    mislead_err: float = 1.0   # error prob after a misleading reply
+
+    def __post_init__(self):
+        if self.mislead < 0 or self.mislead > 1:
+            raise ValueError("mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+
+    def answer_cost(self) -> float:
+        return self.p_err * self.loss
+
+    def ask_value(self, rho: float | None = None) -> float:
+        r = self.rho if rho is None else rho
+        if r + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+        uninformative = 1.0 - r - self.mislead
+        return self.ask_cost + self.loss * (
+            uninformative * self.p_err + self.mislead * self.mislead_err
+        )
+
+    def nominal_action(self) -> str:
+        return "ask" if self.ask_value() < self.answer_cost() else "answer"
+
+    def robust_ask_value(self, rho_lo: float, rho_hi: float) -> float:
+        """Worst case over a reliability band. ask_value is affine (decreasing) in rho, so the
+        maximum sits at an endpoint (rho_lo when mislead is fixed); both are checked."""
+        return max(self.ask_value(rho_lo), self.ask_value(rho_hi))
+
+    def robust_action(self, rho_lo: float, rho_hi: float) -> str:
+        return "ask" if self.robust_ask_value(rho_lo, rho_hi) < self.answer_cost() else "answer"
+
+
+def ask_threshold_rho(p_err: float, loss: float, ask_cost: float) -> float:
+    """Smallest rho at which asking beats answering (no misleading replies): rho* = c / (p_err * L)."""
+    return ask_cost / (p_err * loss)
+
+"""Phase-1 synthetic sandbox: 2**n_bits intents, yes/no attribute questions, asymmetric losses."""
+from __future__ import annotations
+
+import numpy as np
+
+from .channels import Question
+from .dp import Problem
+
+
+def binary_problem(n_bits: int = 3, wrong_loss: float = 20.0, high_stakes: tuple[int, ...] = (),
+                   high_loss: float = 60.0, ask_cost: float = 2.0, horizon: int = 3,
+                   abstain_cost: float | None = None, cond_k: tuple[int, ...] = (),
+                   cond_cost: float = 3.0, severe: float | None = None) -> Problem:
+    n = 2**n_bits
+    loss = np.full((n, n), wrong_loss)
+    for th in high_stakes:          # getting a high-stakes intent wrong costs more
+        loss[:, th] = high_loss
+    np.fill_diagonal(loss, 0.0)
+    qs = [Question(tuple((th >> i) & 1 for th in range(n)), ask_cost, f"bit{i}") for i in range(n_bits)]
+    return Problem(loss, qs, horizon, abstain_cost, cond_k, cond_cost,
+                   severe if severe is not None else (high_loss if high_stakes else np.inf))
+
+
+def skewed_prior(n: int, top: float = 0.6) -> np.ndarray:
+    b = np.full(n, (1.0 - top) / (n - 1))
+    b[0] = top
+    return b
+
+sweep,x,policy,cost,questions,severe
+rho,0.05,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.05,nominal VoI (assumes rho=0.9),18.067714285714285,3.0000000000000004,0.061241071428571416
+rho,0.05,"robust, rho in [0.5, 0.9]",17.873517857142854,2.893928571428571,0.061241071428571416
+rho,0.05,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.05,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.1,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.1,nominal VoI (assumes rho=0.9),17.286,3.0000000000000004,0.052071428571428574
+rho,0.1,"robust, rho in [0.5, 0.9]",16.936714285714285,2.7899999999999996,0.052071428571428574
+rho,0.1,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.1,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.15,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.15,nominal VoI (assumes rho=0.9),16.513285714285715,3.0000000000000004,0.04386607142857142
+rho,0.15,"robust, rho in [0.5, 0.9]",16.046410714285713,2.688214285714286,0.04386607142857142
+rho,0.15,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.15,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.2,nominal VoI (assumes rho=0.9),15.750857142857145,3.0000000000000004,0.03657142857142858
+rho,0.2,"robust, rho in [0.5, 0.9]",15.202285714285718,2.588571428571429,0.03657142857142858
+rho,0.2,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.2,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.25,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.25,nominal VoI (assumes rho=0.9),15.0,3.0000000000000004,0.03013392857142857
+rho,0.25,"robust, rho in [0.5, 0.9]",14.404017857142856,2.4910714285714284,0.03013392857142857
+rho,0.25,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.25,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.3,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.3,nominal VoI (assumes rho=0.9),14.261999999999995,3.0000000000000004,0.024499999999999994
+rho,0.3,"robust, rho in [0.5, 0.9]",13.651285714285711,2.395714285714286,0.024499999999999994
+rho,0.3,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.3,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.35,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.35,nominal VoI (assumes rho=0.9),13.538142857142857,3.0000000000000004,0.01961607142857143
+rho,0.35,"robust, rho in [0.5, 0.9]",12.943767857142856,2.3025,0.01961607142857143
+rho,0.35,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.35,oracle (knows true rho),12.846267857142855,1.1649999999999998,0.04642857142857143
+rho,0.4,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.4,nominal VoI (assumes rho=0.9),12.829714285714287,3.0000000000000004,0.015428571428571427
+rho,0.4,"robust, rho in [0.5, 0.9]",12.281142857142857,2.2114285714285713,0.015428571428571427
+rho,0.4,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.4,oracle (knows true rho),12.281142857142857,2.2114285714285713,0.015428571428571427
+rho,0.45,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.45,nominal VoI (assumes rho=0.9),12.138000000000003,3.0000000000000004,0.011883928571428575
+rho,0.45,"robust, rho in [0.5, 0.9]",11.663089285714284,2.1224999999999996,0.011883928571428575
+rho,0.45,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.45,oracle (knows true rho),11.663089285714284,2.1224999999999996,0.011883928571428575
+rho,0.5,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.5,nominal VoI (assumes rho=0.9),11.464285714285717,3.0000000000000004,0.008928571428571428
+rho,0.5,"robust, rho in [0.5, 0.9]",11.089285714285714,2.0357142857142856,0.008928571428571428
+rho,0.5,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.5,oracle (knows true rho),11.089285714285714,2.0357142857142856,0.008928571428571428
+rho,0.55,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.55,nominal VoI (assumes rho=0.9),10.80985714285714,3.0000000000000004,0.006508928571428569
+rho,0.55,"robust, rho in [0.5, 0.9]",10.559410714285715,1.9510714285714286,0.006508928571428569
+rho,0.55,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.55,oracle (knows true rho),10.559410714285715,1.9510714285714286,0.006508928571428569
+rho,0.6,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.6,nominal VoI (assumes rho=0.9),10.176000000000002,3.0000000000000004,0.004571428571428573
+rho,0.6,"robust, rho in [0.5, 0.9]",10.073142857142857,1.8685714285714285,0.004571428571428573
+rho,0.6,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.6,oracle (knows true rho),10.042285714285716,2.64,0.004571428571428573
+rho,0.65,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.65,nominal VoI (assumes rho=0.9),9.564,3.0000000000000004,0.0030624999999999993
+rho,0.65,"robust, rho in [0.5, 0.9]",9.630160714285715,1.7882142857142853,0.0030624999999999993
+rho,0.65,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.65,oracle (knows true rho),9.464410714285714,2.5775,0.0030624999999999993
+rho,0.7,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.7,nominal VoI (assumes rho=0.9),8.975142857142858,3.0000000000000004,0.0019285714285714292
+rho,0.7,"robust, rho in [0.5, 0.9]",9.230142857142857,1.7099999999999997,0.0019285714285714292
+rho,0.7,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.7,oracle (knows true rho),8.905142857142858,2.7199999999999998,0.0019285714285714292
+rho,0.75,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.75,nominal VoI (assumes rho=0.9),8.410714285714285,3.0000000000000004,0.0011160714285714285
+rho,0.75,"robust, rho in [0.5, 0.9]",8.872767857142858,1.6339285714285712,0.0011160714285714285
+rho,0.75,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.75,oracle (knows true rho),8.370535714285714,2.678571428571429,0.0011160714285714285
+rho,0.8,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.8,nominal VoI (assumes rho=0.9),7.871999999999999,3.0000000000000004,0.000571428571428571
+rho,0.8,"robust, rho in [0.5, 0.9]",8.557714285714285,1.5599999999999998,0.000571428571428571
+rho,0.8,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.8,oracle (knows true rho),7.871999999999998,2.6342857142857143,0.000571428571428571
+rho,0.85,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.85,nominal VoI (assumes rho=0.9),7.360285714285714,3.0000000000000004,0.00024107142857142865
+rho,0.85,"robust, rho in [0.5, 0.9]",8.284660714285714,1.488214285714286,0.00024107142857142865
+rho,0.85,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.85,oracle (knows true rho),7.360285714285714,3.0000000000000004,0.00024107142857142865
+rho,0.9,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.9,nominal VoI (assumes rho=0.9),6.8768571428571414,3.0000000000000004,7.142857142857138e-05
+rho,0.9,"robust, rho in [0.5, 0.9]",8.053285714285714,1.4185714285714284,7.142857142857138e-05
+rho,0.9,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.9,oracle (knows true rho),6.8768571428571414,3.0000000000000004,7.142857142857138e-05
+rho,0.95,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.95,nominal VoI (assumes rho=0.9),6.423,3.0000000000000004,8.928571428571451e-06
+rho,0.95,"robust, rho in [0.5, 0.9]",7.863267857142857,1.3510714285714285,8.928571428571451e-06
+rho,0.95,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.95,oracle (knows true rho),6.423,3.0000000000000004,8.928571428571451e-06
+rho,1.0,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,1.0,nominal VoI (assumes rho=0.9),6.000000000000001,3.0000000000000004,0.0
+rho,1.0,"robust, rho in [0.5, 0.9]",7.7142857142857135,1.2857142857142854,0.0
+rho,1.0,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,1.0,oracle (knows true rho),6.000000000000001,3.0000000000000004,0.0
+mislead,0.0,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.0,nominal VoI (assumes rho=0.9),8.975142857142858,3.0000000000000004,0.0019285714285714292
+mislead,0.0,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.0,oracle (knows true K),8.905142857142858,2.7199999999999998,0.0019285714285714292
+mislead,0.025,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.025,nominal VoI (assumes rho=0.9),10.238861607142855,3.0000000000000004,0.006709821428571429
+mislead,0.025,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.025,oracle (knows true K),9.871861607142856,2.474375,0.005834821428571428
+mislead,0.05,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.05,nominal VoI (assumes rho=0.9),11.452142857142855,3.0000000000000004,0.011303571428571428
+mislead,0.05,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.05,oracle (knows true K),10.450249999999999,1.7614285714285711,0.009553571428571429
+mislead,0.075,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.075,nominal VoI (assumes rho=0.9),12.615924107142856,3.0000000000000004,0.015709821428571427
+mislead,0.075,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.075,oracle (knows true K),10.977513392857142,1.7516071428571427,0.013084821428571428
+mislead,0.1,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,nominal VoI (assumes rho=0.9),13.731142857142855,3.0000000000000004,0.01992857142857143
+mislead,0.1,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,oracle (knows true K),10.482571428571427,1.7157142857142857,0.01292857142857143
+mislead,0.125,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.125,nominal VoI (assumes rho=0.9),14.79873660714286,3.0000000000000004,0.023959821428571428
+mislead,0.125,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.125,oracle (knows true K),10.78218861607143,1.5988392857142855,0.013022321428571428
+mislead,0.15,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.15,nominal VoI (assumes rho=0.9),15.81964285714286,3.0000000000000004,0.02780357142857143
+mislead,0.15,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.15,oracle (knows true K),10.951830357142859,1.1725,0.01280357142857143
+mislead,0.175,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.175,nominal VoI (assumes rho=0.9),16.794799107142858,3.0000000000000004,0.03145982142857143
+mislead,0.175,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.175,oracle (knows true K),11.046400669642857,1.140625,0.014397321428571428
+mislead,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,nominal VoI (assumes rho=0.9),17.725142857142856,3.0000000000000004,0.03492857142857143
+mislead,0.2,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,oracle (knows true K),11.136642857142856,1.1099999999999999,0.01592857142857143
+mislead,0.225,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,nominal VoI (assumes rho=0.9),18.611611607142855,3.0000000000000004,0.03820982142857143
+mislead,0.225,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,oracle (knows true K),11.222697544642857,1.0806249999999997,0.01739732142857143
+mislead,0.25,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,nominal VoI (assumes rho=0.9),19.455142857142853,3.0000000000000004,0.04130357142857142
+mislead,0.25,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,oracle (knows true K),11.304705357142858,1.0525,0.018803571428571426
+mislead,0.275,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,nominal VoI (assumes rho=0.9),20.256674107142853,3.0000000000000004,0.04420982142857143
+mislead,0.275,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,oracle (knows true K),11.382806919642858,1.025625,0.02014732142857143
+mislead,0.3,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,nominal VoI (assumes rho=0.9),21.01714285714285,3.0000000000000004,0.04692857142857143
+mislead,0.3,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,oracle (knows true K),12.857142857142858,0.0,0.07142857142857142
+
+
+web search: 
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\sandbox.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\figures\\fig1_overasking.csv','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\scripts\\fig_overasking.py'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\channels.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\voi.py'" in C:\Users\nigel
+ succeeded in 0ms:
+"""Controlled user-response channels K(y | theta, q) for the synthetic sandbox.
+
+A question q partitions the intent set: ``q.labels[theta]`` is the truthful answer
+index when the true intent is theta. A channel turns that into a reply distribution
+over ``n_answers + 1`` symbols, where the last symbol is NULL (the reply carries no
+usable information: "not sure", off-topic, declined).
+
+Per question and turn the reply is
+  * truthful with probability ``rho``,
+  * misleading with probability ``mislead`` (uniform over the *other* answers),
+  * NULL otherwise.
+
+This label-level model is deliberately coarse. "Vague" users map to a low ``rho``
+here; richer vagueness (coarse or partially correct replies) needs the LLM
+environments. Synthetic channels are stress tests, not models of real people.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Question:
+    labels: tuple[int, ...]   # truthful answer index for each intent
+    cost: float = 1.0
+    name: str = ""
+
+    @property
+    def n_answers(self) -> int:
+        return max(self.labels) + 1
+
+
+@dataclass(frozen=True)
+class ReplyChannel:
+    rho: float                 # P(truthful reply)
+    mislead: float = 0.0       # P(wrong but confident reply)
+    decay: float = 1.0         # impatience: rho_t = rho * decay**turn (lost mass goes to NULL)
+    name: str = ""
+
+    def __post_init__(self):
+        if not (0.0 <= self.rho <= 1.0 and 0.0 <= self.mislead <= 1.0):
+            raise ValueError("rho and mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1.0 + 1e-12:
+            raise ValueError(f"rho + mislead = {self.rho + self.mislead:.3f} > 1")
+        if not 0.0 < self.decay <= 1.0:
+            raise ValueError("decay must lie in (0, 1]")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        """Row-stochastic matrix of shape (n_theta, n_answers + 1); last column is NULL."""
+        n, m = len(q.labels), q.n_answers
+        rho = self.rho * self.decay**turn
+        mis = self.mislead * self.decay**turn
+        K = np.zeros((n, m + 1))
+        for th, lab in enumerate(q.labels):
+            K[th, lab] += rho
+            if m > 1:
+                K[th, [a for a in range(m) if a != lab]] += mis / (m - 1)
+            else:
+                K[th, lab] += mis
+            K[th, m] = 1.0 - rho - mis
+        return K
+
+
+@dataclass(frozen=True)
+class MixtureChannel:
+    """Heterogeneous users: a fixed mixture of channels (a population, not one user)."""
+    components: tuple[ReplyChannel, ...]
+    weights: tuple[float, ...]
+    name: str = "heterogeneous"
+
+    def __post_init__(self):
+        if len(self.components) != len(self.weights) or not np.isclose(sum(self.weights), 1.0):
+            raise ValueError("weights must match components and sum to 1")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        return sum(w * c.matrix(q, turn) for c, w in zip(self.components, self.weights))
+
+
+def oracle() -> ReplyChannel:
+    return ReplyChannel(1.0, name="oracle")
+
+
+def helpful(rho: float = 0.85) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"helpful(rho={rho})")
+
+
+def vague(rho: float = 0.4) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"vague(rho={rho})")
+
+
+def mistaken(rho: float = 0.7, mislead: float = 0.15) -> ReplyChannel:
+    return ReplyChannel(rho, mislead, name=f"mistaken(rho={rho},mu={mislead})")
+
+
+def impatient(rho: float = 0.85, decay: float = 0.5) -> ReplyChannel:
+    return ReplyChannel(rho, decay=decay, name=f"impatient(rho={rho},decay={decay})")
+
+
+def heterogeneous() -> MixtureChannel:
+    return MixtureChannel((helpful(0.9), vague(0.3), mistaken(0.6, 0.2)), (0.5, 0.3, 0.2))
+
+
+def band(rho_lo: float, rho_hi: float, mislead_lo: float = 0.0, mislead_hi: float = 0.0) -> list[ReplyChannel]:
+    """Extreme points of a (rho, mislead) box. For a (theta, q)-rectangular set the
+    worst case of a linear objective is attained at an extreme point, so these suffice."""
+    pts = {(r, m) for r in (rho_lo, rho_hi) for m in (mislead_lo, mislead_hi) if r + m <= 1.0 + 1e-12}
+    return [ReplyChannel(r, m, name=f"band({r},{m})") for r, m in sorted(pts)]
+
+"""One-step value of information for clarification with an imperfect response channel.
+
+Simplest model (from the project memo): the agent's current best answer is wrong
+with probability p_err, costing `loss`. Asking costs `ask_cost`; with probability
+`rho` the reply resolves the ambiguity (loss -> 0), otherwise the uncertainty is
+unchanged. Optional `mislead` = probability the reply is wrong and makes the agent
+confidently err (error prob becomes `mislead_err`).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class OneStep:
+    p_err: float      # P(misunderstanding intent) if answering now
+    loss: float       # loss of a wrong decision
+    ask_cost: float   # cost of one clarification turn
+    rho: float        # P(reply resolves ambiguity)
+    mislead: float = 0.0       # P(reply is misleading)
+    mislead_err: float = 1.0   # error prob after a misleading reply
+
+    def __post_init__(self):
+        if self.mislead < 0 or self.mislead > 1:
+            raise ValueError("mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+
+    def answer_cost(self) -> float:
+        return self.p_err * self.loss
+
+    def ask_value(self, rho: float | None = None) -> float:
+        r = self.rho if rho is None else rho
+        if r + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+        uninformative = 1.0 - r - self.mislead
+        return self.ask_cost + self.loss * (
+            uninformative * self.p_err + self.mislead * self.mislead_err
+        )
+
+    def nominal_action(self) -> str:
+        return "ask" if self.ask_value() < self.answer_cost() else "answer"
+
+    def robust_ask_value(self, rho_lo: float, rho_hi: float) -> float:
+        """Worst case over a reliability band. ask_value is affine (decreasing) in rho, so the
+        maximum sits at an endpoint (rho_lo when mislead is fixed); both are checked."""
+        return max(self.ask_value(rho_lo), self.ask_value(rho_hi))
+
+    def robust_action(self, rho_lo: float, rho_hi: float) -> str:
+        return "ask" if self.robust_ask_value(rho_lo, rho_hi) < self.answer_cost() else "answer"
+
+
+def ask_threshold_rho(p_err: float, loss: float, ask_cost: float) -> float:
+    """Smallest rho at which asking beats answering (no misleading replies): rho* = c / (p_err * L)."""
+    return ask_cost / (p_err * loss)
+
+
+ succeeded in 0ms:
+"""Phase-1 synthetic sandbox: 2**n_bits intents, yes/no attribute questions, asymmetric losses."""
+from __future__ import annotations
+
+import numpy as np
+
+from .channels import Question
+from .dp import Problem
+
+
+def binary_problem(n_bits: int = 3, wrong_loss: float = 20.0, high_stakes: tuple[int, ...] = (),
+                   high_loss: float = 60.0, ask_cost: float = 2.0, horizon: int = 3,
+                   abstain_cost: float | None = None, cond_k: tuple[int, ...] = (),
+                   cond_cost: float = 3.0, severe: float | None = None) -> Problem:
+    n = 2**n_bits
+    loss = np.full((n, n), wrong_loss)
+    for th in high_stakes:          # getting a high-stakes intent wrong costs more
+        loss[:, th] = high_loss
+    np.fill_diagonal(loss, 0.0)
+    qs = [Question(tuple((th >> i) & 1 for th in range(n)), ask_cost, f"bit{i}") for i in range(n_bits)]
+    return Problem(loss, qs, horizon, abstain_cost, cond_k, cond_cost,
+                   severe if severe is not None else (high_loss if high_stakes else np.inf))
+
+
+def skewed_prior(n: int, top: float = 0.6) -> np.ndarray:
+    b = np.full(n, (1.0 - top) / (n - 1))
+    b[0] = top
+    return b
+
+sweep,x,policy,cost,questions,severe
+rho,0.05,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.05,nominal VoI (assumes rho=0.9),18.067714285714285,3.0000000000000004,0.061241071428571416
+rho,0.05,"robust, rho in [0.5, 0.9]",17.873517857142854,2.893928571428571,0.061241071428571416
+rho,0.05,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.05,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.1,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.1,nominal VoI (assumes rho=0.9),17.286,3.0000000000000004,0.052071428571428574
+rho,0.1,"robust, rho in [0.5, 0.9]",16.936714285714285,2.7899999999999996,0.052071428571428574
+rho,0.1,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.1,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.15,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.15,nominal VoI (assumes rho=0.9),16.513285714285715,3.0000000000000004,0.04386607142857142
+rho,0.15,"robust, rho in [0.5, 0.9]",16.046410714285713,2.688214285714286,0.04386607142857142
+rho,0.15,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.15,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.2,nominal VoI (assumes rho=0.9),15.750857142857145,3.0000000000000004,0.03657142857142858
+rho,0.2,"robust, rho in [0.5, 0.9]",15.202285714285718,2.588571428571429,0.03657142857142858
+rho,0.2,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.2,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.25,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.25,nominal VoI (assumes rho=0.9),15.0,3.0000000000000004,0.03013392857142857
+rho,0.25,"robust, rho in [0.5, 0.9]",14.404017857142856,2.4910714285714284,0.03013392857142857
+rho,0.25,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.25,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.3,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.3,nominal VoI (assumes rho=0.9),14.261999999999995,3.0000000000000004,0.024499999999999994
+rho,0.3,"robust, rho in [0.5, 0.9]",13.651285714285711,2.395714285714286,0.024499999999999994
+rho,0.3,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.3,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+rho,0.35,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.35,nominal VoI (assumes rho=0.9),13.538142857142857,3.0000000000000004,0.01961607142857143
+rho,0.35,"robust, rho in [0.5, 0.9]",12.943767857142856,2.3025,0.01961607142857143
+rho,0.35,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.35,oracle (knows true rho),12.846267857142855,1.1649999999999998,0.04642857142857143
+rho,0.4,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.4,nominal VoI (assumes rho=0.9),12.829714285714287,3.0000000000000004,0.015428571428571427
+rho,0.4,"robust, rho in [0.5, 0.9]",12.281142857142857,2.2114285714285713,0.015428571428571427
+rho,0.4,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.4,oracle (knows true rho),12.281142857142857,2.2114285714285713,0.015428571428571427
+rho,0.45,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.45,nominal VoI (assumes rho=0.9),12.138000000000003,3.0000000000000004,0.011883928571428575
+rho,0.45,"robust, rho in [0.5, 0.9]",11.663089285714284,2.1224999999999996,0.011883928571428575
+rho,0.45,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.45,oracle (knows true rho),11.663089285714284,2.1224999999999996,0.011883928571428575
+rho,0.5,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.5,nominal VoI (assumes rho=0.9),11.464285714285717,3.0000000000000004,0.008928571428571428
+rho,0.5,"robust, rho in [0.5, 0.9]",11.089285714285714,2.0357142857142856,0.008928571428571428
+rho,0.5,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.5,oracle (knows true rho),11.089285714285714,2.0357142857142856,0.008928571428571428
+rho,0.55,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.55,nominal VoI (assumes rho=0.9),10.80985714285714,3.0000000000000004,0.006508928571428569
+rho,0.55,"robust, rho in [0.5, 0.9]",10.559410714285715,1.9510714285714286,0.006508928571428569
+rho,0.55,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.55,oracle (knows true rho),10.559410714285715,1.9510714285714286,0.006508928571428569
+rho,0.6,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.6,nominal VoI (assumes rho=0.9),10.176000000000002,3.0000000000000004,0.004571428571428573
+rho,0.6,"robust, rho in [0.5, 0.9]",10.073142857142857,1.8685714285714285,0.004571428571428573
+rho,0.6,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.6,oracle (knows true rho),10.042285714285716,2.64,0.004571428571428573
+rho,0.65,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.65,nominal VoI (assumes rho=0.9),9.564,3.0000000000000004,0.0030624999999999993
+rho,0.65,"robust, rho in [0.5, 0.9]",9.630160714285715,1.7882142857142853,0.0030624999999999993
+rho,0.65,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.65,oracle (knows true rho),9.464410714285714,2.5775,0.0030624999999999993
+rho,0.7,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.7,nominal VoI (assumes rho=0.9),8.975142857142858,3.0000000000000004,0.0019285714285714292
+rho,0.7,"robust, rho in [0.5, 0.9]",9.230142857142857,1.7099999999999997,0.0019285714285714292
+rho,0.7,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.7,oracle (knows true rho),8.905142857142858,2.7199999999999998,0.0019285714285714292
+rho,0.75,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.75,nominal VoI (assumes rho=0.9),8.410714285714285,3.0000000000000004,0.0011160714285714285
+rho,0.75,"robust, rho in [0.5, 0.9]",8.872767857142858,1.6339285714285712,0.0011160714285714285
+rho,0.75,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.75,oracle (knows true rho),8.370535714285714,2.678571428571429,0.0011160714285714285
+rho,0.8,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.8,nominal VoI (assumes rho=0.9),7.871999999999999,3.0000000000000004,0.000571428571428571
+rho,0.8,"robust, rho in [0.5, 0.9]",8.557714285714285,1.5599999999999998,0.000571428571428571
+rho,0.8,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.8,oracle (knows true rho),7.871999999999998,2.6342857142857143,0.000571428571428571
+rho,0.85,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.85,nominal VoI (assumes rho=0.9),7.360285714285714,3.0000000000000004,0.00024107142857142865
+rho,0.85,"robust, rho in [0.5, 0.9]",8.284660714285714,1.488214285714286,0.00024107142857142865
+rho,0.85,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.85,oracle (knows true rho),7.360285714285714,3.0000000000000004,0.00024107142857142865
+rho,0.9,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.9,nominal VoI (assumes rho=0.9),6.8768571428571414,3.0000000000000004,7.142857142857138e-05
+rho,0.9,"robust, rho in [0.5, 0.9]",8.053285714285714,1.4185714285714284,7.142857142857138e-05
+rho,0.9,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.9,oracle (knows true rho),6.8768571428571414,3.0000000000000004,7.142857142857138e-05
+rho,0.95,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.95,nominal VoI (assumes rho=0.9),6.423,3.0000000000000004,8.928571428571451e-06
+rho,0.95,"robust, rho in [0.5, 0.9]",7.863267857142857,1.3510714285714285,8.928571428571451e-06
+rho,0.95,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.95,oracle (knows true rho),6.423,3.0000000000000004,8.928571428571451e-06
+rho,1.0,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,1.0,nominal VoI (assumes rho=0.9),6.000000000000001,3.0000000000000004,0.0
+rho,1.0,"robust, rho in [0.5, 0.9]",7.7142857142857135,1.2857142857142854,0.0
+rho,1.0,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,1.0,oracle (knows true rho),6.000000000000001,3.0000000000000004,0.0
+mislead,0.0,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.0,nominal VoI (assumes rho=0.9),8.975142857142858,3.0000000000000004,0.0019285714285714292
+mislead,0.0,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.0,oracle (knows true K),8.905142857142858,2.7199999999999998,0.0019285714285714292
+mislead,0.025,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.025,nominal VoI (assumes rho=0.9),10.238861607142855,3.0000000000000004,0.006709821428571429
+mislead,0.025,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.025,oracle (knows true K),9.871861607142856,2.474375,0.005834821428571428
+mislead,0.05,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.05,nominal VoI (assumes rho=0.9),11.452142857142855,3.0000000000000004,0.011303571428571428
+mislead,0.05,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.05,oracle (knows true K),10.450249999999999,1.7614285714285711,0.009553571428571429
+mislead,0.075,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.075,nominal VoI (assumes rho=0.9),12.615924107142856,3.0000000000000004,0.015709821428571427
+mislead,0.075,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.075,oracle (knows true K),10.977513392857142,1.7516071428571427,0.013084821428571428
+mislead,0.1,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,nominal VoI (assumes rho=0.9),13.731142857142855,3.0000000000000004,0.01992857142857143
+mislead,0.1,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,oracle (knows true K),10.482571428571427,1.7157142857142857,0.01292857142857143
+mislead,0.125,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.125,nominal VoI (assumes rho=0.9),14.79873660714286,3.0000000000000004,0.023959821428571428
+mislead,0.125,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.125,oracle (knows true K),10.78218861607143,1.5988392857142855,0.013022321428571428
+mislead,0.15,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.15,nominal VoI (assumes rho=0.9),15.81964285714286,3.0000000000000004,0.02780357142857143
+mislead,0.15,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.15,oracle (knows true K),10.951830357142859,1.1725,0.01280357142857143
+mislead,0.175,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.175,nominal VoI (assumes rho=0.9),16.794799107142858,3.0000000000000004,0.03145982142857143
+mislead,0.175,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.175,oracle (knows true K),11.046400669642857,1.140625,0.014397321428571428
+mislead,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,nominal VoI (assumes rho=0.9),17.725142857142856,3.0000000000000004,0.03492857142857143
+mislead,0.2,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,oracle (knows true K),11.136642857142856,1.1099999999999999,0.01592857142857143
+mislead,0.225,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,nominal VoI (assumes rho=0.9),18.611611607142855,3.0000000000000004,0.03820982142857143
+mislead,0.225,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,oracle (knows true K),11.222697544642857,1.0806249999999997,0.01739732142857143
+mislead,0.25,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,nominal VoI (assumes rho=0.9),19.455142857142853,3.0000000000000004,0.04130357142857142
+mislead,0.25,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,oracle (knows true K),11.304705357142858,1.0525,0.018803571428571426
+mislead,0.275,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,nominal VoI (assumes rho=0.9),20.256674107142853,3.0000000000000004,0.04420982142857143
+mislead,0.275,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,oracle (knows true K),11.382806919642858,1.025625,0.02014732142857143
+mislead,0.3,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,nominal VoI (assumes rho=0.9),21.01714285714285,3.0000000000000004,0.04692857142857143
+mislead,0.3,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,oracle (knows true K),12.857142857142858,0.0,0.07142857142857142
+
+"""Phase-1 mechanism figure: nominal VoI over-asks when user reliability is overestimated.
+
+    python -I scripts/fig_overasking.py   (writes experiments/figures/fig1_overasking.{png,csv})
+"""
+from __future__ import annotations
+
+import csv
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from rclarify.channels import ReplyChannel, band, helpful
+from rclarify.dp import Planner, evaluate
+from rclarify.sandbox import binary_problem, skewed_prior
+
+KW = dict(high_stakes=(3,), abstain_cost=15.0, cond_k=(2,))
+P, P0 = binary_problem(**KW), binary_problem(horizon=0, **KW)
+B = skewed_prior(8, 0.5)
+ASSUMED = helpful(0.9)
+
+
+def policies():
+    return {
+        "never ask": Planner(P0, ASSUMED),
+        "nominal VoI (assumes rho=0.9)": Planner(P, ASSUMED),
+        "robust, rho in [0.5, 0.9]": Planner(P, ASSUMED, band(0.5, 0.9)),
+        "robust, rho in [0.2, 0.9]": Planner(P, ASSUMED, band(0.2, 0.9)),
+    }
+
+
+def main():
+    out = ROOT / "experiments" / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    rows, pols = [], policies()
+    rhos = np.round(np.linspace(0.05, 1.0, 20), 3)
+    for r in rhos:
+        true = helpful(float(r))
+        for name, pl in {**pols, "oracle (knows true rho)": Planner(P, true)}.items():
+            rows.append({"sweep": "rho", "x": r, "policy": name, **evaluate(pl, B, true).summary(B)})
+    mus = np.round(np.linspace(0.0, 0.3, 13), 3)
+    pols_mu = {"never ask": pols["never ask"], "nominal VoI (assumes rho=0.9)": pols["nominal VoI (assumes rho=0.9)"],
+               "robust, rho in [0.5,0.9], mu in [0,0.3]": Planner(P, ASSUMED, band(0.5, 0.9, 0.0, 0.3))}
+    for m in mus:
+        true = ReplyChannel(0.7, float(m))
+        for name, pl in {**pols_mu, "oracle (knows true K)": Planner(P, true)}.items():
+            rows.append({"sweep": "mislead", "x": m, "policy": name, **evaluate(pl, B, true).summary(B)})
+
+    with open(out / "fig1_overasking.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader(); w.writerows(rows)
+
+    fig, ax = plt.subplots(1, 3, figsize=(14, 4))
+    for sweep, metric, a, xl, yl in [("rho", "cost", ax[0], "true reliability rho", "expected total decision cost"),
+                                      ("rho", "questions", ax[1], "true reliability rho", "expected # questions"),
+                                      ("mislead", "cost", ax[2], "true misleading-reply prob mu (rho=0.7)", "expected total decision cost")]:
+        names = dict.fromkeys(r["policy"] for r in rows if r["sweep"] == sweep)
+        for n in names:
+            pts = [(r["x"], r[metric]) for r in rows if r["sweep"] == sweep and r["policy"] == n]
+            a.plot(*zip(*pts), marker="o", ms=3, label=n, ls="--" if n.startswith("oracle") else "-")
+        a.set_xlabel(xl); a.set_ylabel(yl); a.grid(alpha=0.3)
+    ax[0].axvline(0.9, color="grey", lw=0.8, ls=":")
+    ax[0].legend(fontsize=7); ax[2].legend(fontsize=7)
+    fig.suptitle("Synthetic sandbox: 8 intents, 3 yes/no questions (cost 2), wrong answer 20 (60 for a high-stakes intent), horizon 3", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out / "fig1_overasking.png", dpi=150)
+    print("wrote", out / "fig1_overasking.png")
+
+
+if __name__ == "__main__":
+    main()
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes' -Filter AGENTS.md -File -Recurse -ErrorAction Continue | Select-Object -ExpandProperty FullName; Get-Command python,python3,uv -ErrorAction SilentlyContinue | Select-Object Name,Source; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests' -File | Select-Object Name; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\papers\\pdf' -File | Select-Object Name" in C:\Users\nigel
+web search: https://arxiv.org/html/2601.06407
+ succeeded in 2666ms:
+
+Name                              
+----                              
+test_dp.py                        
+test_voi.py                       
+aliannejadi2019clarifying.pdf     
+andukuri2024stargate.pdf          
+angelopoulos2021ltt.pdf           
+angelopoulos2022crc.pdf           
+ask2decide2026.pdf                
+askbench2026.pdf                  
+barres2025tau2.pdf                
+cambignq2023.pdf                  
+chen2024acteval.pdf               
+cigask2026.pdf                    
+clarifymt2025.pdf                 
+clarify_when_necessary2025.pdf    
+deng2026uncertainty.pdf           
+dialoggrpo2026.pdf                
+dong2026voi.pdf                   
+handa2024bayespref.pdf            
+hu2024uot.pdf                     
+kobalczyk2025disambiguation.pdf   
+kuhn2022clam.pdf                  
+li2023gate.pdf                    
+min2020ambigqa.pdf                
+nilim2005robustmdp.pdf            
+osogami2015robustpomdp.pdf        
+piriyakulkij2023activepref.pdf    
+rainforth2023bed.pdf              
+rao2018goodquestions.pdf          
+regretbench2026.pdf               
+sage2026.pdf                      
+tayebati2025cap.pdf               
+wu2025collabllm.pdf               
+yadkori2024conformalabstention.pdf
+yao2024taubench.pdf               
+zhang2025futureturns.pdf          
+
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\scripts\\fig_overasking.py'; Get-Content -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\figures\\fig1_overasking.csv' -Tail 16; Get-Command python,python3,uv -ErrorAction SilentlyContinue | Select-Object Name,Source; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests' -File | Select-Object Name; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\papers\\pdf' -File | Select-Object Name" in C:\Users\nigel
+ succeeded in 2632ms:
+"""Phase-1 mechanism figure: nominal VoI over-asks when user reliability is overestimated.
+
+    python -I scripts/fig_overasking.py   (writes experiments/figures/fig1_overasking.{png,csv})
+"""
+from __future__ import annotations
+
+import csv
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from rclarify.channels import ReplyChannel, band, helpful
+from rclarify.dp import Planner, evaluate
+from rclarify.sandbox import binary_problem, skewed_prior
+
+KW = dict(high_stakes=(3,), abstain_cost=15.0, cond_k=(2,))
+P, P0 = binary_problem(**KW), binary_problem(horizon=0, **KW)
+B = skewed_prior(8, 0.5)
+ASSUMED = helpful(0.9)
+
+
+def policies():
+    return {
+        "never ask": Planner(P0, ASSUMED),
+        "nominal VoI (assumes rho=0.9)": Planner(P, ASSUMED),
+        "robust, rho in [0.5, 0.9]": Planner(P, ASSUMED, band(0.5, 0.9)),
+        "robust, rho in [0.2, 0.9]": Planner(P, ASSUMED, band(0.2, 0.9)),
+    }
+
+
+def main():
+    out = ROOT / "experiments" / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    rows, pols = [], policies()
+    rhos = np.round(np.linspace(0.05, 1.0, 20), 3)
+    for r in rhos:
+        true = helpful(float(r))
+        for name, pl in {**pols, "oracle (knows true rho)": Planner(P, true)}.items():
+            rows.append({"sweep": "rho", "x": r, "policy": name, **evaluate(pl, B, true).summary(B)})
+    mus = np.round(np.linspace(0.0, 0.3, 13), 3)
+    pols_mu = {"never ask": pols["never ask"], "nominal VoI (assumes rho=0.9)": pols["nominal VoI (assumes rho=0.9)"],
+               "robust, rho in [0.5,0.9], mu in [0,0.3]": Planner(P, ASSUMED, band(0.5, 0.9, 0.0, 0.3))}
+    for m in mus:
+        true = ReplyChannel(0.7, float(m))
+        for name, pl in {**pols_mu, "oracle (knows true K)": Planner(P, true)}.items():
+            rows.append({"sweep": "mislead", "x": m, "policy": name, **evaluate(pl, B, true).summary(B)})
+
+    with open(out / "fig1_overasking.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader(); w.writerows(rows)
+
+    fig, ax = plt.subplots(1, 3, figsize=(14, 4))
+    for sweep, metric, a, xl, yl in [("rho", "cost", ax[0], "true reliability rho", "expected total decision cost"),
+                                      ("rho", "questions", ax[1], "true reliability rho", "expected # questions"),
+                                      ("mislead", "cost", ax[2], "true misleading-reply prob mu (rho=0.7)", "expected total decision cost")]:
+        names = dict.fromkeys(r["policy"] for r in rows if r["sweep"] == sweep)
+        for n in names:
+            pts = [(r["x"], r[metric]) for r in rows if r["sweep"] == sweep and r["policy"] == n]
+            a.plot(*zip(*pts), marker="o", ms=3, label=n, ls="--" if n.startswith("oracle") else "-")
+        a.set_xlabel(xl); a.set_ylabel(yl); a.grid(alpha=0.3)
+    ax[0].axvline(0.9, color="grey", lw=0.8, ls=":")
+    ax[0].legend(fontsize=7); ax[2].legend(fontsize=7)
+    fig.suptitle("Synthetic sandbox: 8 intents, 3 yes/no questions (cost 2), wrong answer 20 (60 for a high-stakes intent), horizon 3", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out / "fig1_overasking.png", dpi=150)
+    print("wrote", out / "fig1_overasking.png")
+
+
+if __name__ == "__main__":
+    main()
+
+mislead,0.225,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,nominal VoI (assumes rho=0.9),18.611611607142855,3.0000000000000004,0.03820982142857143
+mislead,0.225,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.225,oracle (knows true K),11.222697544642857,1.0806249999999997,0.01739732142857143
+mislead,0.25,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,nominal VoI (assumes rho=0.9),19.455142857142853,3.0000000000000004,0.04130357142857142
+mislead,0.25,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.25,oracle (knows true K),11.304705357142858,1.0525,0.018803571428571426
+mislead,0.275,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,nominal VoI (assumes rho=0.9),20.256674107142853,3.0000000000000004,0.04420982142857143
+mislead,0.275,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.275,oracle (knows true K),11.382806919642858,1.025625,0.02014732142857143
+mislead,0.3,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,nominal VoI (assumes rho=0.9),21.01714285714285,3.0000000000000004,0.04692857142857143
+mislead,0.3,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.3,oracle (knows true K),12.857142857142858,0.0,0.07142857142857142
+
+Name                              
+----                              
+test_dp.py                        
+test_voi.py                       
+aliannejadi2019clarifying.pdf     
+andukuri2024stargate.pdf          
+angelopoulos2021ltt.pdf           
+angelopoulos2022crc.pdf           
+ask2decide2026.pdf                
+askbench2026.pdf                  
+barres2025tau2.pdf                
+cambignq2023.pdf                  
+chen2024acteval.pdf               
+cigask2026.pdf                    
+clarifymt2025.pdf                 
+clarify_when_necessary2025.pdf    
+deng2026uncertainty.pdf           
+dialoggrpo2026.pdf                
+dong2026voi.pdf                   
+handa2024bayespref.pdf            
+hu2024uot.pdf                     
+kobalczyk2025disambiguation.pdf   
+kuhn2022clam.pdf                  
+li2023gate.pdf                    
+min2020ambigqa.pdf                
+nilim2005robustmdp.pdf            
+osogami2015robustpomdp.pdf        
+piriyakulkij2023activepref.pdf    
+rainforth2023bed.pdf              
+rao2018goodquestions.pdf          
+regretbench2026.pdf               
+sage2026.pdf                      
+tayebati2025cap.pdf               
+wu2025collabllm.pdf               
+yadkori2024conformalabstention.pdf
+yao2024taubench.pdf               
+zhang2025futureturns.pdf          
+
+
+
+web search: 
+web search: https://arxiv.org/html/2601.06407
+web search: 
+web search: Bayesian active learning unknown annotator reliability jointly infer labels reliability value information POMDP ...
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify' -Force | Select-Object Name,Mode; Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests\\test_dp.py'" in C:\Users\nigel
+ succeeded in 385ms:
+
+Name           Mode  
+----           ----  
+.aris          d-----
+.git           d--h--
+.pytest_cache  d-----
+.venv          d-----
+data           d-----
+experiments    d-----
+external       d-----
+notes          d-----
+papers         d-----
+refine-logs    d-----
+scripts        d-----
+src            d-----
+tests          d-----
+.gitignore     -a----
+PLAN.md        -a----
+pyproject.toml -a----
+README.md      -a----
+uv.lock        -a----
+import numpy as np
+import pytest
+
+from rclarify.channels import (MixtureChannel, ReplyChannel, band, helpful, heterogeneous,
+                               impatient, mistaken, oracle)
+from rclarify.dp import Planner, evaluate, posterior
+from rclarify.sandbox import binary_problem, skewed_prior
+
+P = binary_problem(high_stakes=(3,), abstain_cost=15, cond_k=(2,))
+B = skewed_prior(8, 0.5)
+
+
+@pytest.mark.parametrize("ch", [oracle(), helpful(0.6), mistaken(0.6, 0.2), impatient(0.9, 0.5), heterogeneous()])
+def test_channel_rows_are_distributions(ch):
+    for t in range(3):
+        K = ch.matrix(P.questions[0], t)
+        assert np.allclose(K.sum(1), 1.0) and (K >= -1e-12).all()
+
+
+def test_invalid_channel_rejected():
+    with pytest.raises(ValueError):
+        ReplyChannel(0.9, 0.2)
+
+
+def test_posterior_is_rho_free_without_misleading_replies():
+    q = P.questions[1]
+    for y in range(3):
+        a = posterior(B, helpful(0.3).matrix(q), y)
+        b = posterior(B, helpful(0.95).matrix(q), y)
+        assert np.allclose(a, b)
+
+
+def test_planner_value_matches_exact_evaluation_under_own_model():
+    for ch in [helpful(0.7), mistaken(0.7, 0.1)]:
+        pl = Planner(P, ch)
+        assert np.isclose(pl.value(B), evaluate(pl, B, ch).summary(B)["cost"])
+
+
+def test_degenerate_band_equals_nominal():
+    nom = Planner(P, helpful(0.6))
+    rob = Planner(P, helpful(0.6), band(0.6, 0.6))
+    assert np.isclose(nom.value(B), rob.value(B))
+
+
+@pytest.mark.parametrize("true", [helpful(0.4), helpful(0.65), helpful(0.9),
+                                  MixtureChannel((helpful(0.4), helpful(0.9)), (0.5, 0.5)),
+                                  mistaken(0.5, 0.1)])
+def test_robust_value_upper_bounds_cost_for_any_channel_in_the_box(true):
+    rob = Planner(P, helpful(0.9), band(0.4, 0.9, 0.0, 0.1))
+    assert evaluate(rob, B, true).summary(B)["cost"] <= rob.value(B) + 1e-9
+
+
+def test_nominal_overasks_when_reliability_is_overestimated():
+    nom = Planner(P, helpful(0.9))
+    never = Planner(binary_problem(high_stakes=(3,), abstain_cost=15, cond_k=(2,), horizon=0), helpful(0.9))
+    low = helpful(0.1)
+    r_nom, r_never = evaluate(nom, B, low).summary(B), evaluate(never, B, low).summary(B)
+    assert r_nom["questions"] > 2.5 and r_nom["cost"] > r_never["cost"]
+
+
+def test_zero_horizon_never_asks():
+    pl = Planner(binary_problem(horizon=0), oracle())
+    assert pl.act(B, 0).kind != "ask"
+
+
+
+
+codex
+I found two central issues: with misleading replies, the intent and reliability posteriors become dependent, and NULL counts measure whether users answer rather than whether they answer truthfully. The CSV supports the reported baseline failures, but it contains no RA-VoI results. I’m checking whether a smaller, well-defined mechanism can fix these issues within the original problem.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\.venv' -Force | Select-Object Name,Mode; Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\pyproject.toml'; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\figures' -Filter AGENTS.md -File -ErrorAction Continue | Select-Object -ExpandProperty FullName; Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\round-0-initial-proposal.md'" in C:\Users\nigel
+ succeeded in 399ms:
+
+Name         Mode  
+----         ----  
+Lib          d-----
+Scripts      d-----
+share        d-----
+.gitignore   -a----
+.lock        -a----
+CACHEDIR.TAG -a----
+pyvenv.cfg   -a----
+[project]
+name = "rclarify"
+version = "0.0.1"
+description = "Robust value of information for LLM clarification under imperfect user feedback (ACL 2027)"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scipy>=1.12",
+  "huggingface_hub>=0.24",
+  "openai>=1.40",   # OpenAI-compatible client (vLLM / API backends)
+  "matplotlib>=3.8",
+  "tqdm>=4.66",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ipykernel>=6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rclarify"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+norecursedirs = ["external", "data", "papers"]
+
+# Research Proposal: Asking Users Who Don't Answer: Reliability-Adaptive Value of Information for LLM Clarification
+
+## Problem Anchor
+- **Bottom-line problem:** An LLM agent must choose among answering, asking a clarifying question, giving a conditional answer, or abstaining. It has to do this when its belief about the user's intent *and* its model of how the user will reply (the response channel K) are both unreliable.
+- **Must-solve bottleneck:** VoI/EVPI clarification policies (Dong et al. ACL 2026; SAGE-Agent ACL Findings 2026) score questions with the agent's own cooperative reply model. When real users give non-answers or wrong answers, these policies over-ask and pay more total decision cost. The standard robust fix (max–min over a channel set) removes asking entirely.
+- **Non-goals:** a new benchmark; post-training or RL of the LLM; modelling *why* users are unreliable (psychology); open-ended question generation (we reuse the question generator of the base agent); heavy POMDP theory for its own sake.
+- **Constraints:** ACL 2027 (Dialogue & Interactive Systems). API LLMs only, with no GPU training. CPU sandbox. About 40% of one researcher's effort. Data: ClarifyBench (local), AskBench/OR-Clarify (HF, fetched locally), RegretBench personas (GitHub). There is no human study unless it is cheap.
+- **Success condition:** On at least 3 environments, under reply channels the policy was not tuned on (independent persona simulators), the method shows (a) ≥10% lower end-to-end decision cost than the strongest of nominal VoI / SAGE / ClarifyAgent, (b) no loss (non-inferiority) when users are cooperative, and (c) the gain does not come from simply asking more or abstaining more.
+
+## Technical Gap
+Current pipeline: b(θ) comes from sampled interpretations, and K̂(y|θ,q) is the LLM's predicted reply "if θ were true". The policy picks argmax_q VoI(q) − c(q) and stops when this is ≤ 0. The failure point is that the value of a question scales with the probability that the reply is informative. K̂ fixes that probability near 1, so every question looks worth asking.
+
+Phase-1 sandbox (8 intents, 3 yes/no questions, horizon 3, ask cost 2, wrong-answer loss 20; `experiments/figures/fig1_overasking.csv`):
+- Under truthful-or-NULL replies with true ρ = 0.2, nominal VoI (assuming ρ = 0.9) always asks 3 questions. Its cost is 15.75 vs 12.86 for the oracle (never ask), which is **+22%**.
+- With misleading replies at μ = 0.1, nominal costs 13.73 vs 10.48 for the oracle that knows K, which is **+31%**.
+- **Max–min robust DP** over ρ ∈ [0.2, 0.9] (or ρ ∈ [0.5, 0.9], μ ∈ [0, 0.3]) never asks. Its cost is 12.86 at every grid point. That is safe, but it forfeits the 1.4–2.4 cost units the oracle gains by asking when users are reasonably reliable.
+
+Why naive fixes fail:
+- Lowering a global ρ̂ trades over-asking on bad users for under-asking on good ones.
+- Prompting the LLM to "consider whether the user will answer" (ClarifyAgent's Forecaster) has no value calculation behind it.
+- Max–min robustness is dominated by the worst channel in the set, and that channel makes every question worthless.
+
+The missing mechanism is that **reliability is not a fixed nuisance to be hedged; it is partly observable from the dialogue.** A NULL/hedged reply is visible. A misleading reply is not directly visible, but it shows up as inconsistency across answers and with the prior.
+
+## Method Thesis
+- **One-sentence thesis:** Clarify with the value of information computed under a *learned, per-user posterior over the response channel*. The posterior combines a population prior over reliability with the user's own non-answers in this dialogue, and the policy hedges only the reliability component that the dialogue cannot reveal, using regret rather than worst-case cost.
+- **Smallest adequate intervention:** it replaces one input to an existing VoI/EVPI policy (K̂ becomes E[K | dialogue] plus a regret hedge). The question generator, belief estimator and answerer are reused unchanged.
+- **Why timely:** LLM agents are being deployed with VoI/EVPI-style ask policies (SAGE, Dong et al.), and 2026 benchmarks (RegretBench, ClarifyMT, Ask2Decide) document that simulated users are over-cooperative. The LLM is also what makes reading reliability signals from free-text replies possible.
+
+## Contribution Focus
+- **Dominant contribution:** Reliability-Adaptive VoI (RA-VoI), a drop-in replacement for the reply model in VoI/EVPI clarification. It plans over the joint belief on (intent, reliability), with a population prior learned by empirical Bayes and a minimax-regret hedge over the unidentifiable misleading rate.
+- **Supporting contribution (analysis):** (i) the *collapse result*: under any channel set containing a fully uninformative channel, max–min robust clarification never asks. (ii) An over-asking bound for nominal VoI that is linear in ρ_assumed − ρ_true. (iii) A structural result: when replies are truthful or NULL, the intent posterior is ρ-free and the reliability posterior depends only on (#NULL, #answered). The Bayes-adaptive DP is therefore exact on a tiny augmented state.
+- **Explicit non-contributions:** a new benchmark; RL training; the calibrated severe-error guarantee (RC-5 in PLAN.md, moved to the appendix/optional); multi-step robust DP beyond horizon 3.
+
+## Proposed Method
+### Complexity Budget
+- **Frozen / reused:** the base LLM (question generation, interpretation sampling → b(θ), answer generation), and SAGE/Dong VoI scoring code paths.
+- **New components (none trainable by gradient):**
+  1. Reply reader: the same LLM, prompted to output (answer label or NULL/hedge, confidence). It is calibrated by isotonic regression on held-out simulator dialogues.
+  2. Reliability prior: Beta(α, β) over ρ and a small grid/Beta over μ. It is fit by empirical Bayes (marginal likelihood) on logged dialogues from a *development* simulator family, with an optional covariate (task domain).
+- **Intentionally not used:** RL fine-tuning of the asker; learned neural user models; a full robust POMDP over arbitrary KL balls; conformal/LTT calibration in the main method.
+
+### System Overview
+```
+user query ──> LLM samples interpretations ──> b(θ)
+                                               │
+dialogue so far ──> reply reader ──> (labels, NULL flags, conf) ──> posterior p(ρ, μ | dialogue)
+                                               │
+for each candidate q (from base agent):        ▼
+   RA-VoI(q) = E_{ρ,μ ~ p}[ VoI(q; b, K_{ρ,μ}) ]  − regret hedge over μ  − c(q)
+                                               │
+action = argmin over {answer, conditional answer, abstain, ask q*}  (horizon ≤ 3 lookahead DP)
+```
+
+### Core Mechanism
+- **Channel family:** K_{ρ,μ}(y|θ,q) gives the truthful label with prob. ρ, a uniform wrong label with prob. μ, and NULL with prob. 1−ρ−μ. Impatience is ρ_t = ρ·δ^t (as in `channels.py`).
+- **Belief state:** (b(θ), p(ρ,μ)). After a reply y to q:
+  - p(θ,ρ,μ | y) ∝ b(θ) p(ρ,μ) K_{ρ,μ}(y|θ,q).
+  - With μ = 0 this factorises: a NULL leaves b unchanged and multiplies p(ρ) by (1−ρ); an answer conditions b on the label and multiplies p(ρ) by ρ. The sufficient statistic is then (b, n_null, n_ans).
+- **Decision rule:** a finite-horizon (≤ 3) Bayes-adaptive DP on this state, which extends `dp.py`. For μ, which a single dialogue cannot identify, choose the action minimising max over μ ∈ [0, μ̄] of [V_π(μ) − V*(μ)] (minimax regret relative to the μ-oracle). Using regret rather than cost is what prevents the collapse to never-ask.
+- **Why this is the main novelty:** it is the clarification-specific structure (observable NULLs make ρ learnable within 1–3 turns; μ is hedged by regret) that turns a textbook Bayes-adaptive/robust POMDP into a cheap, exact drop-in for LLM VoI agents.
+
+### Modern Primitive Usage
+- **LLM as reply reader:** it maps a free-text reply to the channel's observation alphabet (label / NULL / hedge with confidence), which is the interface between language and the decision model. Without it, the method only applies to multiple-choice replies.
+- **LLM as belief and question source:** reused from the base agent.
+- No LLM is used as a planner. Planning is exact DP on a small state, which is the point.
+
+### Integration
+RA-VoI wraps the base agent's ask/answer decision. On ClarifyBench it replaces SAGE's EVPI stopping/selection rule while keeping its aspect-structured questions. On AskBench/OR-Clarify it wraps a Dong-style VoI agent. The candidate-question and answer modules are unchanged.
+
+### Training Plan
+No gradient training.
+- Fit (α, β, μ̄) by empirical Bayes on development dialogues (persona family A).
+- Calibrate the reply reader on 200–500 labelled replies (simulator ground truth gives the labels for free).
+- Evaluate on held-out persona families B/C (RegretBench, ClarifyMT) without refitting.
+
+### Failure Modes and Diagnostics
+- **Prior mismatch across populations:** compare against the oracle-K policy and report the gap. The regret hedge bounds the damage.
+- **Reply reader errors** (calling a real answer NULL): ablate with gold labels to separate reader error from policy error.
+- **No headroom** (oracle ≈ never-ask, as when ρ ≤ 0.35 in the sandbox): report where asking has no value, and claim non-inferiority there.
+
+### Novelty and Elegance Argument
+- **Closest work:** Dong et al. (VoI, cooperative K, one-step); SAGE (EVPI with perfect resolution); ClarifyAgent (prompted persona forecaster); robust/Bayes-adaptive POMDPs (generic).
+- **Difference:** (a) the channel is a latent learned from the dialogue, not assumed; (b) regret hedging over the unidentifiable part; (c) exactness from the NULL-observability structure. It is one mechanism (the reply model) changed in one place.
+
+## Claim-Driven Validation Sketch
+### Claim 1: RA-VoI lowers end-to-end decision cost under unreliable users without hurting cooperative users.
+- **Minimal experiment:** sandbox + ClarifyBench_A + one of AskBench/OR-Clarify, with channel-wrapped simulators (ρ, μ grid) plus held-out persona simulators.
+- **Baselines / ablations:** nominal VoI (Dong), SAGE EVPI, ClarifyAgent, max–min robust, fixed-ρ̂ VoI tuned on dev, oracle-K.
+- **Metric:** total decision cost (loss + ask cost), with questions per task and severe-failure rate alongside.
+- **Expected evidence:** RA-VoI closes most of the nominal-to-oracle gap, does not collapse like max–min, and matches nominal under oracle users.
+
+### Claim 2: The gain comes from learning reliability within the dialogue, not from a better global constant.
+- **Minimal experiment:** heterogeneous user populations (mixtures of ρ).
+- **Ablations:** RA-VoI vs best fixed ρ̂; RA-VoI without the in-dialogue update (prior only); without the regret hedge (μ = 0 assumed).
+- **Metric:** decision cost and the questions-asked curve after the first NULL.
+- **Expected evidence:** the in-dialogue update matters most for mixed populations, and the regret hedge matters when μ > 0.
+
+## Experiment Handoff Inputs
+- **Must-prove claims:** C1, C2.
+- **Must-run ablations:** in-dialogue update off; regret → max–min; reader → gold labels; fixed ρ̂.
+- **Critical datasets / metrics:** ClarifyBench_A (programmatic), AskBench or OR-Clarify, RegretBench personas, and decision cost.
+- **Highest-risk assumptions:** (1) LLM replies have enough NULL/hedge signal to read; (2) a population prior transfers across simulator families; (3) there is real headroom between never-ask and oracle on actual benchmarks.
+
+## Compute & Timeline Estimate
+- GPU-hours: 0 (API models).
+- API cost: about 3 envs × 4 backbones × ~10 policies × ~300 tasks × ~4 calls. Run the sandbox first, then one backbone.
+- Timeline: 1 week sandbox/method; 2–3 weeks benchmarks; 1 week writing.
+
+
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "& 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\.venv\\Scripts\\python.exe' -B -c \"import sys; print(sys.version); import numpy; print(numpy.__version__)\"" in C:\Users\nigel
+ exited 1 in 352ms:
+Unable to create process using '"C:\Users\nigel\Desktop\ACL-27\robust-clarify\.venv\Scripts\python.exe" -B -c "import sys; print(sys.version); import numpy; print(numpy.__version__)"': Access is denied.
+
+
+web search: 
+web search: https://www.sciencedirect.com/science/article/pii/S0925231221017045
+web search: 
+web search: https://arxiv.org/abs/2012.04626
+codex
+**Verdict: REVISE. Overall: 5.5/10**, using the requested weights.
+
+The problem is worthwhile and remains aligned with the anchor. The proposal’s central mechanism is not yet mathematically coherent: it conflates answering with truthfulness, discards necessary posterior dependence, and leaves the regret rule unspecified. The sandbox establishes baseline failure; it does not yet establish that within-dialogue adaptation solves it.
+
+All requested files were read. No files were edited.
+
+| Dimension | Score | Assessment and concrete fix | Priority |
+|---|---:|---|---|
+| Problem Fidelity | 8 | Preserves the original decision problem, unreliable replies, and API-only constraints. | — |
+| Method Specificity | 4 | The factorized state, expected-VoI diagram, joint Bayesian update, and regret objective describe different algorithms. Specify one observation model, sufficient state, and executable decision rule. | **CRITICAL** |
+| Contribution Quality | 4 | Bayesian channel learning, minimax regret, and erasure-channel conjugacy are established ideas. Identify a clarification-specific result or demonstrated advantage beyond their assembly. | **CRITICAL** |
+| Frontier Leverage | 8 | LLM interpretation and reply extraction combined with CPU planning are appropriate. No additional training machinery is needed. | — |
+| Feasibility | 6 | The finite language-to-decision interface remains undefined, and the environment audit contradicts the assumption that all data are ready. Complete one environment and one backbone before expanding. | **IMPORTANT** |
+| Validation Focus | 6 | The two claims are focused, but the implemented mixture cannot test persistent-user adaptation, and fixed-\(\rho\) is an insufficient control. Use persistent users and a fixed **full noisy-channel** baseline with matched components. | **CRITICAL** |
+| Venue Readiness | 4 | The proposed mechanism has no results, and several advertised guarantees are incorrect or unsupported. Demonstrate adaptive-over-fixed-channel gains before the main-conference claim. | **IMPORTANT** |
+
+**1. NULLs reveal answer propensity, not truthful reliability.**
+
+The proposed channel satisfies
+\[
+P(\mathrm{NULL})=1-\rho-\mu.
+\]
+Consequently, NULL counts reveal \(s=\rho+\mu\), rather than \(\rho\). An answered question need not be truthful. The advertised separation into observable \(\rho\) and unobservable \(\mu\) is therefore incorrect.
+
+The smallest repair is:
+\[
+s=P(\text{non-NULL}),\qquad
+\eta=P(\text{wrong}\mid\text{non-NULL}).
+\]
+For \(m\) answer labels,
+\[
+K(y\mid\theta,q)=
+\begin{cases}
+1-s,&y=\mathrm{NULL},\\
+s(1-\eta),&y=g_q(\theta),\\
+s\eta/(m-1),&\text{otherwise}.
+\end{cases}
+\]
+
+Learn \(s\) from answered/NULL counts; infer or hedge conditional error \(\eta\). This also avoids independent Beta priors assigning probability to invalid combinations where \(\rho+\mu>1\).
+
+With stationary responses and initially independent \(s\) and \((\theta,\eta)\), the posterior separates into a Beta posterior for \(s\) and a joint posterior over \((\theta,\eta)\). That is a cleaner implementation structure, although the factorization itself remains elementary.
+
+**2. The proposed belief state and VoI calculation lose necessary information.**
+
+For \(\mu>0\), observing an answer generally couples intent and channel parameters:
+\[
+p(\theta,\rho,\mu\mid h)
+\ne b_h(\theta)\,p_h(\rho,\mu).
+\]
+Keeping only those marginals loses information required for subsequent prediction and updating.
+
+Likewise,
+\[
+\mathbb E_K[\mathrm{VoI}(b,K)]
+\ne \mathrm{VoI}(b,\mathbb E[K])
+\]
+in general. Averaging known-channel VoI effectively gives the downstream decision access to channel identity.
+
+A concrete counterexample within the proposed noise range:
+
+- Binary intent prior \((0.9,0.1)\), wrong-answer loss \(20\).
+- Equal probability of channels \((\rho,\mu)=(1,0)\) and \((0.7,0.3)\).
+- Average **known-channel** VoI is \(1\).
+- Actual VoI when channel identity is hidden is \(0\).
+
+At ask cost \(0.5\), these calculations choose different actions.
+
+**Fix:** Maintain the necessary joint belief and calculate predictive reply probabilities before optimizing the subsequent answer. For multiple turns, update that joint belief after each hypothetical observation. Remove the current expectation-of-VoI diagram.
+
+“Replace only \(K\)” also understates integration work. Dong’s implementation re-prompts the LLM to estimate hypothetical posterior beliefs; that is not the analytic joint Bayesian update required here. Define a finite adapter containing intents, question-label partitions, terminal actions, and losses. [Dong et al., §4.2](https://arxiv.org/html/2601.06407)
+
+**3. The mathematical claims need narrower statements.**
+
+- **Collapse result:** Correct under a fixed intent prior, positive question costs, and an admissible channel that remains uninformative across every available question and history. Its proof is a basic dominance argument: no information plus positive cost cannot improve Bayes risk. It is useful exposition, not substantial novelty. It does not explain why the particular interval \([0.2,0.9]\), which excludes zero reliability, collapses.
+- **Truthful-or-NULL factorization:** Correct for independent initial intent/reliability and a stationary, intent-independent scalar \(\rho\). Beta conjugacy follows immediately.
+- **Impatience:** With \(\rho_t=\rho\delta^t\), factorization can survive, but answered/NULL counts alone are insufficient. The likelihood contains
+  \[
+  \rho^{n_{\rm ans}}\prod_{t\in\mathrm{NULL}}(1-\rho\delta^t),
+  \]
+  so NULL timing matters and the posterior is generally not Beta.
+- **Linear over-asking bound:** Plausible under explicitly bounded losses and matched channel families. In the one-step truthful-or-NULL model, the threshold and linear dependence follow directly from affine ask cost. A standard perturbation bound would not supply the missing novelty. No general bound is currently stated or proved.
+
+**Fix:** Use stationary channels in the main mechanism, state assumptions precisely, and present these results as implementation lemmas unless a stronger decision result emerges.
+
+**4. Minimax regret does not guarantee avoiding never-ask.**
+
+Consider one question, binary intent, immediate-answer risk \(10\), and ask cost \(2\). Let truthful-or-NULL reliability be either \(0\) or \(0.3\).
+
+| Action | Cost at \(\rho=0\) | Cost at \(\rho=0.3\) | Worst regret |
+|---|---:|---:|---:|
+| Stop | 10 | 10 | 1 |
+| Ask | 12 | 9 | 2 |
+
+Deterministic minimax regret chooses **never ask**, despite positive clarification value in the better channel. Randomization changes the optimum, emphasizing that the policy class matters.
+
+Furthermore, subtracting an unspecified “regret hedge” from expected VoI is not equivalent to minimizing whole-policy worst regret. A persistent channel parameter couples decisions across turns.
+
+**Fix:** Define the comparator’s knowledge, deterministic versus randomized policies, and whether the policy commits or replans. The smallest initial implementation is explicit one-step regret over a small conditional-error grid, recomputed after actual replies. Call it a receding decision rule; do not claim exact multi-step minimax optimality. Delete universal noncollapse and unspecified damage-bound claims.
+
+**5. The existing robust solver does not establish the advertised exactness.**
+
+[dp.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/dp.py) chooses continuation actions using nominal posteriors, then maximizes costs separately for each intent. Under that rectangular adversary, reliability may depend on intent, so NULL observations need not leave the intent belief unchanged.
+
+A finite counterexample exists even with \(\mu=0\) and horizon one:
+
+\[
+b=(0.2,0.2,0.6),\qquad
+L=\begin{pmatrix}
+0&6&15\\
+11&0&7\\
+20&18&0
+\end{pmatrix}.
+\]
+
+Use one question with labels \((0,0,1)\), cost \(0.3\), and \(\rho\in[0.2,0.9]\). The implemented recursion values its ask continuation at \(6.5\) and stops at \(6.4\). A feasible alternative continuation has rectangular worst-case cost **5.86**. Thus the recursion is not the exact robust optimum it is claimed to be.
+
+There is another concrete issue in [channels.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/channels.py): `band(0.5,0.9,0,0.3)` omits the feasible-region vertices \((0.9,0.1)\) and \((0.7,0.3)\). Filtering invalid box corners does not enumerate the vertices created by intersecting the box with \(\rho+\mu\le1\).
+
+**Fix:** Distinguish a shared persistent channel from an intent-dependent adversary. Treat the existing solver as a conservative surrogate until its actual optimization problem is validated.
+
+**6. The evidence supports baseline failure, not adaptation.**
+
+The [CSV](C:/Users/nigel/Desktop/ACL-27/robust-clarify/experiments/figures/fig1_overasking.csv) supports approximately **22.5%** excess nominal cost at \(\rho=0.2\) and **31.0%** at \(\mu=0.1\). It contains no adaptive or regret-policy results.
+
+Two controls are essential:
+
+- **Persistent users:** `MixtureChannel.matrix()` averages channels at each turn. For a population containing half always-answer and half never-answer users, a persistent user produces two NULLs with probability \(0.5\); the averaged channel gives \(0.25\). Sample the user channel once per dialogue.
+- **An equally informed fixed baseline:** The nominal updater assumes \(\mu=0\), so one misleading answer can eliminate the true intent permanently. Compare against a development-estimated fixed **full channel**, with the same reader, candidates, losses, and horizon. Otherwise gains may come from acknowledging misleading replies rather than learning within the dialogue.
+
+The minimal mechanism test is adaptive versus prior-only versus fixed full channel versus oracle, under persistent heterogeneous users. At horizon one, the in-dialogue-update ablation should coincide because no previous reply exists.
+
+Define a cooperative-user non-inferiority margin and use paired uncertainty estimates. Independent persona simulators support simulator transfer; they do not establish robustness to human users.
+
+**Novelty assessment**
+
+Joint model learning and planning are already the Bayes-adaptive POMDP program; minimax-regret planning is also established. [Ross et al.](https://jmlr.org/papers/v12/ross11a.html), [Rigter et al.](https://arxiv.org/abs/2012.04626)
+
+ClarifyAgent already re-estimates persona and cooperativeness after each reply. The remaining distinction must therefore be the explicit decision calculation and its demonstrated benefit, rather than reliability inference alone. [ClarifyAgent, §6.1](https://arxiv.org/html/2512.21120)
+
+The current proposal has a plausible application contribution, but no established new mechanism beyond these ingredients.
+
+**Simplification Opportunities**
+
+1. Learn answer propensity \(s\); use one small conditional-error model. Remove optional covariates and decay from the main method.
+2. Start with one coherent one-step decision rule. Retain multi-step planning and regret only when their ablations justify them.
+3. Gate the benchmark campaign on an adaptive-over-fixed-channel sandbox win. The current estimate already implies roughly 144,000 API calls before detailed lookahead accounting; reduce backbone count before weakening baselines.
+
+**Modernization Opportunities**
+
+1. Use structured LLM reply extraction with an explicit observation likelihood or confusion model. A calibrated confidence scalar alone does not specify Bayesian evidence.
+2. Preserve partial slot information where available instead of automatically turning every hedge into NULL. No additional learned module is necessary.
+
+**Drift Warning**
+
+No necessary drift. Restricting the entire method to truthful-or-NULL replies would drop the anchored misleading-user problem and must be identified as scope reduction. Leaving the intent estimator unchanged also does not establish robustness to intent-prior misspecification.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 5 / Faster 5 / Stronger 7 / Cheaper 6 / Broader 6** — potential, not demonstrated gains. **F1 novelty: CRITICAL in the current technique framing; F3 evaluation validity: CRITICAL if averaged mixtures are retained; F4 baseline strength: CRITICAL without the fixed full-channel control. F2: adaptation is untested, not data-refuted.**
+
+**REVISE:** repair the probabilistic model and decision rule, then demonstrate that learning from this user’s replies beats an equally informed fixed channel. The independent technical cross-check was same-family; its assurance remains provisional.
+tokens used
+117,224
+**Verdict: REVISE. Overall: 5.5/10**, using the requested weights.
+
+The problem is worthwhile and remains aligned with the anchor. The proposal’s central mechanism is not yet mathematically coherent: it conflates answering with truthfulness, discards necessary posterior dependence, and leaves the regret rule unspecified. The sandbox establishes baseline failure; it does not yet establish that within-dialogue adaptation solves it.
+
+All requested files were read. No files were edited.
+
+| Dimension | Score | Assessment and concrete fix | Priority |
+|---|---:|---|---|
+| Problem Fidelity | 8 | Preserves the original decision problem, unreliable replies, and API-only constraints. | — |
+| Method Specificity | 4 | The factorized state, expected-VoI diagram, joint Bayesian update, and regret objective describe different algorithms. Specify one observation model, sufficient state, and executable decision rule. | **CRITICAL** |
+| Contribution Quality | 4 | Bayesian channel learning, minimax regret, and erasure-channel conjugacy are established ideas. Identify a clarification-specific result or demonstrated advantage beyond their assembly. | **CRITICAL** |
+| Frontier Leverage | 8 | LLM interpretation and reply extraction combined with CPU planning are appropriate. No additional training machinery is needed. | — |
+| Feasibility | 6 | The finite language-to-decision interface remains undefined, and the environment audit contradicts the assumption that all data are ready. Complete one environment and one backbone before expanding. | **IMPORTANT** |
+| Validation Focus | 6 | The two claims are focused, but the implemented mixture cannot test persistent-user adaptation, and fixed-\(\rho\) is an insufficient control. Use persistent users and a fixed **full noisy-channel** baseline with matched components. | **CRITICAL** |
+| Venue Readiness | 4 | The proposed mechanism has no results, and several advertised guarantees are incorrect or unsupported. Demonstrate adaptive-over-fixed-channel gains before the main-conference claim. | **IMPORTANT** |
+
+**1. NULLs reveal answer propensity, not truthful reliability.**
+
+The proposed channel satisfies
+\[
+P(\mathrm{NULL})=1-\rho-\mu.
+\]
+Consequently, NULL counts reveal \(s=\rho+\mu\), rather than \(\rho\). An answered question need not be truthful. The advertised separation into observable \(\rho\) and unobservable \(\mu\) is therefore incorrect.
+
+The smallest repair is:
+\[
+s=P(\text{non-NULL}),\qquad
+\eta=P(\text{wrong}\mid\text{non-NULL}).
+\]
+For \(m\) answer labels,
+\[
+K(y\mid\theta,q)=
+\begin{cases}
+1-s,&y=\mathrm{NULL},\\
+s(1-\eta),&y=g_q(\theta),\\
+s\eta/(m-1),&\text{otherwise}.
+\end{cases}
+\]
+
+Learn \(s\) from answered/NULL counts; infer or hedge conditional error \(\eta\). This also avoids independent Beta priors assigning probability to invalid combinations where \(\rho+\mu>1\).
+
+With stationary responses and initially independent \(s\) and \((\theta,\eta)\), the posterior separates into a Beta posterior for \(s\) and a joint posterior over \((\theta,\eta)\). That is a cleaner implementation structure, although the factorization itself remains elementary.
+
+**2. The proposed belief state and VoI calculation lose necessary information.**
+
+For \(\mu>0\), observing an answer generally couples intent and channel parameters:
+\[
+p(\theta,\rho,\mu\mid h)
+\ne b_h(\theta)\,p_h(\rho,\mu).
+\]
+Keeping only those marginals loses information required for subsequent prediction and updating.
+
+Likewise,
+\[
+\mathbb E_K[\mathrm{VoI}(b,K)]
+\ne \mathrm{VoI}(b,\mathbb E[K])
+\]
+in general. Averaging known-channel VoI effectively gives the downstream decision access to channel identity.
+
+A concrete counterexample within the proposed noise range:
+
+- Binary intent prior \((0.9,0.1)\), wrong-answer loss \(20\).
+- Equal probability of channels \((\rho,\mu)=(1,0)\) and \((0.7,0.3)\).
+- Average **known-channel** VoI is \(1\).
+- Actual VoI when channel identity is hidden is \(0\).
+
+At ask cost \(0.5\), these calculations choose different actions.
+
+**Fix:** Maintain the necessary joint belief and calculate predictive reply probabilities before optimizing the subsequent answer. For multiple turns, update that joint belief after each hypothetical observation. Remove the current expectation-of-VoI diagram.
+
+“Replace only \(K\)” also understates integration work. Dong’s implementation re-prompts the LLM to estimate hypothetical posterior beliefs; that is not the analytic joint Bayesian update required here. Define a finite adapter containing intents, question-label partitions, terminal actions, and losses. [Dong et al., §4.2](https://arxiv.org/html/2601.06407)
+
+**3. The mathematical claims need narrower statements.**
+
+- **Collapse result:** Correct under a fixed intent prior, positive question costs, and an admissible channel that remains uninformative across every available question and history. Its proof is a basic dominance argument: no information plus positive cost cannot improve Bayes risk. It is useful exposition, not substantial novelty. It does not explain why the particular interval \([0.2,0.9]\), which excludes zero reliability, collapses.
+- **Truthful-or-NULL factorization:** Correct for independent initial intent/reliability and a stationary, intent-independent scalar \(\rho\). Beta conjugacy follows immediately.
+- **Impatience:** With \(\rho_t=\rho\delta^t\), factorization can survive, but answered/NULL counts alone are insufficient. The likelihood contains
+  \[
+  \rho^{n_{\rm ans}}\prod_{t\in\mathrm{NULL}}(1-\rho\delta^t),
+  \]
+  so NULL timing matters and the posterior is generally not Beta.
+- **Linear over-asking bound:** Plausible under explicitly bounded losses and matched channel families. In the one-step truthful-or-NULL model, the threshold and linear dependence follow directly from affine ask cost. A standard perturbation bound would not supply the missing novelty. No general bound is currently stated or proved.
+
+**Fix:** Use stationary channels in the main mechanism, state assumptions precisely, and present these results as implementation lemmas unless a stronger decision result emerges.
+
+**4. Minimax regret does not guarantee avoiding never-ask.**
+
+Consider one question, binary intent, immediate-answer risk \(10\), and ask cost \(2\). Let truthful-or-NULL reliability be either \(0\) or \(0.3\).
+
+| Action | Cost at \(\rho=0\) | Cost at \(\rho=0.3\) | Worst regret |
+|---|---:|---:|---:|
+| Stop | 10 | 10 | 1 |
+| Ask | 12 | 9 | 2 |
+
+Deterministic minimax regret chooses **never ask**, despite positive clarification value in the better channel. Randomization changes the optimum, emphasizing that the policy class matters.
+
+Furthermore, subtracting an unspecified “regret hedge” from expected VoI is not equivalent to minimizing whole-policy worst regret. A persistent channel parameter couples decisions across turns.
+
+**Fix:** Define the comparator’s knowledge, deterministic versus randomized policies, and whether the policy commits or replans. The smallest initial implementation is explicit one-step regret over a small conditional-error grid, recomputed after actual replies. Call it a receding decision rule; do not claim exact multi-step minimax optimality. Delete universal noncollapse and unspecified damage-bound claims.
+
+**5. The existing robust solver does not establish the advertised exactness.**
+
+[dp.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/dp.py) chooses continuation actions using nominal posteriors, then maximizes costs separately for each intent. Under that rectangular adversary, reliability may depend on intent, so NULL observations need not leave the intent belief unchanged.
+
+A finite counterexample exists even with \(\mu=0\) and horizon one:
+
+\[
+b=(0.2,0.2,0.6),\qquad
+L=\begin{pmatrix}
+0&6&15\\
+11&0&7\\
+20&18&0
+\end{pmatrix}.
+\]
+
+Use one question with labels \((0,0,1)\), cost \(0.3\), and \(\rho\in[0.2,0.9]\). The implemented recursion values its ask continuation at \(6.5\) and stops at \(6.4\). A feasible alternative continuation has rectangular worst-case cost **5.86**. Thus the recursion is not the exact robust optimum it is claimed to be.
+
+There is another concrete issue in [channels.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/channels.py): `band(0.5,0.9,0,0.3)` omits the feasible-region vertices \((0.9,0.1)\) and \((0.7,0.3)\). Filtering invalid box corners does not enumerate the vertices created by intersecting the box with \(\rho+\mu\le1\).
+
+**Fix:** Distinguish a shared persistent channel from an intent-dependent adversary. Treat the existing solver as a conservative surrogate until its actual optimization problem is validated.
+
+**6. The evidence supports baseline failure, not adaptation.**
+
+The [CSV](C:/Users/nigel/Desktop/ACL-27/robust-clarify/experiments/figures/fig1_overasking.csv) supports approximately **22.5%** excess nominal cost at \(\rho=0.2\) and **31.0%** at \(\mu=0.1\). It contains no adaptive or regret-policy results.
+
+Two controls are essential:
+
+- **Persistent users:** `MixtureChannel.matrix()` averages channels at each turn. For a population containing half always-answer and half never-answer users, a persistent user produces two NULLs with probability \(0.5\); the averaged channel gives \(0.25\). Sample the user channel once per dialogue.
+- **An equally informed fixed baseline:** The nominal updater assumes \(\mu=0\), so one misleading answer can eliminate the true intent permanently. Compare against a development-estimated fixed **full channel**, with the same reader, candidates, losses, and horizon. Otherwise gains may come from acknowledging misleading replies rather than learning within the dialogue.
+
+The minimal mechanism test is adaptive versus prior-only versus fixed full channel versus oracle, under persistent heterogeneous users. At horizon one, the in-dialogue-update ablation should coincide because no previous reply exists.
+
+Define a cooperative-user non-inferiority margin and use paired uncertainty estimates. Independent persona simulators support simulator transfer; they do not establish robustness to human users.
+
+**Novelty assessment**
+
+Joint model learning and planning are already the Bayes-adaptive POMDP program; minimax-regret planning is also established. [Ross et al.](https://jmlr.org/papers/v12/ross11a.html), [Rigter et al.](https://arxiv.org/abs/2012.04626)
+
+ClarifyAgent already re-estimates persona and cooperativeness after each reply. The remaining distinction must therefore be the explicit decision calculation and its demonstrated benefit, rather than reliability inference alone. [ClarifyAgent, §6.1](https://arxiv.org/html/2512.21120)
+
+The current proposal has a plausible application contribution, but no established new mechanism beyond these ingredients.
+
+**Simplification Opportunities**
+
+1. Learn answer propensity \(s\); use one small conditional-error model. Remove optional covariates and decay from the main method.
+2. Start with one coherent one-step decision rule. Retain multi-step planning and regret only when their ablations justify them.
+3. Gate the benchmark campaign on an adaptive-over-fixed-channel sandbox win. The current estimate already implies roughly 144,000 API calls before detailed lookahead accounting; reduce backbone count before weakening baselines.
+
+**Modernization Opportunities**
+
+1. Use structured LLM reply extraction with an explicit observation likelihood or confusion model. A calibrated confidence scalar alone does not specify Bayesian evidence.
+2. Preserve partial slot information where available instead of automatically turning every hedge into NULL. No additional learned module is necessary.
+
+**Drift Warning**
+
+No necessary drift. Restricting the entire method to truthful-or-NULL replies would drop the anchored misleading-user problem and must be identified as scope reduction. Leaving the intent estimator unchanged also does not establish robustness to intent-prior misspecification.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 5 / Faster 5 / Stronger 7 / Cheaper 6 / Broader 6** — potential, not demonstrated gains. **F1 novelty: CRITICAL in the current technique framing; F3 evaluation validity: CRITICAL if averaged mixtures are retained; F4 baseline strength: CRITICAL without the fixed full-channel control. F2: adaptation is untested, not data-refuted.**
+
+**REVISE:** repair the probabilistic model and decision rule, then demonstrate that learning from this user’s replies beats an equally informed fixed channel. The independent technical cross-check was same-family; its assurance remains provisional.

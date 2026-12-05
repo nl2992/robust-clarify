@@ -1,0 +1,163 @@
+population,policy,session,cost
+TEST,RA-VoI carry s+eta (kappa=0.1),1,12.292620669642858
+TEST,RA-VoI carry s+eta (kappa=0.1),2,10.393582186889624
+TEST,RA-VoI carry s+eta (kappa=0.1),3,9.90577144925787
+TEST,RA-VoI carry s+eta (kappa=0.1),4,9.679477263707584
+TEST,RA-VoI carry s+eta (kappa=0.1),5,9.564357572386742
+TEST,RA-VoI carry s+eta (kappa=0.1),6,9.490946797984616
+cooperative,RA-VoI carry s+eta (kappa=0.1),1,6.434625
+cooperative,RA-VoI carry s+eta (kappa=0.1),2,6.5160925934311225
+cooperative,RA-VoI carry s+eta (kappa=0.1),3,6.484994124325467
+cooperative,RA-VoI carry s+eta (kappa=0.1),4,6.467687603504089
+cooperative,RA-VoI carry s+eta (kappa=0.1),5,6.446568774782306
+cooperative,RA-VoI carry s+eta (kappa=0.1),6,6.443350684336481
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),1,15.02391485714286
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),2,12.049119800397728
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),3,11.20229948419445
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),4,10.76802326666253
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),5,10.535124838407429
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=0.1),6,10.384153947121023
+TEST,RA-VoI carry s only (kappa=0.1),1,12.292620669642858
+TEST,RA-VoI carry s only (kappa=0.1),2,11.171659383722249
+TEST,RA-VoI carry s only (kappa=0.1),3,10.860955459006965
+TEST,RA-VoI carry s only (kappa=0.1),4,10.85251487235165
+TEST,RA-VoI carry s only (kappa=0.1),5,10.818631315965895
+TEST,RA-VoI carry s only (kappa=0.1),6,10.820830512733306
+cooperative,RA-VoI carry s only (kappa=0.1),1,6.434625
+cooperative,RA-VoI carry s only (kappa=0.1),2,6.5238636479591845
+cooperative,RA-VoI carry s only (kappa=0.1),3,6.569480283364836
+cooperative,RA-VoI carry s only (kappa=0.1),4,6.516074939285649
+cooperative,RA-VoI carry s only (kappa=0.1),5,6.499151391136711
+cooperative,RA-VoI carry s only (kappa=0.1),6,6.477275950310284
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),1,15.02391485714286
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),2,13.36993379231634
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),3,12.878279331982032
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),4,12.929457819840641
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),5,12.891293391017417
+high-eta (eta=0.2),RA-VoI carry s only (kappa=0.1),6,12.91329938044112
+TEST,RA-VoI no carry-over (kappa=0.1),1,12.292620669642858
+TEST,RA-VoI no carry-over (kappa=0.1),2,12.292620669642856
+TEST,RA-VoI no carry-over (kappa=0.1),3,12.292620669642861
+TEST,RA-VoI no carry-over (kappa=0.1),4,12.292620669642854
+TEST,RA-VoI no carry-over (kappa=0.1),5,12.292620669642895
+TEST,RA-VoI no carry-over (kappa=0.1),6,12.292620669642844
+cooperative,RA-VoI no carry-over (kappa=0.1),1,6.434625
+cooperative,RA-VoI no carry-over (kappa=0.1),2,6.434625000000002
+cooperative,RA-VoI no carry-over (kappa=0.1),3,6.434624999999992
+cooperative,RA-VoI no carry-over (kappa=0.1),4,6.4346250000000005
+cooperative,RA-VoI no carry-over (kappa=0.1),5,6.434624999999974
+cooperative,RA-VoI no carry-over (kappa=0.1),6,6.434624999999987
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),1,15.02391485714286
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),2,15.02391485714287
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),3,15.023914857142806
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),4,15.023914857142886
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),5,15.023914857142863
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=0.1),6,15.023914857142532
+TEST,RA-VoI carry s+eta (kappa=1.0),1,10.328378607142856
+TEST,RA-VoI carry s+eta (kappa=1.0),2,9.81710912361164
+TEST,RA-VoI carry s+eta (kappa=1.0),3,9.66699256737051
+TEST,RA-VoI carry s+eta (kappa=1.0),4,9.617879223846767
+TEST,RA-VoI carry s+eta (kappa=1.0),5,9.589637991810651
+TEST,RA-VoI carry s+eta (kappa=1.0),6,9.571914650597272
+cooperative,RA-VoI carry s+eta (kappa=1.0),1,7.2876785714285734
+cooperative,RA-VoI carry s+eta (kappa=1.0),2,7.29862233418368
+cooperative,RA-VoI carry s+eta (kappa=1.0),3,7.301816357512306
+cooperative,RA-VoI carry s+eta (kappa=1.0),4,7.296279198510789
+cooperative,RA-VoI carry s+eta (kappa=1.0),5,7.237848179587202
+cooperative,RA-VoI carry s+eta (kappa=1.0),6,7.086465592941082
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),1,11.227851428571427
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),2,10.550042775248988
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),3,10.347685222516475
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),4,10.282954739000214
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),5,10.26446556917473
+high-eta (eta=0.2),RA-VoI carry s+eta (kappa=1.0),6,10.294573310449778
+TEST,RA-VoI carry s only (kappa=1.0),1,10.328378607142856
+TEST,RA-VoI carry s only (kappa=1.0),2,9.901897645942947
+TEST,RA-VoI carry s only (kappa=1.0),3,9.752254813969621
+TEST,RA-VoI carry s only (kappa=1.0),4,9.70841938112927
+TEST,RA-VoI carry s only (kappa=1.0),5,9.688020432784233
+TEST,RA-VoI carry s only (kappa=1.0),6,9.677848192568266
+cooperative,RA-VoI carry s only (kappa=1.0),1,7.2876785714285734
+cooperative,RA-VoI carry s only (kappa=1.0),2,7.30043884566327
+cooperative,RA-VoI carry s only (kappa=1.0),3,7.313669592294786
+cooperative,RA-VoI carry s only (kappa=1.0),4,7.318401984946718
+cooperative,RA-VoI carry s only (kappa=1.0),5,7.319564352473132
+cooperative,RA-VoI carry s only (kappa=1.0),6,7.318770420706439
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),1,11.227851428571427
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),2,10.636866968816337
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),3,10.40407402963662
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),4,10.327107629804894
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),5,10.287760107692566
+high-eta (eta=0.2),RA-VoI carry s only (kappa=1.0),6,10.267640256915612
+TEST,RA-VoI no carry-over (kappa=1.0),1,10.328378607142856
+TEST,RA-VoI no carry-over (kappa=1.0),2,10.328378607142856
+TEST,RA-VoI no carry-over (kappa=1.0),3,10.328378607142856
+TEST,RA-VoI no carry-over (kappa=1.0),4,10.328378607142831
+TEST,RA-VoI no carry-over (kappa=1.0),5,10.328378607142833
+TEST,RA-VoI no carry-over (kappa=1.0),6,10.328378607142806
+cooperative,RA-VoI no carry-over (kappa=1.0),1,7.2876785714285734
+cooperative,RA-VoI no carry-over (kappa=1.0),2,7.287678571428573
+cooperative,RA-VoI no carry-over (kappa=1.0),3,7.287678571428582
+cooperative,RA-VoI no carry-over (kappa=1.0),4,7.287678571428575
+cooperative,RA-VoI no carry-over (kappa=1.0),5,7.287678571428574
+cooperative,RA-VoI no carry-over (kappa=1.0),6,7.287678571428529
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),1,11.227851428571427
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),2,11.227851428571432
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),3,11.227851428571473
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),4,11.227851428571446
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),5,11.227851428571572
+high-eta (eta=0.2),RA-VoI no carry-over (kappa=1.0),6,11.2278514285714
+TEST,nominal VoI,1,12.927064873214285
+TEST,nominal VoI,2,12.927064873214285
+TEST,nominal VoI,3,12.927064873214285
+TEST,nominal VoI,4,12.927064873214285
+TEST,nominal VoI,5,12.927064873214285
+TEST,nominal VoI,6,12.927064873214285
+cooperative,nominal VoI,1,6.410446428571429
+cooperative,nominal VoI,2,6.410446428571429
+cooperative,nominal VoI,3,6.410446428571429
+cooperative,nominal VoI,4,6.410446428571429
+cooperative,nominal VoI,5,6.410446428571429
+cooperative,nominal VoI,6,6.410446428571429
+high-eta (eta=0.2),nominal VoI,1,15.90689942857143
+high-eta (eta=0.2),nominal VoI,2,15.90689942857143
+high-eta (eta=0.2),nominal VoI,3,15.90689942857143
+high-eta (eta=0.2),nominal VoI,4,15.90689942857143
+high-eta (eta=0.2),nominal VoI,5,15.90689942857143
+high-eta (eta=0.2),nominal VoI,6,15.90689942857143
+TEST,never ask,1,10.14285714285714
+TEST,never ask,2,10.14285714285714
+TEST,never ask,3,10.14285714285714
+TEST,never ask,4,10.14285714285714
+TEST,never ask,5,10.14285714285714
+TEST,never ask,6,10.14285714285714
+cooperative,never ask,1,10.14285714285714
+cooperative,never ask,2,10.14285714285714
+cooperative,never ask,3,10.14285714285714
+cooperative,never ask,4,10.14285714285714
+cooperative,never ask,5,10.14285714285714
+cooperative,never ask,6,10.14285714285714
+high-eta (eta=0.2),never ask,1,10.14285714285714
+high-eta (eta=0.2),never ask,2,10.14285714285714
+high-eta (eta=0.2),never ask,3,10.14285714285714
+high-eta (eta=0.2),never ask,4,10.14285714285714
+high-eta (eta=0.2),never ask,5,10.14285714285714
+high-eta (eta=0.2),never ask,6,10.14285714285714
+TEST,per-user oracle,1,9.248313642857141
+TEST,per-user oracle,2,9.248313642857141
+TEST,per-user oracle,3,9.248313642857141
+TEST,per-user oracle,4,9.248313642857141
+TEST,per-user oracle,5,9.248313642857141
+TEST,per-user oracle,6,9.248313642857141
+cooperative,per-user oracle,1,6.410446428571429
+cooperative,per-user oracle,2,6.410446428571429
+cooperative,per-user oracle,3,6.410446428571429
+cooperative,per-user oracle,4,6.410446428571429
+cooperative,per-user oracle,5,6.410446428571429
+cooperative,per-user oracle,6,6.410446428571429
+high-eta (eta=0.2),per-user oracle,1,10.14285714285714
+high-eta (eta=0.2),per-user oracle,2,10.14285714285714
+high-eta (eta=0.2),per-user oracle,3,10.14285714285714
+high-eta (eta=0.2),per-user oracle,4,10.14285714285714
+high-eta (eta=0.2),per-user oracle,5,10.14285714285714
+high-eta (eta=0.2),per-user oracle,6,10.14285714285714
