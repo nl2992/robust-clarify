@@ -41,7 +41,7 @@ Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per
 | Earlier penalty versus ball comparison | `precheck_round8.py` | PR, same split | 777 + n | 4 | 800 |
 | Shared-bias reliability correction (Section 5.7) | `precheck_round6.py`; round 7 repeats round 5 with a label-free proxy | PR, same split | 20261203 + int(1000 sigma) (round 6) | 4 | 600 |
 | Confidently wrong forecasts (Section 5.7) | `precheck_round9.py` | PR, same split | 99 | 4 | 600 |
-| Human pack, forecasts | `run_pack_forecast.py`, `analyse_pack_forecast.py` | 100 items, 48 tasks | md5 of (base seed 0, task, question, intent, sample index) | m = 5 samples per intent | task-level resampling; the Section 6.3 intervals and Spearman intervals were computed in an interactive session and no script was saved, so they must be recomputed before submission |
+| Human pack, forecasts | `run_pack_forecast.py`, `analyse_pack_forecast.py` | 100 items, 48 tasks | md5 of (base seed 0, task, question, intent, sample index) | m = 5 samples per intent | 2,000, resampling the 48 tasks with items kept together (`analyse_pack_intervals.py`, seed 0) |
 | Human pack, controllers | `eval_pack_controller.py` | 48 tasks (12 development, 36 test) | none (deterministic given forecasts) | none | 2,000 |
 
 Each ProductRecommendation row that reports test results uses families that were also inspected in earlier analysis rounds, so those rows are exploratory. Only the ODQA rows (Section 5.5 and the absolute-loss run) used families not seen before, and the absolute-loss run was done after the frozen evaluation.

@@ -183,12 +183,12 @@ We ran two local forecasters, Qwen2.5-1.5B-Instruct and Qwen2.5-3B-Instruct. Eac
 | | 1.5B | 3B |
 |---|---|---|
 | unparseable samples | 23.2% | 0.8% |
-| mean fraction of human replies equal to the forecast mode (100 items) | 0.665 | 0.795 |
-| always choose option 0, same measure | 0.585 | 0.585 |
+| mean fraction of human replies equal to the forecast mode (100 items) | 0.665 [0.575, 0.750] | 0.795 [0.714, 0.866] |
+| always choose option 0, same measure | 0.585 [0.480, 0.685] | 0.585 [0.480, 0.685] |
 | forecast mode equals consensus, 83 agreed items | 0.70 [0.59, 0.80] | 0.855 [0.76, 0.93] |
-| forecast mode equals reference | 0.56 | 0.66 |
+| forecast mode equals reference | 0.56 [0.49, 0.64] | 0.66 [0.58, 0.74] |
 
-The first comparison is the one to read: it uses all 100 items and both raters' replies. The 83-item row is easier, because the raters agreed on those items. The 1.5B model beats the position baseline by 0.08, and the 3B model by 0.21. The label-free disagreement signal correlates weakly with the raters' unsure rate for the 3B model (Spearman 0.23, interval above zero, one of three comparisons, uncorrected) and not with rater disagreement or reference mismatch. We do not treat it as a validated estimate of reply reliability.
+Intervals are 95 percent, from resampling the 48 tasks with items kept together (`scripts/analyse_pack_intervals.py`). The first comparison is the one to read: it uses all 100 items and both raters' replies. The 83-item row is easier, because the raters agreed on those items. The 1.5B model is 0.080 above the position baseline, with an interval that includes zero ([−0.020, +0.182]). The 3B model is 0.210 above it ([+0.079, +0.350]). The label-free disagreement signal correlates weakly with the raters' unsure rate for the 3B model (Spearman 0.23 [0.04, 0.42], one of three comparisons, uncorrected) and not with rater disagreement (0.13 [−0.08, 0.33]) or reference mismatch (0.14 [−0.03, 0.32]). We do not treat it as a validated estimate of reply reliability.
 
 ### 6.4 Controllers against human replies
 
@@ -205,7 +205,7 @@ Always-stop has loss 0.2240. The penalty changed no decision for either model. T
 
 In aggregate, the 3B plug-in asked at the oracle's rate (9 of 48 tasks). The decisions still differed: it made 3 unnecessary and 3 missed asks. The frozen penalty changed neither kind, so on these tasks it did not separate the unnecessary asks from the correct ones. This is a null result on 48 tasks, two raters and project members as users. It neither reproduces nor contradicts the simulated gains.
 
-The 3B forecast mode agrees more closely with the raters' consensus (0.855 on the 83 agreed items) than with the benchmark reference (0.66), and the raters' own consensus matches the reference on 0.70 of those items. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
+The 3B forecast mode agrees more closely with the raters' consensus (0.855 on the 83 agreed items) than with the benchmark reference (0.66), and the raters' own consensus matches the reference on 0.70 of those items. The paired difference between the first two is +0.157 [+0.048, +0.256]. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
 
 ## 7 Discussion
 
