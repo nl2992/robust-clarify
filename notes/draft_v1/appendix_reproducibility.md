@@ -25,18 +25,26 @@ All numbers in the paper come from scripts in `scripts/` and the module `src/rcl
 - ProductRecommendation: 377 instances (289 after exclusions); OpenDomainQA test: 6,286 (3,407 after exclusions). Exclusion reasons (invalid schema, fewer than two intents, no usable questions) are counted by the adapter, which reports `invalid_schema` for schema errors.
 - Human pack: 100 items from 48 tasks (12 dev, 36 test), two raters (project members), kappa 0.67.
 
-## A.4 Seeds and repetitions
+## A.4 Map from results to scripts
 
-| Script | Seed | Repetitions |
-|---|---|---|
-| round 5 | 20261203 + 3n | 4 draws per task per profile |
-| round 8 | 777 + n | 4 draws per task |
-| round 11 | 1100 + n, 1200 + n | 4 draws per task per profile |
-| round 12 | 12000 + n | 4 draws |
-| round 13 | 1300 + (n or 0) | 2 draws |
-| abs_loss_odqa | see script | 2 draws |
-| sweep_sample_size | 4040 + (n or 0) + int(100 beta) | 6 draws |
-| forecaster | md5 of (task, question, sample index, base seed) | m = 5 samples |
+Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per intent. Draws are independent repetitions per task (belief, channel and estimate redrawn). B is the bootstrap size. All ProductRecommendation runs use the first two questions of each task. "PR" is ProductRecommendation, "ODQA" is OpenDomainQA.
+
+| Result | Script | Subset | Seed | Draws | B |
+|---|---|---|---|---|---|
+| Table 1, Table 2, sweep | `sweep_sample_size.py` | PR, 176 tasks with at least two questions, development and test families pooled | 4040 + n + int(100 beta) (n of 0 for exact) | 6 | 600 |
+| Table 1b | `table1_intervals.py` (reuses sweep cells and seeds) | same 176 tasks | same as sweep | 6 | 2,000 |
+| Section 5.1 absolute losses | `abs_loss_odqa.py` | ODQA, 3,407 records, up to two questions | 777 + n | 2 | none (means only) |
+| Table 3, frozen evaluation, hetero_random profile | `precheck_round12.py` | ODQA, 3,407 records, one record per family, no tuning | 12000 + n | 4 | 800 |
+| Section 5.4 flip decomposition | `precheck_round13.py` | ODQA, 3,407 records | 1300 + (n or 0) (n of 0 for exact) | 2 | none |
+| Table 4, equal harm | `precheck_round11.py` | PR, development families select, test families (148 tasks, 135 families) evaluate | 1100 + n (development), 1200 + n (test) | 4 | 800 |
+| Penalty and ball tuning, profile set | `precheck_round5.py` | PR, development (141 tasks, 139 families) and test (148 tasks, 135 families) | 20261203 + 3n | 4 | 800 |
+| Earlier penalty versus ball comparison | `precheck_round8.py` | PR, same split | 777 + n | 4 | 800 |
+| Shared-bias reliability correction (Section 5.7) | `precheck_round6.py`; round 7 repeats round 5 with a label-free proxy | PR, same split | 20261203 + int(1000 sigma) (round 6) | 4 | 600 |
+| Confidently wrong forecasts (Section 5.7) | `precheck_round9.py` | PR, same split | 99 | 4 | 600 |
+| Human pack, forecasts | `run_pack_forecast.py`, `analyse_pack_forecast.py` | 100 items, 48 tasks | md5 of (base seed 0, task, question, intent, sample index) | m = 5 samples per intent | task-level resampling; the Section 6.3 intervals and Spearman intervals were computed in an interactive session and no script was saved, so they must be recomputed before submission |
+| Human pack, controllers | `eval_pack_controller.py` | 48 tasks (12 development, 36 test) | none (deterministic given forecasts) | none | 2,000 |
+
+Each ProductRecommendation row that reports test results uses families that were also inspected in earlier analysis rounds, so those rows are exploratory. Only the ODQA rows (Section 5.5 and the absolute-loss run) used families not seen before, and the absolute-loss run was done after the frozen evaluation.
 
 Question rule: the principal ProductRecommendation scripts use the first two questions of each task. Table 1 and the sample-size sweep use the 176 tasks with at least two questions, not the full 289 kept tasks.
 
@@ -50,7 +58,7 @@ Question rule: the principal ProductRecommendation scripts use the first two que
 
 ## A.6 Uncertainty
 
-- Family-level bootstrap (`boot` in `precheck_round2.py`): families are resampled with replacement, the per-record differences of resampled families are pooled, and the 2.5 and 97.5 percentiles of the resampled means are reported. Comparisons are paired: the difference is taken per record against plug-in (or against the other correction) before resampling. B = 600, 800 or 2000 depending on the script (round 5 and 11 use 800); the bootstrap seed is fixed at 0.
+- Family-level bootstrap (`boot` in `precheck_round2.py`): families are resampled with replacement, the per-record differences of resampled families are pooled, and the 2.5 and 97.5 percentiles of the resampled means are reported. Comparisons are paired: the difference is taken per record against plug-in (or against the other correction) before resampling. B is given per result in A.4; the bootstrap seed is fixed at 0.
 - ODQA intervals resample records, each treated as its own family. They do not capture variation across datasets.
 
 ## A.7 Forecaster runs and call ledger
