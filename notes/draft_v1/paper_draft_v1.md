@@ -168,6 +168,10 @@ Evaluations often replace the user with a language model [@davidson2023]. Mehri 
 3. Replace "reliable replies" with the profile names in the abstract if space allows.
 4. Check every sentence for length and banned words with the humanizer rules.
 
+## Appendix
+
+Reproducibility details (seeds, grids, splits, ledger) are in `appendix_reproducibility.md`.
+
 ## Review log
 Codex review of draft v1 (2026-12-04): 4/10 (notes/reviews/codex_review_2026-12-04_draft.md).
 Applied: sampling-versus-mismatch separation with the sample-size sweep (notes/sweep_results.md, scripts/sweep_sample_size.py); always-stop in Sections 5.1 to 5.3 (OpenDomainQA absolute losses from scripts/abs_loss_odqa.py: n=10 (0.7, 0.2) plug 0.2461, penalty 0.2424, oracle 0.2288, stop 0.2290; n=50 0.2383, 0.2338, 0.2295, 0.2298); 21 and 52 percent; scope of "second dataset"; ratio 2 to 4; auditor framing; deployment advice removed.
