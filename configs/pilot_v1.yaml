@@ -1,0 +1,83 @@
+# PROPOSED SPECIFICATION ONLY: no runner currently implements this schema.
+status: proposed_not_frozen
+repository_snapshot: 856bb6009a74669de2281555d0290d5ee898941a
+track: controlled_one_question
+phase: exploratory_pilot
+seed: 20261203
+task_count_target: 36
+task_strata_targets:
+  ambiguous: 12
+  explicit: 12
+  infeasible: 12
+split_unit: source_task_family
+test_family_overlap_allowed: false
+max_intent_states: 8
+max_terminal_actions: 8
+max_question_candidates: 3
+max_semantic_replies_per_question: 4
+actual_questions_per_episode: 1
+model_families_target: 3
+model_revisions: REQUIRED_BEFORE_FREEZE
+inference:
+  local_first: true
+  paid_api_spend_authorized_by_this_config: false
+  initial_call_output_ceiling: 2048
+  forecast_call_output_ceiling: 2048
+  continuation_call_output_ceiling: 1024
+  retry_incorrect_or_malformed_answers: false
+  retry_infrastructure_errors_only: true
+  shared_initial_calls: 108
+  shared_forecast_calls: 324
+  shared_continuation_calls: 1296
+  shared_verbalizer_calls: 432
+  planned_call_upper_bound: 2160
+  hard_total_call_cap: 2500
+  native_freeform_comparators_included: false
+  extra_language_style_banks_included: false
+loss:
+  success: 0.0
+  wrong_or_failed_completion: 1.0
+  explicit_defer: 0.25            # all strata; infeasible-stratum asymmetry REVERTED 2026-12-03 (see notes/infeasible_definition.md)
+  primary_question_cost: 0.05
+  secondary_question_costs: [0.01, 0.10]
+channels:
+  truthful: {erasure: 0.0, misleading: 0.0}
+  erasure_25: {erasure: 0.25, misleading: 0.0}
+  erasure_50: {erasure: 0.50, misleading: 0.0}
+  mixed: {erasure: 0.20, misleading: 0.20}
+  question_dependent: DEFINE_AND_FREEZE_ON_DISCOVERY
+  independent_generator: REQUIRED_FOR_CONFIRMATION
+uncertainty:
+  form: row_total_variation_or_frozen_finite_channel_set
+  centers: shared_training_data
+  radius_selection: development_only
+  radius_multiplier_grid: DEFINE_BEFORE_DEV_SELECTION
+  test_persona_or_true_noise_rate_access: false
+baselines:
+  - no_question
+  - fixed_question
+  - dev_tuned_confidence
+  - nominal_voi_adaptation
+  - noise_aware_prompting
+  - empirical_plugin_voi
+  - scalar_reliability_voi
+  - sage_style_evpi_reimplementation
+  - full_channel_uncertainty
+diagnostics:
+  - true_channel_reference
+  - known_prior_reference
+  - semantic_parser_oracle
+primary_confirmation_contrasts:
+  - full_channel_uncertainty_vs_empirical_plugin_voi
+  - full_channel_uncertainty_vs_scalar_reliability_voi
+confirmation_thresholds_proposed:
+  absolute_loss_reduction: 0.02
+  relative_loss_reduction: 0.10
+  truthful_success_noninferiority_margin: 0.03
+  multiplicity: holm_two_primary_tests
+  bootstrap_draws: 5000
+  resampling_unit: source_task_family
+  power_target: 0.80
+risk_certification:
+  enabled: false
+  reason: separate_later_module_with_independent_calibration

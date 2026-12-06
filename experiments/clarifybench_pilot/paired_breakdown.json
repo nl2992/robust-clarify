@@ -1,0 +1,141 @@
+{
+ "all": {
+  "n": 17,
+  "tasks": [
+   "07f3d861",
+   "0926ce79",
+   "188313c5",
+   "3bea76af",
+   "448fca88",
+   "470c3800",
+   "4df228b6",
+   "618e3498",
+   "64abbd0e",
+   "922a8007",
+   "99ab3677",
+   "a4be4e91",
+   "b5156d65",
+   "ce547438",
+   "d0802430",
+   "eb9e6b55",
+   "f6a577b1"
+  ],
+  "coverage_success": {
+   "clean": 0.2941,
+   "s0.5_eta0.1": 0.2941
+  },
+  "coverage_rate": {
+   "clean": 0.3431,
+   "s0.5_eta0.1": 0.3431
+  },
+  "tool_match_rate": {
+   "clean": 0.4118,
+   "s0.5_eta0.1": 0.3824
+  },
+  "param_match_rate": {
+   "clean": 0.3347,
+   "s0.5_eta0.1": 0.3431
+  },
+  "questions": {
+   "clean": 0.7647,
+   "s0.5_eta0.1": 1.2353
+  },
+  "turns": {
+   "clean": 3.8824,
+   "s0.5_eta0.1": 4.8235
+  }
+ },
+ "asked_in_either": {
+  "n": 12,
+  "tasks": [
+   "3bea76af",
+   "470c3800",
+   "618e3498",
+   "64abbd0e",
+   "922a8007",
+   "a4be4e91",
+   "b5156d65",
+   "d0802430",
+   "f6a577b1",
+   "07f3d861",
+   "0926ce79",
+   "188313c5"
+  ],
+  "coverage_success": {
+   "clean": 0.4167,
+   "s0.5_eta0.1": 0.4167
+  },
+  "coverage_rate": {
+   "clean": 0.4583,
+   "s0.5_eta0.1": 0.4583
+  },
+  "tool_match_rate": {
+   "clean": 0.5417,
+   "s0.5_eta0.1": 0.5
+  },
+  "param_match_rate": {
+   "clean": 0.4325,
+   "s0.5_eta0.1": 0.4444
+  },
+  "questions": {
+   "clean": 1.0833,
+   "s0.5_eta0.1": 1.75
+  },
+  "turns": {
+   "clean": 4.6667,
+   "s0.5_eta0.1": 6.0
+  }
+ },
+ "channel_perturbed": {
+  "n": 9,
+  "tasks": [
+   "3bea76af",
+   "470c3800",
+   "64abbd0e",
+   "922a8007",
+   "a4be4e91",
+   "b5156d65",
+   "07f3d861",
+   "0926ce79",
+   "188313c5"
+  ],
+  "coverage_success": {
+   "clean": 0.2222,
+   "s0.5_eta0.1": 0.2222
+  },
+  "coverage_rate": {
+   "clean": 0.2778,
+   "s0.5_eta0.1": 0.2778
+  },
+  "tool_match_rate": {
+   "clean": 0.3889,
+   "s0.5_eta0.1": 0.3333
+  },
+  "param_match_rate": {
+   "clean": 0.3545,
+   "s0.5_eta0.1": 0.3704
+  },
+  "questions": {
+   "clean": 1.1111,
+   "s0.5_eta0.1": 2.0
+  },
+  "turns": {
+   "clean": 4.8889,
+   "s0.5_eta0.1": 6.6667
+  }
+ },
+ "coverage_flips": {
+  "clean_ok_channel_fail": [
+   "3bea76af"
+  ],
+  "clean_fail_channel_ok": [
+   "0926ce79"
+  ]
+ },
+ "calls": {
+  "trial_task_00108f8a_unfinished": 40,
+  "pilot_run": 161,
+  "smoke": 2,
+  "total_live": 203
+ }
+}

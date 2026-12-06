@@ -1,0 +1,61 @@
+population,policy,session,cost,questions
+TEST,"RA-VoI, carry shared s + eta",1,9.873,
+TEST,"RA-VoI, carry shared s + eta",2,9.38,
+TEST,"RA-VoI, carry shared s + eta",3,9.027,
+TEST,"RA-VoI, carry shared s + eta",4,8.859,
+TEST,"RA-VoI, carry shared s + eta",5,8.754,
+TEST,"RA-VoI, carry shared s + eta",6,8.682,
+TEST,"RA-VoI, carry grouped u only",1,10.351,
+TEST,"RA-VoI, carry grouped u only",2,9.967,
+TEST,"RA-VoI, carry grouped u only",3,9.841,
+TEST,"RA-VoI, carry grouped u only",4,9.827,
+TEST,"RA-VoI, carry grouped u only",5,9.811,
+TEST,"RA-VoI, carry grouped u only",6,9.807,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",1,10.351,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",2,9.391,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",3,8.796,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",4,8.503,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",5,8.343,
+TEST,"RA-VoI, carry grouped u + eta (Ours)",6,8.253,
+closed-only users,"RA-VoI, carry shared s + eta",1,11.445,
+closed-only users,"RA-VoI, carry shared s + eta",2,10.584,
+closed-only users,"RA-VoI, carry shared s + eta",3,10.378,
+closed-only users,"RA-VoI, carry shared s + eta",4,10.297,
+closed-only users,"RA-VoI, carry shared s + eta",5,10.266,
+closed-only users,"RA-VoI, carry shared s + eta",6,10.236,
+closed-only users,"RA-VoI, carry grouped u only",1,10.734,
+closed-only users,"RA-VoI, carry grouped u only",2,11.397,
+closed-only users,"RA-VoI, carry grouped u only",3,11.226,
+closed-only users,"RA-VoI, carry grouped u only",4,11.257,
+closed-only users,"RA-VoI, carry grouped u only",5,11.238,
+closed-only users,"RA-VoI, carry grouped u only",6,11.243,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",1,10.734,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",2,10.744,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",3,9.779,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",4,9.332,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",5,9.093,
+closed-only users,"RA-VoI, carry grouped u + eta (Ours)",6,8.97,
+"TEST, shared s","RA-VoI, carry shared s + eta",1,9.351264285714286,1.2794071428571427
+"TEST, shared s","RA-VoI, carry shared s + eta",2,9.084824305606919,1.1476730005178581
+"TEST, shared s","RA-VoI, carry shared s + eta",3,8.763533054501933,0.9757135337353708
+"TEST, shared s","RA-VoI, carry shared s + eta",4,8.602413772081942,0.9249914995359205
+"TEST, shared s","RA-VoI, carry shared s + eta",5,8.496227178288889,0.8868835428266431
+"TEST, shared s","RA-VoI, carry shared s + eta",6,8.430805515751445,0.8626781450754354
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",1,10.285968607142856,2.0469614285714286
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",2,9.19536102744458,1.2300380972133926
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",3,8.826898081689249,1.0168660996087824
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",4,8.643673424391201,0.9209249470639446
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",5,8.530230482375904,0.866046669496996
+"TEST, shared s","RA-VoI, carry grouped u + eta (Ours)",6,8.463735285333318,0.8336883361356832
+cooperative,"RA-VoI, carry shared s + eta",1,4.739642857142858,1.4071428571428568
+cooperative,"RA-VoI, carry shared s + eta",2,4.566708545918368,1.8934832908163264
+cooperative,"RA-VoI, carry shared s + eta",3,4.558759972171102,1.8893196968385573
+cooperative,"RA-VoI, carry shared s + eta",4,4.54035775685663,1.9345624731680082
+cooperative,"RA-VoI, carry shared s + eta",5,4.534515219366252,1.9497402473941057
+cooperative,"RA-VoI, carry shared s + eta",6,4.529588856284431,1.9582145584421762
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",1,4.395178571428572,2.0135714285714283
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",2,4.440490879464287,2.044886390306123
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",3,4.419504118485563,2.0559621505717027
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",4,4.4241637530474085,2.058676014614069
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",5,4.421649760812137,2.061172957555899
+cooperative,"RA-VoI, carry grouped u + eta (Ours)",6,4.4224462231604225,2.0627964554970495

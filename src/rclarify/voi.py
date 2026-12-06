@@ -20,12 +20,20 @@ class OneStep:
     mislead: float = 0.0       # P(reply is misleading)
     mislead_err: float = 1.0   # error prob after a misleading reply
 
+    def __post_init__(self):
+        if self.mislead < 0 or self.mislead > 1:
+            raise ValueError("mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+
     def answer_cost(self) -> float:
         return self.p_err * self.loss
 
     def ask_value(self, rho: float | None = None) -> float:
         r = self.rho if rho is None else rho
-        uninformative = max(0.0, 1.0 - r - self.mislead)
+        if r + self.mislead > 1 + 1e-12:
+            raise ValueError("rho + mislead must not exceed 1")
+        uninformative = 1.0 - r - self.mislead
         return self.ask_cost + self.loss * (
             uninformative * self.p_err + self.mislead * self.mislead_err
         )
@@ -34,7 +42,8 @@ class OneStep:
         return "ask" if self.ask_value() < self.answer_cost() else "answer"
 
     def robust_ask_value(self, rho_lo: float, rho_hi: float) -> float:
-        """Worst case over a reliability band; the expected cost is monotone in rho, so take rho_lo."""
+        """Worst case over a reliability band. ask_value is affine (decreasing) in rho, so the
+        maximum sits at an endpoint (rho_lo when mislead is fixed); both are checked."""
         return max(self.ask_value(rho_lo), self.ask_value(rho_hi))
 
     def robust_action(self, rho_lo: float, rho_hi: float) -> str:
