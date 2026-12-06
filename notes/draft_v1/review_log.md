@@ -48,3 +48,12 @@ Open, ranked:
 3. Shorten: cut Section 5.6 to its conclusion plus an Appendix B pointer; remove repeated boundary and limitation statements across Sections 5 to 8; about 5,485 words.
 4. Appendix A.4 ODQA wording chronologically (fresh for the frozen evaluation; later reused by Section 5.1 and 5.4). Describe "source task family" in the main text as a prompt-prefix grouping.
 5. Section 5.1: "oracle improves only when replies are mistaken" excepts the understated truthful forecast (oracle advantage 0.0057); restrict to unshifted sampling experiments. Section 4: replies "less reliable than the estimate" does not describe unbiased multinomial estimation; distinguish finite-sample error from overstated reliability throughout.
+
+## Codex review 8 (2026-12-06 17:50): 6/10 (notes/reviews/codex_review_2026-12-06_draft8.md)
+Resolved: frozen-run never-ask comparison (item 2), provenance/chronology (item 4). Partial: analytical explanation, compression (about 5,997 words), scoping.
+Open, ranked:
+1. Section 5.4 "penalty costs at most lambda per helpful ask it removes" is false under estimation error (suppression gives estimated advantage in (0, lambda], true A_q <= lambda - e_q). Remove or restrict to exact scoring.
+2. Scope "fixed reliability" statements (abstract, 5.1, 5.5 closing, Discussion opening) to the tested profiles, controller and sample sizes; the contrast is among three tested constructions, not a general rule.
+3. Compression: consolidate baseline repetition across abstract, intro, 5.1 to 5.5, Discussion.
+4. "A tie" at (0.5, 0.3), n=50 is +0.0000142 for penalty and +0.0000698 for plug-in: say approximately equal at reported precision and name the controller.
+5. 5.1 "oracle improves only when replies are mistaken" (erasure advantage 0.0002); 5.6/B.1 "ball gains about 0.002 more" fails at (0.5, 0.3) n=50.
