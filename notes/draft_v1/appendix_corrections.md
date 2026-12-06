@@ -4,7 +4,7 @@ These analyses were moved out of the main text. They concern the total-variation
 
 ## B.1 Penalty or total-variation ball
 
-The ball gains about 0.002 more than the penalty on mistaken profiles in Table 3 of the main text. It also costs two to four times as much on truthful and erasure profiles. At n of 50 it is worse than the plug-in rule on the random profile. We then gave both methods the same development-set harm budget. The difference between ball and penalty is at most 0.0009 in absolute size. It changes sign across harm budgets: at n of 10 the ball is better at a budget of 0.0005 and the penalty is better at 0.0025. Table B1 gives the selected settings, the realised loss increase on test families, and the paired differences.
+The ball gains about 0.002 more than the penalty on the mistaken profiles in Table 3 of the main text, except (0.5, 0.3) at n of 50 (about 0.0000). It also costs two to four times as much on truthful and erasure profiles. At n of 50 it is worse than the plug-in rule on the random profile. We then gave both methods the same development-set harm budget. The difference between ball and penalty is at most 0.0009 in absolute size. It changes sign across harm budgets: at n of 10 the ball is better at a budget of 0.0005 and the penalty is better at 0.0025. Table B1 gives the selected settings, the realised loss increase on test families, and the paired differences.
 
 | n | dev harm budget | λ / m selected | realised dev harm, penalty / ball | truthful, penalty / ball | erasure 25, penalty / ball | (0.7, 0.2) gain, penalty / ball | ball minus penalty, (0.7, 0.2) | ball minus penalty, (0.5, 0.3) |
 |---|---|---|---|---|---|---|---|---|
