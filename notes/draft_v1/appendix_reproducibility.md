@@ -34,7 +34,7 @@ Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per
 | Table 1, Table 2, sweep | `sweep_sample_size.py` | PR, 176 tasks with at least two questions, development and test families pooled | 4040 + n + int(100 beta) (n of 0 for exact) | 6 | 600 |
 | Table 1b | `table1_intervals.py` (reuses sweep cells and seeds) | same 176 tasks | same as sweep | 6 | 2,000 |
 | Section 5.1 absolute losses | `abs_loss_odqa.py` | ODQA, 3,407 records, up to two questions | 777 + n | 2 | none (means only) |
-| Table 3, frozen evaluation, hetero_random profile | `precheck_round12.py` | ODQA, 3,407 records, one record per family, no tuning | 12000 + n | 4 | 800 |
+| Table 3, frozen evaluation, all five profiles, plus absolute losses against never asking (rerun with `precheck_round12.py` extended; reproduces earlier numbers exactly) | `precheck_round12.py` | ODQA, 3,407 records, one record per family, no tuning | 12000 + n | 4 | 800 |
 | Section 5.4 flip decomposition | `precheck_round13.py` | ODQA, 3,407 records | 1300 + (n or 0) (n of 0 for exact) | 2 | none |
 | Table B1, common development harm budgets | `precheck_round11.py` | PR, development families select, test families (82 tasks, 77 families, after the two-question restriction) evaluate | 1100 + n (development), 1200 + n (test) | 4 | 800 |
 | Penalty and ball tuning, profile set | `precheck_round5.py` | PR, two-question subset: development 94 tasks (93 families), test 82 tasks (77 families) | 20261203 + 3n | 4 | 800 |
@@ -44,7 +44,7 @@ Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per
 | Human pack, forecasts | `run_pack_forecast.py`, `analyse_pack_forecast.py` | 100 items, 48 tasks | md5 of (base seed 0, task, question, intent, sample index) | m = 5 samples per intent | 2,000, resampling the 48 tasks with items kept together (`analyse_pack_intervals.py`, seed 0) |
 | Human pack, controllers | `eval_pack_controller.py` | 48 tasks (12 development, 36 test) | none (deterministic given forecasts) | none | 2,000 |
 
-Each ProductRecommendation row that reports test results uses families that were also inspected in earlier analysis rounds, so those rows are exploratory. Only the ODQA rows (Section 5.5 and the absolute-loss run) used families not seen before, and the absolute-loss run was done after the frozen evaluation.
+Each ProductRecommendation row that reports test results uses families that were also inspected in earlier analysis rounds, so those rows are exploratory. Chronology for the ODQA rows: the frozen evaluation (Section 5.5) was the first use of those records, with parameters fixed from ProductRecommendation development families. The absolute-loss run (Section 5.1) and the flip decomposition (Section 5.4) were run on the same records afterwards, so they are descriptive and not fresh-family results.
 
 Question rule: the principal ProductRecommendation scripts use the first two questions of each task. Table 1 and the sample-size sweep use the 176 tasks with at least two questions, not the full 289 kept tasks.
 

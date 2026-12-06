@@ -11,7 +11,7 @@ from precheck_round2 import boot  # noqa: E402
 from precheck_round5 import TEST, chan, estimate  # noqa: E402
 from rclarify.adapters.regretbench import load  # noqa: E402
 from rclarify.channels import Question, ReplyChannel  # noqa: E402
-from rclarify.one_step import ask_risk, bayes_mu, controller, decide, realized_risk  # noqa: E402
+from rclarify.one_step import ask_risk, bayes_mu, controller, decide, realized_risk, stop_risk  # noqa: E402
 
 PROFILES = ["truthful", "erasure_25", "p70_20", "p50_30", "hetero_random"]
 LAM = 0.02; M = {10: 0.1, 50: 0.25}
@@ -54,13 +54,18 @@ if __name__ == "__main__":
                     base = real(controller("plugin", b, loss, qs, Kh, mu))
                     R[p].append({"pen": real(decide(b, loss, qs, [r + LAM for r in est])) - base,
                                  "tv": real(controller("robust", b, loss, qs, Kh, mu, eps=M[n] / np.sqrt(n))) - base,
-                                 "oracle": real(controller("oracle", b, loss, qs, Kh, mu, true_channels=Kt)) - base})
+                                 "oracle": real(controller("oracle", b, loss, qs, Kh, mu, true_channels=Kt)) - base,
+                                 "plug_abs": base, "stop_abs": stop_risk(b, loss)[0]})
                     F[p].append(task.family_id)
         print(f"\n== n_train={n} (families={len(set(F['truthful']))})")
         out[n] = {}
         for p in PROFILES:
             row = {a: boot([r[a] for r in R[p]], F[p], B=800) for a in ("oracle", "pen", "tv")}
             row["tv-pen"] = boot([r["tv"] - r["pen"] for r in R[p]], F[p], B=800)
+            # absolute comparison with never asking (same frozen run): plug-in, penalty and oracle minus always-stop
+            row["plug-stop"] = boot([r["plug_abs"] - r["stop_abs"] for r in R[p]], F[p], B=800)
+            row["pen-stop"] = boot([r["plug_abs"] + r["pen"] - r["stop_abs"] for r in R[p]], F[p], B=800)
+            row["oracle-stop"] = boot([r["plug_abs"] + r["oracle"] - r["stop_abs"] for r in R[p]], F[p], B=800)
             out[n][p] = {k_: list(v) for k_, v in row.items()}
             print(f"  {p:14s} " + "  ".join(f"{a} {f(v)}" for a, v in row.items()))
     (ROOT / "data/processed/precheck_round12.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
