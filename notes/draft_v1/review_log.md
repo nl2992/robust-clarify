@@ -38,3 +38,13 @@ Open, ranked:
 3. Discussion says "worse than never asking below about 200 samples": plug-in is still worse at 200 (+0.0021 [+0.0012, +0.0029]); only the penalty is indistinguishable there. Say "at all tested finite sample sizes through 200". Note priors are redrawn per sample-size cell, so no estimated crossover.
 4. Appendix A.3: the family id is built from the first 60 characters of normalised prompt text in the adapter, not a source task id. Replace "ODQA used only for one frozen evaluation" (absolute-loss and flip runs came later).
 5. Section 6.5: rewrite the conclusion around the computed statistic (model-consensus vs consensus-reference on 83 items) or add a directly relevant paired comparison; 1.5B consensus upper bound is 0.7949 (0.79, not 0.80). Compress: about 6,000 words; consider moving correction variants (5.6, 5.7 detail) to an appendix.
+
+## Codex review 7 (2026-12-06 00:30): 6/10 (notes/reviews/codex_review_2026-12-06_draft7.md)
+Items 3 (sample-size wording) resolved; 4 (family definition) substantially resolved; 5 (human inference) resolved, compression partial; items 1 (analytical explanation) and 2 (frozen run vs never-ask) deliberately still open. Numerical checks pass (71/83 vs 58/83 matches give +0.157).
+Found: the Figure 1 image link was dropped from the draft in the abstract/introduction rewrite; restored (figures/fig_mechanism.png).
+Open, ranked:
+1. Add a compact derivation: true ask advantage A_q = R_stop - R_q; a harmful ask needs A_q < 0 with a positive estimated advantage that is selected; relate the margin distribution to question cost, deferral and reply errors; say what follows from the construction versus the tasks.
+2. Section 5.5: state that the frozen run confirms relative correction gains and the absolute never-ask conclusion rests on the separate descriptive run, or recover absolute losses from retained outputs.
+3. Shorten: cut Section 5.6 to its conclusion plus an Appendix B pointer; remove repeated boundary and limitation statements across Sections 5 to 8; about 5,485 words.
+4. Appendix A.4 ODQA wording chronologically (fresh for the frozen evaluation; later reused by Section 5.1 and 5.4). Describe "source task family" in the main text as a prompt-prefix grouping.
+5. Section 5.1: "oracle improves only when replies are mistaken" excepts the understated truthful forecast (oracle advantage 0.0057); restrict to unshifted sampling experiments. Section 4: replies "less reliable than the estimate" does not describe unbiased multinomial estimation; distinguish finite-sample error from overstated reliability throughout.

@@ -22,6 +22,8 @@ We fix the belief, the continuation after each reply and the loss, and vary only
 
 Figure 1 shows where each error enters the decision. We present this as an exploratory analysis. Parameters were chosen on development families and one evaluation on fresh families was frozen in advance. We report the configurations discussed in the text and tables, and list seeds, grids and repetitions in Appendix A; we do not claim a complete inventory of every run.
 
+![Figure 1. (a) Channel error enters the ask-or-stop decision through the estimated channel, either as sampling error or as a systematic shift; a constant penalty acts on the ask risk. (b) Harmful asks of the plug-in rule fall with the number of samples per intent and vanish with the exact channel (Table 1). Source: `notes/draft_v1/figures/fig_mechanism.py`.](figures/fig_mechanism.png)
+
 ## 2 Setting
 
 A task has a set of possible intents, a prior over them, a set of executable actions plus a deferral action, and up to three clarification questions. Acting with the wrong action costs 1. Deferral costs 0.25. Each question costs 0.05. A question partitions the intents into two to four reply values.
