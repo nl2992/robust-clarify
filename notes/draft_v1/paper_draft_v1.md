@@ -17,7 +17,7 @@ We fix the belief, the continuation after each reply and the loss, and vary only
 1. On a mistaken-reply profile the plug-in rule has higher loss than never asking at 5 to 200 samples per intent (by 0.0254 down to 0.0021) and is slightly better only with the exact channel. On reliable replies asking wins at every sample size (Sections 5.1 and 5.2).
 2. The excess comes from finite-sample error. Harmful asks fall with the sample size and vanish with the exact channel (Sections 5.2 and 5.4).
 3. A forecast that overstates reliability causes larger losses on the profiles with headroom. A constant penalty closes 7 to 87 percent of that gap, but its absolute gain is at most 0.0112 (Section 5.3).
-4. The penalty, which acts as a higher question cost, closes 18 to 86 percent of the sampling-error gap at a cost of at most 0.0002 on reliable replies. On a second release of the same benchmark, with parameters frozen in advance, it lowers loss by 0.0035 and 0.0046 on one mistaken profile (Section 5.5). A total-variation ball adds no consistent gain under common development harm budgets, and neither method helped in the confidently wrong forecasts we built (Sections 5.6 and 5.7).
+4. The penalty, which acts as a higher question cost, closes 18 to 86 percent of the sampling-error gap at a cost of at most 0.0002 on reliable replies. On a second release of the same benchmark, with parameters frozen in advance, it lowers loss by 0.0035 and 0.0046 on one mistaken profile (Section 5.5). A total-variation ball adds no consistent gain under common development harm budgets, and neither method helped in the confidently wrong forecasts we built (Section 5.6 and Appendix B).
 5. A small human check does not reproduce the over-asking. With a 3B local forecaster and two raters, the penalty changed no decision. One auditor judged 19 of 74 selected test items underspecified: the stated goal does not determine the benchmark's reference reply (Section 6).
 
 Figure 1 shows where each error enters the decision. We present this as an exploratory analysis. Parameters were chosen on development families and one evaluation on fresh families was frozen in advance. We report the configurations discussed in the text and tables, and list seeds, grids and repetitions in Appendix A; we do not claim a complete inventory of every run.
@@ -131,32 +131,9 @@ Table 3. Loss change relative to the plug-in controller on 3,407 fresh records. 
 
 The penalty gains on the (0.7, 0.2) profile are 21 and 52 percent of the oracle gain at the two sample sizes. On the random profile the gain is smaller, and at n of 50 it is zero where the oracle itself gains only 0.0023. In the configurations of Section 5.1 the resulting loss is still above that of never asking.
 
-### 5.6 Penalty or total-variation ball
+### 5.6 Other corrections
 
-The ball gains about 0.002 more than the penalty on mistaken profiles in Table 3. It also costs two to four times as much on truthful and erasure profiles. At n of 50 it is worse than the plug-in rule on the random profile. We then gave both methods the same development-set harm budget. The difference between ball and penalty is at most 0.0009 in absolute size. It changes sign across harm budgets: at n of 10 the ball is better at a budget of 0.0005 and the penalty is better at 0.0025. Table 4 gives the selected settings, the realised loss increase on test families, and the paired differences.
-
-| n | dev harm budget | λ / m selected | realised dev harm, penalty / ball | truthful, penalty / ball | erasure 25, penalty / ball | (0.7, 0.2) gain, penalty / ball | ball minus penalty, (0.7, 0.2) | ball minus penalty, (0.5, 0.3) |
-|---|---|---|---|---|---|---|---|---|
-| 10 | 0.0005 | 0.02 / 0.075 | 0.0003 / 0.0004 | +0.0002 / +0.0001 | +0.0003 / +0.0002 | −0.0028 / −0.0037 | −0.0009 [−0.0017, −0.0003] | −0.0005 [−0.0014, +0.0000] |
-| 10 | 0.001 | 0.03 / 0.1 | 0.0008 / 0.0006 | +0.0003 / +0.0002 | +0.0005 / +0.0004 | −0.0050 / −0.0050 | −0.0000 [−0.0002, +0.0002] | +0.0003 [+0.0000, +0.0010] |
-| 10 | 0.0025 | 0.05 / 0.15 | 0.0023 / 0.0016 | +0.0015 / +0.0011 | +0.0020 / +0.0016 | −0.0069 / −0.0065 | +0.0005 [+0.0001, +0.0009] | +0.0005 [+0.0000, +0.0014] |
-| 50 | 0.0005 | 0.02 / 0.15 | 0.0002 / 0.0003 | +0.0001 / +0.0001 | +0.0003 / +0.0002 | −0.0045 / −0.0045 | −0.0000 [−0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] |
-| 50 | 0.001 | 0.03 / 0.25 | 0.0008 / 0.0007 | +0.0005 / +0.0005 | +0.0008 / +0.0009 | −0.0057 / −0.0062 | −0.0005 [−0.0009, −0.0001] | +0.0000 [+0.0000, +0.0000] |
-| 50 | 0.0025 | 0.05 / 0.35 | 0.0021 / 0.0015 | +0.0013 / +0.0011 | +0.0019 / +0.0015 | −0.0075 / −0.0076 | −0.0001 [−0.0003, +0.0000] | +0.0000 [+0.0000, +0.0000] |
-
-Table 4. Comparison under common development harm budgets (`scripts/precheck_round11.py`). Each method's setting is chosen on development families as the one with the lowest summed loss on (0.7, 0.2) and (0.5, 0.3) among settings whose larger development loss increase on the truthful and erasure 25 profiles is within the budget. The realised development harm of the two selected settings differs, so this is not a comparison at identical harm. The remaining columns are realised on test families, with family-bootstrap intervals (B of 800). The gain columns are loss changes relative to the plug-in rule (negative is better); a negative ball-minus-penalty difference favours the ball. Test families were also inspected in earlier rounds, so these are not fresh-family results.
-
-We therefore find no consistent winner across the tested budgets, although some individual differences are nonzero. We do not claim equivalence, and we do not claim comparison at identical realised harm. In the shifted-forecast runs of Section 5.3 the ball has radius zero for the exact channel, so it is not comparable there.
-
-### 5.7 Where the correction fails
-
-Three boundaries limit the result.
-
-First, in the confidently wrong forecasts we constructed, headroom remains that no tested correction recovers. When the forecast places all mass on one wrong reply, the oracle gain is 0.162 on truthful replies and 0.110 on erasure, and the penalty and ball change nothing. When the forecast overstates reliability, the oracle gain is 0.0415 on the mistaken profile and the corrections recover at most 0.0015.
-
-Second, correcting by an estimate of reliability did not hold up. A correction scaled by a reliability estimate that uses true labels beat a frozen penalty on unseen channels. We then shifted every estimate by a bias shared within a task family, with standard deviation 0.1. Its harm on truthful replies reached +0.0058 (interval +0.0025 to +0.0091). A label-free proxy built from forecast spread was inert: tuning set the correction to zero.
-
-Third, gains are channel-specific. Where oracle headroom is near zero, as on the (0.5, 0.3) profile at n of 50, no controller gains.
+Appendix B reports two further comparisons. A total-variation ball over reply channels gains about 0.002 more than the penalty on the mistaken profiles in Table 3 but costs two to four times as much on truthful and erasure profiles. Under common development harm budgets the ball and the penalty differ by at most 0.0009 in absolute size, and the sign changes across budgets, so we find no consistent winner. In confidently wrong forecasts, where headroom is large, no tested correction recovers more than 0.0015 of it. A correction scaled by an estimate of reliability that uses true labels beat the frozen penalty on unseen channels, but it was harmful under a bias shared within a task family (up to +0.0058 [+0.0025, +0.0091] on truthful replies), and a label-free proxy was inert. Where oracle headroom is near zero, as on the (0.5, 0.3) profile at n of 50, no controller gains.
 
 ## 6 A small human check
 
@@ -188,7 +165,7 @@ We ran two local forecasters, Qwen2.5-1.5B-Instruct and Qwen2.5-3B-Instruct. Eac
 | unparseable samples | 23.2% | 0.8% |
 | mean fraction of human replies equal to the forecast mode (100 items) | 0.665 [0.575, 0.750] | 0.795 [0.714, 0.866] |
 | always choose option 0, same measure | 0.585 [0.480, 0.685] | 0.585 [0.480, 0.685] |
-| forecast mode equals consensus, 83 agreed items | 0.70 [0.59, 0.80] | 0.855 [0.76, 0.93] |
+| forecast mode equals consensus, 83 agreed items | 0.70 [0.59, 0.79] | 0.855 [0.76, 0.93] |
 | forecast mode equals reference | 0.56 [0.48, 0.64] | 0.66 [0.58, 0.74] |
 
 Intervals are 95 percent, from resampling the 48 tasks with items kept together (`scripts/analyse_pack_intervals.py`). The first comparison is the one to read: it uses all 100 items and both raters' replies. The 83-item row is easier, because the raters agreed on those items. The 1.5B model is 0.080 above the position baseline, with an interval that includes zero ([−0.020, +0.182]). The 3B model is 0.210 above it ([+0.079, +0.350]). The label-free disagreement signal correlates weakly with the raters' unsure rate for the 3B model (Spearman 0.23 [0.04, 0.42], one of three comparisons, uncorrected) and not with rater disagreement (0.13 [−0.08, 0.33]) or reference mismatch (0.14 [−0.03, 0.32]). We do not treat it as a validated estimate of reply reliability.
@@ -202,14 +179,14 @@ The evaluator channel for each intent is the empirical distribution of the two r
 | 3B | 0.19 / 0.19 / 0.19 / 0.19 | 0.2021 | -0.0156 [-0.031, -0.004] |
 | 1.5B | 0.10 / 0.10 / 0.06 / 0.19 | 0.2188 | -0.0323 [-0.054, -0.013] |
 
-Always-stop has loss 0.2240. The penalty changed no decision for either model. The ball changed the 1.5B result by +0.0031 [-0.003, 0.013], a slightly worse loss. Table 5 splits the plug-in's excess loss over the oracle by the kind of decision error.
+Always-stop has loss 0.2240. The penalty changed no decision for either model. The ball changed the 1.5B result by +0.0031 [-0.003, 0.013], a slightly worse loss. Table 4 splits the plug-in's excess loss over the oracle by the kind of decision error.
 
 | forecaster | tasks where both ask | unnecessary asks (plug-in asks, oracle stops) | missed asks (plug-in stops, oracle asks) | excess loss from unnecessary asks | excess loss from missed asks | total excess |
 |---|---|---|---|---|---|---|
 | 3B | 6 | 3 | 3 | +0.0031 | +0.0125 | +0.0156 |
 | 1.5B | 3 | 2 | 6 | +0.0073 | +0.0250 | +0.0323 |
 
-Table 5. Excess loss of the plug-in controller over the oracle, per task, summed over 48 tasks (`scripts/eval_pack_controller.py`). Tasks where both ask or both stop add no excess. The penalty row is identical.
+Table 4. Excess loss of the plug-in controller over the oracle, per task, summed over 48 tasks (`scripts/eval_pack_controller.py`). Tasks where both ask or both stop add no excess. The penalty row is identical.
 
 Missed asks account for 80 percent of the 3B excess (0.0125 of 0.0156) and 77 percent of the 1.5B excess (0.0250 of 0.0323). A penalty only removes asks, so it cannot recover that part, and the 1.5B model under-asks (5 of 48 tasks against 9 for the oracle).
 
@@ -217,13 +194,13 @@ Missed asks account for 80 percent of the 3B excess (0.0125 of 0.0156) and 77 pe
 
 In aggregate, the 3B plug-in asked at the oracle's rate (9 of 48 tasks). The decisions still differed: it made 3 unnecessary and 3 missed asks. The frozen penalty changed neither kind, so on these tasks it did not separate the unnecessary asks from the correct ones. This is a null result that neither reproduces nor contradicts the simulated gains. The limits on what it can show (48 tasks, two project-member raters) are in Section 8.
 
-The 3B forecast mode agrees more closely with the raters' consensus (0.855 on the 83 agreed items) than with the benchmark reference (0.66), and the raters' own consensus matches the reference on 0.70 of those items. The comparison that supports this is on the 83 agreed items: model-consensus agreement (0.855) minus consensus-reference agreement (0.699) is +0.157 [+0.048, +0.256]. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
+On the 83 items where the raters agree, the 3B forecast mode matches their consensus on 0.855 of items, and the consensus matches the benchmark reference on 0.699. The paired difference is +0.157 [+0.048, +0.256]. This says the forecast tracks what these two raters answer better than the raters' consensus tracks the reference. We do not conclude that the reference is wrong: two project members cannot settle which reference is correct. We also do not compare the forecast with the reference on a common item set. The single-auditor reading in Section 6.2 is a separate observation about the goal text.
 
 ## 7 Discussion
 
 The main result is about scale and sign, not about a correction. On reliable replies asking is worth its cost at every sample size we tried. On the mistaken-reply profile the oracle gains only 0.0006 to 0.0008 over never asking, and estimation noise turns that small gain into a loss of 0.0021 to 0.0254 for the plug-in rule at 5 to 200 samples. The penalty reduces the loss, and at 200 samples it is no longer distinguishable from never asking. Corrections that act on the ask risk can move a controller toward never asking, but they cannot create value that the reply channel does not hold. When the forecast overstated reliability the penalty closed 7 to 87 percent of the gap, with an absolute gain of at most 0.0112 and large percentages only where headroom was small. It added loss when the forecast understated reliability, and it did not help in the confidently wrong forecasts we built. In the human check the order reversed: the 3B plug-in loss (0.2021) was below always-stop (0.2240). These statements hold for the configurations we ran.
 
-What this adds is narrow. The penalty is a higher question cost, so on its own it is not new. Value-of-information rules already estimate reply likelihoods from sampled replies [@dong2026voi; @deng2026], and noisy inputs are known to inflate the value of the selected option, as in the optimizer's curse [@smith2006]. That harmful asks shrink with n and vanish with the exact channel is expected. What we did not find in the parts of that work we read is a measurement of the resulting loss against never asking, and of how much of it a correction can recover. Our measurement gives a sign (worse than never asking below about 200 samples on a mistaken profile), a scale (0.002 to 0.025), and a boundary (the recovered share depends on headroom). The human check adds that the simulated over-asking did not appear with a 3B forecaster and that the benchmark's reference replies were often not recoverable from the goal. We do not show that any correction works in deployment.
+What this adds is narrow. The penalty is a higher question cost, so on its own it is not new. Value-of-information rules already estimate reply likelihoods from sampled replies [@dong2026voi; @deng2026], and noisy inputs are known to inflate the value of the selected option, as in the optimizer's curse [@smith2006]. That harmful asks shrink with n and vanish with the exact channel is expected. What we did not find in the parts of that work we read is a measurement of the resulting loss against never asking, and of how much of it a correction can recover. Our measurement gives a sign (worse than never asking at every finite sample size we tried, through 200, on a mistaken profile), a scale (0.002 to 0.025), and a boundary (the recovered share depends on headroom). The prior and the channel estimate are redrawn in each sample-size cell, so the cells are not paired trajectories and the results show a trend, not an estimated crossover. The human check adds that the simulated over-asking did not appear with a 3B forecaster and that the benchmark's reference replies were often not recoverable from the goal. We do not show that any correction works in deployment.
 
 The human check also shows what a matching ask rate hides. The 3B plug-in controller asked at the oracle's rate, and the penalty changed no decision, while three unnecessary and three missed asks remained. A matching aggregate ask rate therefore does not show correct decisions.
 
@@ -247,4 +224,4 @@ Evaluations often replace the user with a language model [@davidson2023]. Mehri 
 
 ## Appendix
 
-Reproducibility details (seeds, grids, splits, ledger) are in `appendix_reproducibility.md`.
+Appendix A (`appendix_reproducibility.md`): seeds, grids, splits, ledger and the map from results to scripts. Appendix B (`appendix_corrections.md`): total-variation ball comparison and the boundaries of reliability-conditioned corrections.
