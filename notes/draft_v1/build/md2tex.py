@@ -46,7 +46,7 @@ def inline(t):
     t = re.sub(r"\x00M(\d+)\x00", unmath, t)
     t = re.sub(r"\x00K(\d+)\x00", lambda m: cites[int(m.group(1))], t)
     t = re.sub(r"\x00C(\d+)\x00", lambda m: r"\texttt{" + esc(codes[int(m.group(1))]) + "}", t)
-    t = t.replace("%", "%")
+    t = t.replace("̂", "")
     return t
 
 
