@@ -60,3 +60,12 @@ Open, ranked:
 
 ## Typeset check (2026-12-06, long paper target)
 `notes/draft_v1/build/md2tex.py` converts the draft to ACL review-style LaTeX (no pandoc). Body through Related work ends about two-thirds down page 8; references follow. Tables are auto-shrunk and wide tables span both columns, so this is an estimate with under one page of slack. If a hand-typeset version overflows, move Table 4 (human decomposition) and Table 2 detail to an appendix.
+
+## Codex review 9 (2026-12-06 evening): 6/10 (notes/reviews/codex_review_2026-12-06_draft9.md)
+Resolved: false penalty bound, scoping (substantially), compression, overbroad summaries. Partial: "tie" wording (Discussion should name the penalty).
+Open, ranked:
+1. Contribution thin for a long paper: sign depends on selected channels and continuation map (0.8, 0); a sensitivity analysis (continuation map, question cost) or a controlled explanation of which channel features set the sign would help.
+2. Section 5.4: "sign follows from the construction" overstated; the 0.034/0.032 per-harmful-ask ratios are rough (numerator includes missed asks); -0.026 to -0.154 are cell averages.
+3. "zero" for random-profile penalty gain at n=50 (really +0.000004, interval spans zero); Appendix B.2 "no controller gains" on (0.5, 0.3) n=50 (0.0000556); Discussion should name the penalty.
+4. Section 4 says n is 10 or 50 (sweep also uses 5, 200, exact); state the two-question restriction in the main setup.
+5. Intro point 4: cite Sections 5.2 and 5.5 for the 18 to 86 percent range.
