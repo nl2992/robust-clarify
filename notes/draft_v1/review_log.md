@@ -88,3 +88,6 @@ Added scripts/true_advantage.py (same draws and seeds as Table C1; reproduces or
 
 ### Codex review 11 (2026-12-07): 6/10
 r10 items 2 to 4 resolved; item 1 improved (Codex verified Table C1: 42 estimates, 84 endpoints; Table C2: 48 statistics). Open: (1) "predicts over-asking" overstated, say "helps explain the observed cases"; contribution significance remains the acceptance concern. (2) Table C2 caption conflates best-question A and selected-question A; define A_* = max A_q and A_qhat, and show undefined conditional mean as a dash. (3) Abstract still says "a continuation map that knows how replies mislead"; use "matched to the full true reply channel". (4) Add the exact identity plug-in minus stop = -P(ask) E[A_qhat | ask] (paper map 0.015228, matched -0.006311). Review file: notes/reviews/codex_review_2026-12-07_draft11.md.
+
+### r11 fixes (2026-12-07)
+Items 1 to 4 applied: abstract wording matched to "matched to the full true reply channel"; "predicts" replaced by "help explain the cases we ran" with an explicit untested-predictor note; exact identity plug-in minus stop = -P(ask) E[A_qhat | ask] added to 5.7 (+0.0152 paper, -0.0063 matched); Table C2 now separates A* from the asked question's A, with a dash for the undefined mean. Trimmed the Discussion's repeat of Section 5.6 and two 5.7 sentences to keep references on page 9. No numbers changed.

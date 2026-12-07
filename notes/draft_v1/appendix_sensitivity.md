@@ -17,15 +17,15 @@ Table C1. Plug-in minus always-stop loss (negative: asking beats never asking), 
 
 ### C.2 True-advantage account
 
-| Profile | Map | Share of draws with A > 0 | Mean A when A > 0 | SD of error e | Plug-in ask rate | Harmful-ask rate | Mean A of asked |
+| Profile | Map | Share of draws with A* > 0 | Mean A* when A* > 0 | SD of error e | Plug-in ask rate | Harmful-ask rate | Mean A of asked question |
 |---|---|---|---|---|---|---|---|
 | (0.7, 0.2), n of 10 | paper | 0.024 | +0.0234 | 0.087 | 0.501 | 0.483 | −0.0304 |
 | (0.7, 0.2), n of 10 | matched | 0.476 | +0.0233 | 0.044 | 0.653 | 0.239 | +0.0097 |
 | (0.7, 0.2), n of 50 | paper | 0.027 | +0.0283 | 0.040 | 0.322 | 0.297 | −0.0236 |
 | (0.7, 0.2), n of 50 | matched | 0.494 | +0.0233 | 0.020 | 0.605 | 0.143 | +0.0151 |
-| (0.5, 0.3), n of 10 | paper | 0.000 | +0.0000 | 0.096 | 0.091 | 0.091 | −0.1482 |
+| (0.5, 0.3), n of 10 | paper | 0.000 | — | 0.096 | 0.091 | 0.091 | −0.1482 |
 | (0.5, 0.3), n of 10 | matched | 0.018 | +0.0068 | 0.026 | 0.169 | 0.156 | −0.0248 |
 | random, n of 10 | paper | 0.330 | +0.0625 | 0.097 | 0.418 | 0.182 | +0.0135 |
 | random, n of 10 | matched | 0.602 | +0.0546 | 0.033 | 0.598 | 0.104 | +0.0445 |
 
-Table C2. True advantage A of the better question (stop risk minus ask risk under the true channel and the fixed map) over 704 task-draws, with the estimate error e = Â − A taken over both questions. Harmful asks are asks with A < 0. Same draws as Table C1 (`true_advantage.py`, seeds 7000 + 10 × profile index + n). The matched map is a diagnostic. Exploratory.
+Table C2. A* is the true advantage of the better question, A* = max over q of (stop risk minus ask risk under the true channel and the fixed map). A of the asked question is the same quantity for the question plug-in selects, so a harmful ask (A < 0) can occur while the other question has A* > 0. The error e = Â − A is taken over both questions. Shares and means use 704 task-draws. Same draws as Table C1 (`true_advantage.py`, seeds 7000 + 10 × profile index + n). The conditional mean is undefined (—) when no draw has A* > 0. The matched map is a diagnostic. Exploratory.
