@@ -91,3 +91,6 @@ r10 items 2 to 4 resolved; item 1 improved (Codex verified Table C1: 42 estimate
 
 ### r11 fixes (2026-12-07)
 Items 1 to 4 applied: abstract wording matched to "matched to the full true reply channel"; "predicts" replaced by "help explain the cases we ran" with an explicit untested-predictor note; exact identity plug-in minus stop = -P(ask) E[A_qhat | ask] added to 5.7 (+0.0152 paper, -0.0063 matched); Table C2 now separates A* from the asked question's A, with a dash for the undefined mean. Trimmed the Discussion's repeat of Section 5.6 and two 5.7 sentences to keep references on page 9. No numbers changed.
+
+### Codex review 12 (2026-12-07): 6/10
+All four r11 items resolved; Codex verified 47 Table C2 entries, 42 Table C1 estimates and 84 endpoints against the JSON, and the identity to 1e-12. No overclaims found in abstract, intro, Discussion, Limitations. Open: (1) contribution depth remains borderline (accounting plus measured scale and sign on one benchmark with synthetic channels); (2) Table C2 caption denominators, fixed in the same commit. Review file: notes/reviews/codex_review_2026-12-07_draft12.md.
