@@ -57,3 +57,6 @@ Open, ranked:
 3. Compression: consolidate baseline repetition across abstract, intro, 5.1 to 5.5, Discussion.
 4. "A tie" at (0.5, 0.3), n=50 is +0.0000142 for penalty and +0.0000698 for plug-in: say approximately equal at reported precision and name the controller.
 5. 5.1 "oracle improves only when replies are mistaken" (erasure advantage 0.0002); 5.6/B.1 "ball gains about 0.002 more" fails at (0.5, 0.3) n=50.
+
+## Typeset check (2026-12-06, long paper target)
+`notes/draft_v1/build/md2tex.py` converts the draft to ACL review-style LaTeX (no pandoc). Body through Related work ends about two-thirds down page 8; references follow. Tables are auto-shrunk and wide tables span both columns, so this is an estimate with under one page of slack. If a hand-typeset version overflows, move Table 4 (human decomposition) and Table 2 detail to an appendix.

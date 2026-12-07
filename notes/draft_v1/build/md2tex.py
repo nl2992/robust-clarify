@@ -53,14 +53,14 @@ def inline(t):
 def table(rows, caption):
     cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows if not re.match(r"^\|[-| ]+\|$", r.strip())]
     n = len(cells[0])
-    out = ["\\begin{table*}[t]\\centering\\footnotesize" if n > 5 else "\\begin{table}[t]\\centering\\footnotesize",
-           r"\resizebox{" + (r"\textwidth" if n > 5 else r"\columnwidth") + r"}{!}{\begin{tabular}{" + "l" * n + r"}\toprule"]
+    out = ["\\begin{table*}[t]\\centering\\footnotesize" if n > 4 else "\\begin{table}[t]\\centering\\footnotesize",
+           r"\resizebox{" + (r"\textwidth" if n > 4 else r"\columnwidth") + r"}{!}{\begin{tabular}{" + "l" * n + r"}\toprule"]
     out.append(" & ".join(inline(c) for c in cells[0]) + r" \\ \midrule")
     for r in cells[1:]:
         out.append(" & ".join(inline(c) for c in r) + r" \\")
     out.append(r"\bottomrule\end{tabular}}")
     out.append("\\caption{" + inline(caption) + "}")
-    out.append("\\end{table*}" if n > 5 else "\\end{table}")
+    out.append("\\end{table*}" if n > 4 else "\\end{table}")
     return "\n".join(out)
 
 
