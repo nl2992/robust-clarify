@@ -79,3 +79,6 @@ Items 2 to 5 resolved; item 1 partially resolved (sensitivity grid verified: 42 
 2. Section 5.7 "sign marks where oracle headroom is small" is imprecise: report loss pieces instead (plug-in minus oracle 0.01579 vs oracle gain over stop 0.00056 at the paper map; 0.00475 vs 0.01107 at the matched map, (0.7, 0.2), n of 10).
 3. Narrow "what matters is whether the map knows how replies mislead" to "a continuation matched to the full reply channel changes the sign".
 4. Discussion "cannot create value the reply channel does not hold": add "under the specified continuation and losses". Limitations "one design choice at a time": the grid crosses map and cost.
+
+### r10 fixes (2026-12-07)
+Items 2 to 4 applied in Section 5.7, Discussion and Limitations: loss decomposition replaces "headroom" wording, matched-map claim narrowed, "under the specified continuation and losses" added, Limitations now says the grid crosses map and cost. No numbers changed. Item 1 (contribution depth) open.
