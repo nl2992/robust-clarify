@@ -13,3 +13,19 @@ Script `scripts/sensitivity_mu_cost.py`, run once (370 s, CPU, no LLM calls). It
 | matched map, deferral 0.40 | −0.0527 [−0.0576, −0.0483] | −0.0534 [−0.0578, −0.0489] | +0.0036 [+0.0022, +0.0050] | +0.0012 [+0.0003, +0.0021] | −0.0672 [−0.0746, −0.0600] | −0.0732 [−0.0809, −0.0656] |
 
 Table C1. Plug-in minus always-stop loss (negative: asking beats never asking), 95 percent family-bootstrap intervals. The "matched" map is built from the true channel and is a diagnostic, since a deployed system lacks it. Reference reliabilities 0.6 to 1.0 with no misleading replies gave identical results in every cell, so they are not tabulated: the continuation action for each reply does not change. Oracle ask rates at (0.7, 0.2), n of 10: 0.024 under the paper map, 0.476 under the matched map. Exploratory: these families were used in earlier rounds.
+
+
+### C.2 True-advantage account
+
+| Profile | Map | Share of draws with A > 0 | Mean A when A > 0 | SD of error e | Plug-in ask rate | Harmful-ask rate | Mean A of asked |
+|---|---|---|---|---|---|---|---|
+| (0.7, 0.2), n of 10 | paper | 0.024 | +0.0234 | 0.087 | 0.501 | 0.483 | −0.0304 |
+| (0.7, 0.2), n of 10 | matched | 0.476 | +0.0233 | 0.044 | 0.653 | 0.239 | +0.0097 |
+| (0.7, 0.2), n of 50 | paper | 0.027 | +0.0283 | 0.040 | 0.322 | 0.297 | −0.0236 |
+| (0.7, 0.2), n of 50 | matched | 0.494 | +0.0233 | 0.020 | 0.605 | 0.143 | +0.0151 |
+| (0.5, 0.3), n of 10 | paper | 0.000 | +0.0000 | 0.096 | 0.091 | 0.091 | −0.1482 |
+| (0.5, 0.3), n of 10 | matched | 0.018 | +0.0068 | 0.026 | 0.169 | 0.156 | −0.0248 |
+| random, n of 10 | paper | 0.330 | +0.0625 | 0.097 | 0.418 | 0.182 | +0.0135 |
+| random, n of 10 | matched | 0.602 | +0.0546 | 0.033 | 0.598 | 0.104 | +0.0445 |
+
+Table C2. True advantage A of the better question (stop risk minus ask risk under the true channel and the fixed map) over 704 task-draws, with the estimate error e = Â − A taken over both questions. Harmful asks are asks with A < 0. Same draws as Table C1 (`true_advantage.py`, seeds 7000 + 10 × profile index + n). The matched map is a diagnostic. Exploratory.

@@ -75,7 +75,7 @@ def convert(md):
         L = lines[i]
         if L.startswith("# "):
             title = L[2:]; i += 1; continue
-        if L.startswith("(Draft 1"):
+        if L.startswith("(Draft 1") or L.startswith("(Citation keys"):
             i += 1; continue
         m = re.match(r"^(#{2,4}) (.*)", L)
         if m:

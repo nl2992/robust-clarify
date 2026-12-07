@@ -82,3 +82,6 @@ Items 2 to 5 resolved; item 1 partially resolved (sensitivity grid verified: 42 
 
 ### r10 fixes (2026-12-07)
 Items 2 to 4 applied in Section 5.7, Discussion and Limitations: loss decomposition replaces "headroom" wording, matched-map claim narrowed, "under the specified continuation and losses" added, Limitations now says the grid crosses map and cost. No numbers changed. Item 1 (contribution depth) open.
+
+### r10 item 1: true-advantage account (2026-12-07)
+Added scripts/true_advantage.py (same draws and seeds as Table C1; reproduces oracle gains 0.00056 and 0.01107 and oracle ask rates 0.024 and 0.476), Table C2 in Appendix C, a compact account in Section 5.7 (A positive in 0.024 of draws at the paper map vs 0.476 matched; error SD 0.087 vs 0.044; harmful asks 0.483 vs 0.239). Compressed 5.7 and the Discussion to keep the body on page 8 (typeset check: references start page 9). Not yet re-reviewed by Codex.
