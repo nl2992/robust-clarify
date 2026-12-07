@@ -72,3 +72,10 @@ Open, ranked:
 
 ## Sensitivity analysis (2026-12-07, Codex r9 item 1)
 Ran scripts/sensitivity_mu_cost.py (264 cells, 370 s, reproduces Table 1b at the paper setting). Findings: continuation reliability 0.6 to 1.0 with no misleading replies changes nothing; the sign on (0.7, 0.2) flips with cost 0.02 (n of 50), a matched map or deferral 0.40; (0.5, 0.3) flips only with a matched map at cost 0.02; the random profile reverses at cost 0.10 or deferral 0.15 at n of 10. Added Section 5.7, Appendix C, abstract/intro/Discussion/Limitations scoping. Typeset check: body ends on page 8, references begin page 9.
+
+## Codex review 10 (2026-12-07): 6/10 (notes/reviews/codex_review_2026-12-07_draft10.md)
+Items 2 to 5 resolved; item 1 partially resolved (sensitivity grid verified: 42 estimates and 84 endpoints match the JSON). Open, ranked:
+1. Contribution depth: add a compact predictive explanation using the true-advantage distribution, or an experiment with a feasible continuation built from an estimated channel (one of the two, not both).
+2. Section 5.7 "sign marks where oracle headroom is small" is imprecise: report loss pieces instead (plug-in minus oracle 0.01579 vs oracle gain over stop 0.00056 at the paper map; 0.00475 vs 0.01107 at the matched map, (0.7, 0.2), n of 10).
+3. Narrow "what matters is whether the map knows how replies mislead" to "a continuation matched to the full reply channel changes the sign".
+4. Discussion "cannot create value the reply channel does not hold": add "under the specified continuation and losses". Limitations "one design choice at a time": the grid crosses map and cost.
