@@ -27,4 +27,4 @@ First, in the confidently wrong forecasts we constructed, headroom remains that 
 
 Second, correcting by an estimate of reliability did not hold up. A correction scaled by a reliability estimate that uses true labels beat a frozen penalty on unseen channels. We then shifted every estimate by a bias shared within a task family, with standard deviation 0.1. Its harm on truthful replies reached +0.0058 (interval +0.0025 to +0.0091). A label-free proxy built from forecast spread was inert: tuning set the correction to zero.
 
-Third, gains are channel-specific. Where oracle headroom is near zero, as on the (0.5, 0.3) profile at n of 50, no controller gains.
+Third, gains are channel-specific. Where oracle headroom is near zero, as on the (0.5, 0.3) profile at n of 50, no controller gains materially (the frozen penalty gain is 0.0000556 and the ball adds 0.0000128).
