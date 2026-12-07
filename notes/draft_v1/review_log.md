@@ -85,3 +85,6 @@ Items 2 to 4 applied in Section 5.7, Discussion and Limitations: loss decomposit
 
 ### r10 item 1: true-advantage account (2026-12-07)
 Added scripts/true_advantage.py (same draws and seeds as Table C1; reproduces oracle gains 0.00056 and 0.01107 and oracle ask rates 0.024 and 0.476), Table C2 in Appendix C, a compact account in Section 5.7 (A positive in 0.024 of draws at the paper map vs 0.476 matched; error SD 0.087 vs 0.044; harmful asks 0.483 vs 0.239). Compressed 5.7 and the Discussion to keep the body on page 8 (typeset check: references start page 9). Not yet re-reviewed by Codex.
+
+### Codex review 11 (2026-12-07): 6/10
+r10 items 2 to 4 resolved; item 1 improved (Codex verified Table C1: 42 estimates, 84 endpoints; Table C2: 48 statistics). Open: (1) "predicts over-asking" overstated, say "helps explain the observed cases"; contribution significance remains the acceptance concern. (2) Table C2 caption conflates best-question A and selected-question A; define A_* = max A_q and A_qhat, and show undefined conditional mean as a dash. (3) Abstract still says "a continuation map that knows how replies mislead"; use "matched to the full true reply channel". (4) Add the exact identity plug-in minus stop = -P(ask) E[A_qhat | ask] (paper map 0.015228, matched -0.006311). Review file: notes/reviews/codex_review_2026-12-07_draft11.md.
