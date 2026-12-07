@@ -69,3 +69,6 @@ Open, ranked:
 3. "zero" for random-profile penalty gain at n=50 (really +0.000004, interval spans zero); Appendix B.2 "no controller gains" on (0.5, 0.3) n=50 (0.0000556); Discussion should name the penalty.
 4. Section 4 says n is 10 or 50 (sweep also uses 5, 200, exact); state the two-question restriction in the main setup.
 5. Intro point 4: cite Sections 5.2 and 5.5 for the 18 to 86 percent range.
+
+## Sensitivity analysis (2026-12-07, Codex r9 item 1)
+Ran scripts/sensitivity_mu_cost.py (264 cells, 370 s, reproduces Table 1b at the paper setting). Findings: continuation reliability 0.6 to 1.0 with no misleading replies changes nothing; the sign on (0.7, 0.2) flips with cost 0.02 (n of 50), a matched map or deferral 0.40; (0.5, 0.3) flips only with a matched map at cost 0.02; the random profile reverses at cost 0.10 or deferral 0.15 at n of 10. Added Section 5.7, Appendix C, abstract/intro/Discussion/Limitations scoping. Typeset check: body ends on page 8, references begin page 9.

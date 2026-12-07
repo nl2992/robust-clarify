@@ -1,6 +1,6 @@
 # Sensitivity analysis plan (Codex r9 item 1)
 
-Status: scoped 2026-12-07, not run. CPU only, no LLM calls, no API. Nothing here changes a result already in the paper.
+Status: run 2026-12-07 (results in notes/draft_v1/appendix_sensitivity.md and Section 5.7). CPU only, no LLM calls, no API. Nothing here changes a result already in the paper.
 
 ## Question
 Codex r9: the sign of "plug-in loses to never asking" depends on selected synthetic channels and on a continuation map fixed to the reference channel (0.8, 0). Which design choice sets the sign?

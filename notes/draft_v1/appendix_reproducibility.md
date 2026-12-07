@@ -36,6 +36,7 @@ Seeds are for `numpy.random.default_rng`; n is the number of sampled replies per
 | Section 5.1 absolute losses | `abs_loss_odqa.py` | ODQA, 3,407 records, up to two questions | 777 + n | 2 | none (means only) |
 | Table 3, frozen evaluation, all five profiles, plus absolute losses against never asking (rerun with `precheck_round12.py` extended; reproduces earlier numbers exactly) | `precheck_round12.py` | ODQA, 3,407 records, one record per family, no tuning | 12000 + n | 4 | 800 |
 | Section 5.4 flip decomposition | `precheck_round13.py` | ODQA, 3,407 records | 1300 + (n or 0) (n of 0 for exact) | 2 | none |
+| Table C1, sensitivity grid (Section 5.7) | `sensitivity_mu_cost.py` | PR, 176 tasks, first two questions | 7000 + 10 × profile index + n (n of 0 for exact) | 4 | 800 |
 | Table B1, common development harm budgets | `precheck_round11.py` | PR, development families select, test families (82 tasks, 77 families, after the two-question restriction) evaluate | 1100 + n (development), 1200 + n (test) | 4 | 800 |
 | Penalty and ball tuning, profile set | `precheck_round5.py` | PR, two-question subset: development 94 tasks (93 families), test 82 tasks (77 families) | 20261203 + 3n | 4 | 800 |
 | Earlier penalty versus ball comparison | `precheck_round8.py` | PR, same two-question split (94 and 82 tasks) | 777 + n | 4 | 800 |
