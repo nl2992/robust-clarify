@@ -1,0 +1,336 @@
+{
+ "Qwen/Qwen3-1.7B": {
+  "calls": 8,
+  "parse_rate": 0.0,
+  "truncation_rate": 1.0,
+  "mean_tok_s": 14.433962152136118,
+  "peak_vram_mb": 3327.2978515625,
+  "rows": [
+   {
+    "task": "pscon_cig_0001",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 13.644574511413897,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0003",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.165784994070645,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0004",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.039597997805899,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0005",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 14.811047908978335,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0006",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 14.584194976623602,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0007",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 13.501916666836005,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0008",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 13.615376095778885,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0010",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.109204065581675,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   }
+  ]
+ },
+ "Qwen/Qwen2.5-1.5B-Instruct": {
+  "calls": 8,
+  "parse_rate": 1.0,
+  "truncation_rate": 0.0,
+  "mean_tok_s": 17.541840123744052,
+  "peak_vram_mb": 2963.93310546875,
+  "rows": [
+   {
+    "task": "pscon_cig_0001",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 15.91005870601824,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0003",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 17.103053604091667,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0004",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 17.739218909828246,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0005",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 17.64973042348498,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.98,
+     0.02
+    ]
+   },
+   {
+    "task": "pscon_cig_0006",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 18.16355167650212,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0007",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 18.054277587612212,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0008",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 17.86206059507293,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.9,
+     0.1
+    ]
+   },
+   {
+    "task": "pscon_cig_0010",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 17.852769487342037,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.25,
+     0.75
+    ]
+   }
+  ]
+ },
+ "Qwen/Qwen2.5-3B-Instruct": {
+  "calls": 8,
+  "parse_rate": 0.75,
+  "truncation_rate": 0.0,
+  "mean_tok_s": 13.264625655257671,
+  "peak_vram_mb": 5920.30517578125,
+  "rows": [
+   {
+    "task": "pscon_cig_0001",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 11.24232856098056,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.5,
+     0.5
+    ]
+   },
+   {
+    "task": "pscon_cig_0003",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 14.234150759167559,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.8,
+     0.2
+    ]
+   },
+   {
+    "task": "pscon_cig_0004",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 13.759321184786737,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.8,
+     0.2
+    ]
+   },
+   {
+    "task": "pscon_cig_0005",
+    "parsed": false,
+    "truncated": false,
+    "tok_s": 12.81287253725923,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0006",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 12.784764250366917,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.7,
+     0.3
+    ]
+   },
+   {
+    "task": "pscon_cig_0007",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 14.123098428812149,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.8,
+     0.2
+    ]
+   },
+   {
+    "task": "pscon_cig_0008",
+    "parsed": true,
+    "truncated": false,
+    "tok_s": 13.691790557555635,
+    "p_true_uniform_ref": 0.5,
+    "belief": [
+     0.8,
+     0.2
+    ]
+   },
+   {
+    "task": "pscon_cig_0010",
+    "parsed": false,
+    "truncated": false,
+    "tok_s": 13.468678963132573,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   }
+  ]
+ },
+ "HuggingFaceTB/SmolLM3-3B": {
+  "calls": 8,
+  "parse_rate": 0.0,
+  "truncation_rate": 1.0,
+  "mean_tok_s": 15.081948206420645,
+  "peak_vram_mb": 5946.44287109375,
+  "rows": [
+   {
+    "task": "pscon_cig_0001",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 14.644931861069772,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0003",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 14.607281667070145,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0004",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.412796990459775,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0005",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.33088778194142,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0006",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.311672650017174,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0007",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.058603890530556,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0008",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.065399104353485,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   },
+   {
+    "task": "pscon_cig_0010",
+    "parsed": false,
+    "truncated": true,
+    "tok_s": 15.22401170592283,
+    "p_true_uniform_ref": 0.5,
+    "belief": null
+   }
+  ]
+ }
+}

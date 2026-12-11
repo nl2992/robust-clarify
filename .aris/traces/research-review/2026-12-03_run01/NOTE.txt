@@ -1,0 +1,8 @@
+2026-12-03 research-review of notes/aris_bundle_2026-12-03.md
+Requested reviewer: Codex gpt-6.1-sol, effort medium (user instruction).
+Result: REVIEW_UNAVAILABLE for Codex. mcp__codex__codex is not registered in this session and the `codex` CLI
+is not on PATH, so the ARIS codex-exec server cannot run. No Codex review occurred.
+Substitute: the Opus advisor (same model family as the executor), so this is NOT a cross-model verdict.
+Advisor findings acted on: wrong grounding numbers (corrected), two wrong first-request cuts (rule tightened),
+defer=0 reverted after reading the SAGE paper, success flag renamed agent_reported_success, reviewer.json effort -> medium.
+Not yet acted on: RegretBench feasibility count, controller-disagreement pre-check, hand audit by an independent reader.

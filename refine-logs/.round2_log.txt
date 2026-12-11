@@ -1,0 +1,1851 @@
+OpenAI Codex v0.171.0-alpha.13.2
+--------
+workdir: C:\Users\nigel\Desktop\ACL-27\robust-clarify
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a220c9-b36f-71a0-94b8-c1de73785d6a
+--------
+user
+Read the re-evaluation bundle at C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/codex_round_2_review_bundle.md and follow all instructions in it.
+
+codex
+I’ll read the re-evaluation bundle and check the revision against its instructions and the previous review.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\codex_round_2_review_bundle.md'" in C:\Users\nigel
+ succeeded in 779ms:
+[Round 2 re-evaluation, with new Stage A evidence]
+Thank you for the round-1 review; every point was acted on. Please review constructively this round: for each weakness, propose the concrete fix (reframed claim, method adjustment, added variant/ablation, or narrowed scope) that would resolve it within the anchored problem. The authors will implement your fixes rather than abandon the direction, so fixes are more useful than verdicts.
+
+First, check whether the original Problem Anchor is still preserved.
+Second, judge whether the method is now more concrete, more focused, and more current.
+
+Key changes since round 1:
+1. Channel reparameterised to your (s, eta): answer propensity s learned from NULL counts (Beta, persistent per user); conditional error eta on a small grid, joint with theta. Factorisation p(theta,eta) x Beta(s).
+2. One decision rule: exact Bayes lookahead (H<=2, 3 in sandbox) on (p(theta,eta), a, b), receding-horizon replanning. E[VoI] diagram deleted. Minimax regret demoted to one ablation; non-collapse claims deleted.
+3. Claims narrowed to Lemma A (one-step VoI = E[s] * VoI_ans; nominal over-asks exactly when E[s]VoI_ans <= c < VoI_ans(eta=0)), Lemma B (state sufficiency), max-min collapse as a remark. dp.py exactness withdrawn.
+4. Validation: persistent users; mandatory fixed full-channel baseline; adaptive vs prior-only vs fixed vs oracle; 2% non-inferiority margin; benchmarks gated on a sandbox win; 1 env + 1 backbone first.
+5. Explicit language interface: finite adapter and reader confusion matrix C(r|y).
+
+NEW EVIDENCE (Stage A sandbox, run after round 1; read C:/Users/nigel/Desktop/ACL-27/robust-clarify/notes/stage_a_results.md and the CSVs in C:/Users/nigel/Desktop/ACL-27/robust-clarify/experiments/stage_a/; code in C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/adaptive.py, dp.py, channels.py, tests in C:/Users/nigel/Desktop/ACL-27/robust-clarify/tests/):
+- A1: nominal VoI over-asks: +25% at rho=0.2, +15% at (rho=0.7, mu=0.1), +39% at mu=0.2. (The +22.5%/+31% numbers quoted in the proposal came from a buggy conditional-answer implementation and are superseded.)
+- Max-min and minimax regret (over a plug-in family) both sit near never-ask (A1, A3: minimax regret only 9% better than never-ask in worst-case regret) -- consistent with your round-1 critique.
+- A6: mixed population (60% rho=0.9, 40% rho=0.15): per-user Bayes-adaptive 10.53 vs equally informed fixed plug-in 11.64 (-9.5%), nominal 11.24, never-ask 12.86, per-user oracle 9.71; recovers 46% of the nominal-to-oracle gap. Cooperative users: +3.5% vs oracle (above the 2% bar). Currently mu=0 only.
+- A4: closed-form one-step threshold rho* = c/(p_err L) matches the DP exactly on 5 settings; excess below rho* = c - rho p_err L to machine precision; horizon-3 excess convex in the overestimate.
+- A5: conditional answers cut oracle cost 28-63%; as mu grows the first action switches from asking to conditional answering.
+- Bugs you flagged are fixed or documented (band() vertices fixed; MixtureChannel per-turn mixing documented and A6 evaluated per user; dp.py robust recursion documented as a heuristic).
+
+Files to read yourself: revised proposal C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/FINAL_PROPOSAL.md (== round-1 refinement), C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/round-1-refinement.md for the change log, C:/Users/nigel/Desktop/ACL-27/robust-clarify/notes/stage_a_results.md, C:/Users/nigel/Desktop/ACL-27/robust-clarify/refine-logs/hkustdial-framing.md (framing guidance).
+
+Please:
+- Re-score the same 7 dimensions and overall (same weights)
+- State whether the Problem Anchor is preserved or drifted
+- State whether the dominant contribution is now sharper or still too broad, and whether the Stage A evidence changes your novelty assessment
+- Check Lemma A and the factorisation
+- Suggest the single sharpest clarification-specific contribution available (e.g. how conditional answers and per-user adaptation should combine), without adding modules
+- For each weakness: the concrete fix and its priority (CRITICAL / IMPORTANT / MINOR)
+- hkustdial idea-evaluator cross-check line (Higher/Faster/Stronger/Cheaper/Broader, fatal flaws) -- with the fix for any flaw you raise
+- Same verdict rule: READY only if overall >= 9 and no blocking issue remains.
+Output: 7 scores, overall, verdict, drift warning, simplification opportunities, modernization opportunities, prioritized action items with fixes. Do not edit files.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\FINAL_PROPOSAL.md'" in C:\Users\nigel
+ succeeded in 299ms:
+# Research Proposal: The Silent Half of Value of Information: Learning User Reliability for LLM Clarification
+
+> Status: round-1 revision of the proposal, **not yet re-reviewed** (round-2 review unavailable: Codex usage limit). Last reviewed score: 5.5/10, REVISE (round 0 version).
+
+## Problem Anchor
+- **Bottom-line problem:** An LLM agent must choose among answering, asking a clarifying question, giving a conditional answer, or abstaining. It has to do this when its belief about the user's intent *and* its model of how the user will reply (the response channel K) are both unreliable.
+- **Must-solve bottleneck:** VoI/EVPI clarification policies (Dong et al. ACL 2026; SAGE-Agent ACL Findings 2026) score questions with the agent's own cooperative reply model. When real users give non-answers or wrong answers, these policies over-ask and pay more total decision cost. The standard robust fix (max–min over a channel set) removes asking entirely.
+- **Non-goals:** a new benchmark; post-training or RL of the LLM; modelling *why* users are unreliable (psychology); open-ended question generation (we reuse the question generator of the base agent); heavy POMDP theory for its own sake.
+- **Constraints:** ACL 2027 (Dialogue & Interactive Systems). API LLMs only, with no GPU training. CPU sandbox. About 40% of one researcher's effort. Data: ClarifyBench (local), AskBench/OR-Clarify (HF, fetched locally), RegretBench personas (GitHub). There is no human study unless it is cheap.
+- **Success condition:** On at least 3 environments, under reply channels the policy was not tuned on (independent persona simulators), the method shows (a) ≥10% lower end-to-end decision cost than the strongest of nominal VoI / SAGE / ClarifyAgent, (b) no loss (non-inferiority) when users are cooperative, and (c) the gain does not come from simply asking more or abstaining more.
+
+### Technical Gap
+VoI/EVPI clarifiers score a question by how much a *truthful* answer would improve the final decision. The exact value under an unreliable user is E[s]·VoI_ans, where VoI_ans already discounts conditional error η. Nominal VoI therefore over-asks whenever E[s]·VoI_ans ≤ c < VoI_perfect. In the Phase-1 sandbox this costs +22.5% at ρ=0.2 and +31.0% at μ=0.1.
+
+The two cheap fixes both fail:
+- A *global* pessimistic constant under-asks on reliable users.
+- Max–min robustness over any set containing an uninformative channel never asks. In the sandbox it is exactly the never-ask cost (12.86) at every grid point, against 10.5–11.1 for the oracle when μ ≤ 0.2.
+
+User reliability varies across users and persists within a dialogue. One of its two components, answer propensity, is revealed by NULL replies; the other, conditional error, can only be learned at population level and through consistency with the intent belief. Prompted persona forecasting (ClarifyAgent) re-estimates cooperativeness but does not feed it into a value calculation.
+
+### Method Thesis
+- **One-sentence thesis:** Replace the cooperative reply model in VoI clarification with a two-parameter user model. Answer propensity s is learned online from this user's non-answers, and conditional error η is calibrated at population level and refined jointly with intent. Plan exactly over this small joint belief.
+- **Smallest adequate intervention:** it changes only the reply model and the belief update of an existing VoI/EVPI agent, with exact planning on a ≤ 16 × 4 × Beta state.
+- **Timely:** 2026 benchmarks show simulated users are over-cooperative (Ask2Decide: 43% vs 7% withholding), and VoI clarifiers are being deployed. LLMs make the reply → observation interface feasible.
+
+### Contribution Focus
+- **Dominant:** RA-VoI, the decision rule above, as a drop-in for VoI/EVPI agents, and evidence that per-user adaptation beats an equally informed fixed noisy channel.
+- **Supporting (analysis/exposition):** Lemma A, which quantifies nominal over-asking and is used to predict *where* gains appear; and the max–min remark explaining why robustness-as-usual fails here.
+- **Non-contributions:** benchmarks; RL; calibrated severe-error guarantees; general robust POMDP theory.
+
+### Proposed Method
+**Model.** Stationary persistent user u with (s_u, η_u) drawn from a population prior. The prior is π(s) = Beta(a₀, b₀), fit by beta-binomial maximum likelihood on dev-dialogue NULL counts, and π(η) on a grid {0, 0.05, 0.15, 0.3}, fit by EM on dev dialogues with simulator ground truth.
+
+**Belief.** p_t(θ, η) and Beta(a_t, b_t).
+- After NULL: (θ, η) is unchanged and b ← b+1.
+- After label r: p(θ,η) ∝ p(θ,η)·Σ_y K_η(y|θ,q)C(r|y), and a ← a+1.
+
+**Predictive.** P(NULL) = b/(a+b). P(r) = (a/(a+b))·Σ_{θ,η} p(θ,η)Σ_y K_η(y|θ,q)C(r|y).
+
+**Rule.** Exact Bayes lookahead to horizon H ≤ 2 (3 in the sandbox) over {answer a, conditional answer, abstain, ask q}, with receding-horizon replanning after each real reply.
+
+**Ablation-only robust variant.** Replace π(η) by a worst case over the η grid of the lookahead regret relative to the η-oracle with the same s-belief. Policies are deterministic, with replanning after each reply. It is reported only if it helps.
+
+**Adapter.** As described in change 5. The LLM samples 20 interpretations, clusters them to ≤ 16 intents, labels each candidate question's partition, and reads replies.
+
+**Failure modes.**
+- Reader confusion: ablate with gold reply classes.
+- Prior transfer across simulator families: report the fixed-channel and oracle gaps, using held-out persona families.
+- No headroom where the oracle ≈ never-ask: claim non-inferiority there only.
+
+**Novelty vs closest work.**
+- Dong et al. and SAGE: cooperative K, no reply-model learning.
+- ClarifyAgent: re-estimates persona by prompting, with no value calculation.
+- BA-POMDPs (Ross et al. 2011) and minimax-regret planning (Rigter et al. 2021) are generic. We claim the clarification-specific decomposition (NULL→s, answers→(θ,η)) that makes exact planning cheap with an LLM interface, plus the empirical result. We do not claim the inference machinery.
+
+### Claim-Driven Validation Sketch
+- **C1 (anchor):** RA-VoI lowers decision cost under unreliable *persistent* users, with non-inferiority (2% margin) under cooperative users.
+  - Baselines: nominal VoI, SAGE EVPI, ClarifyAgent, max–min, fixed full-channel, oracle.
+  - Data: sandbox → ClarifyBench_A with a channel-wrapped simulator → one held-out persona family.
+- **C2 (mechanism):** the gain over the fixed full channel comes from per-user s-adaptation.
+  - Ablations: adaptive vs prior-only vs fixed full-channel vs oracle, under heterogeneous persistent populations.
+  - Expected: no gain at H=1 (sanity check); a gain that grows with population heterogeneity.
+
+### Experiment Handoff Inputs
+- **Must-prove:** C1, C2.
+- **Must-run ablations:** adaptation off; η removed (μ=0 assumed); reader → gold; robust-regret variant.
+- **Datasets:** sandbox, ClarifyBench_A, RegretBench/ClarifyMT personas.
+- **Highest-risk assumptions:** (1) enough between-user heterogeneity in s that adaptation pays off; (2) reader confusion is stable across simulators; (3) headroom exists on ClarifyBench.
+
+### Compute & Timeline
+- GPU 0.
+- Stage 1 sandbox: CPU only.
+- Stage 2: ClarifyBench_A × 1 backbone × 7 policies × 214 tasks × ~6 calls ≈ 9k calls.
+- Expand only after both gates pass.
+- Timeline: 1 wk sandbox, 2 wk ClarifyBench, 1–2 wk expansion, 1 wk writing.
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\hkustdial-framing.md'; Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests' -File | Select-Object DirectoryName,Name,Length; Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\.aris\\reviewer.json'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\notes\\stage_a_results.md'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\refine-logs\\round-1-refinement.md'" in C:\Users\nigel
+ succeeded in 347ms:
+# Stage A results (synthetic sandbox)
+
+Run: `python -I scripts/run_stage_a.py` and `python -I scripts/fig_overasking.py` (CPU, ~20 s). Raw numbers are in `experiments/stage_a/*.csv` and `experiments/figures/fig1_overasking.csv`. The figure is `experiments/stage_a/stage_a.png`. 25 tests pass.
+
+**Setting.** 8 intents with prior 0.5 on the top intent, 3 yes/no questions at cost 2, wrong answer 20 (60 if the true intent is the high-stakes one), abstain 15, horizon 3. The nominal planner assumes ρ = 0.9 (P of a truthful reply) and μ = 0 (P of a misleading reply). "Oracle" means the Bayes-optimal planner that knows the true channel. These are stress tests of the mechanism, not claims about real users.
+
+## Headline numbers
+
+| exp | question | result |
+|---|---|---|
+| A1 / Fig. 1 | does nominal VoI over-ask when ρ is overestimated? | **Yes.** At ρ = 0.2 it asks 2.8 questions and costs 16.06 vs 12.86 for the oracle (**+25%**), which is worse than never asking whenever ρ < 0.4. With misleading replies (ρ = 0.7, μ = 0.1): 14.27 vs 12.41 (**+15%**), with severe failures 2.0% vs 0.9%. At μ = 0.2: +39%. |
+| A1 | does plain max-min robustness fix it? | **No.** Any band reaching ρ = 0.2, or μ = 0.3, collapses to never-ask (12.86 at every ρ). A narrow band [0.5, 0.9] helps a little at low ρ but costs +10% at ρ = 0.9. |
+| A2a | RC-2 across users: plug-in (ρ, μ) from *labelled* calibration replies | **Closes the gap fast.** With 50 replies the gap to the oracle is ≤ 2.1% in all 5 settings, vs a nominal gap of up to 48%. *Caveat:* this needs replies labelled truthful vs misleading. From unlabelled replies only the answer rate s = ρ + μ is identifiable. |
+| A2b | RC-2 within one dialogue: Bayes-adaptive planner, Beta prior on ρ (μ = 0) | It caps the worst case (14.8 vs 18.1 at ρ = 0.05) but pays about 0.3–0.4 at high ρ. Three turns are too few to learn ρ well inside one dialogue. |
+| **A6** | **mixed population** (60% users ρ = 0.9, 40% ρ = 0.15): does per-user adaptation beat an *equally informed* fixed channel? | **Yes.** Bayes-adaptive with the population prior: **10.53**. Population-mean plug-in (ρ = 0.6): 11.64. Nominal: 11.24. Never-ask: 12.86. Per-user oracle: 9.71. The adaptive planner is 9.5% better than the equally informed fixed channel and recovers **46%** of the nominal-to-oracle gap. |
+| A3 | minimax regret over a family of plug-in planners (grid of ρ ∈ 0.1…1, μ ∈ {0, .1, .2}) | It selects plug-in(ρ = 0.7, μ = 0.1) with max regret **6.26** vs 6.86 for never-ask / max-min and 9.47 for nominal. That's a 34% lower worst-case regret than nominal, but **only 9% better than never-ask**. The worst case is set by very unreliable users, so minimax regret is nearly as conservative as max-min (consistent with the ARIS reviewer's critique). |
+| A4 | does the one-step closed-form ask threshold ρ* = c / (p_err L) match the DP? | **Exactly** (within the 0.001 grid) on 5 settings. The over-asking excess below ρ* equals c − ρ p_err L, matching the DP to machine precision. Over horizon 3 the excess is convex in the overestimate ρ̂ − ρ (Fig. A4). |
+| A5 | conditional answer vs ask | Allowing 2- or 3-way conditional answers cuts the oracle's cost by **28–63%**. As μ grows the first action switches from asking to a conditional answer (from μ ≥ 0.2, or μ ≥ 0.1 when cond_cost ≥ 5). Conditional answering is the natural fallback when replies are untrustworthy. |
+
+## What this means for the go/no-go gate (`notes/research_plan.md` §3a)
+1. *Degradation is real*: **met** in the sandbox (+25% / +15% / +39%). It still needs ≥ 2 real benchmarks.
+2. *Robust policy recovers ≥ 50% of the gap without trivialising*: **not met by max-min or minimax regret.** The per-user Bayes-adaptive planner recovers **46%** on the mixed population and keeps asking reliable users (cost 7.88 vs oracle 7.61). That's close to the bar and points to the method: **adapt to each user's answer rate, with conditional answers as the safe fallback**, instead of choosing one robust policy for everyone.
+3. *Non-inferior under ideal users*: the adaptive planner costs +3.5% on reliable users (7.88 vs 7.61), just above the 2% bar. A tighter prior or a population calibration (A2a) should close this.
+
+## Bugs found and fixed in this round
+- **Conditional answers depended on the belief** (top-k by b). That made the action set belief-dependent, so the "optimal" DP lost to a mismatched planner (10.66 vs 10.36). Now all (cover set, fallback) pairs are enumerated, with a regression test. *The earlier Figure-1 numbers (+22% / +31%) came from the buggy version and are superseded.*
+- `band()` missed the vertices on ρ + μ = 1 (reported by the ARIS reviewer). Fixed and tested.
+- `MixtureChannel` mixes per *turn*, not per *user*. This is now documented; per-user populations are evaluated component by component (A6).
+- `dp.py`'s θ-rectangular robust recursion is a conservative heuristic, not the exact robust optimum (reviewer counterexample 5.86 vs 6.5). The docstring now says so.
+- Integer ask costs crashed evaluation. Fixed and tested.
+
+## Next (Stage A → B)
+- RA-VoI as the ARIS proposal frames it: learn the answer rate s per user from non-answers, put a small grid on the error rate η given an answer, and infer them jointly with intent. A6 is the first version of this, and extending it to μ > 0 is next.
+- Add a fixed, fully specified noisy-channel baseline at the population (s, η), as the ARIS reviewer requires.
+- Then the B2 channel wrapper on ClarifyBench.
+
+
+ succeeded in 361ms:
+# Round 1 Refinement
+
+## Problem Anchor
+- **Bottom-line problem:** An LLM agent must choose among answering, asking a clarifying question, giving a conditional answer, or abstaining. It has to do this when its belief about the user's intent *and* its model of how the user will reply (the response channel K) are both unreliable.
+- **Must-solve bottleneck:** VoI/EVPI clarification policies (Dong et al. ACL 2026; SAGE-Agent ACL Findings 2026) score questions with the agent's own cooperative reply model. When real users give non-answers or wrong answers, these policies over-ask and pay more total decision cost. The standard robust fix (max–min over a channel set) removes asking entirely.
+- **Non-goals:** a new benchmark; post-training or RL of the LLM; modelling *why* users are unreliable (psychology); open-ended question generation (we reuse the question generator of the base agent); heavy POMDP theory for its own sake.
+- **Constraints:** ACL 2027 (Dialogue & Interactive Systems). API LLMs only, with no GPU training. CPU sandbox. About 40% of one researcher's effort. Data: ClarifyBench (local), AskBench/OR-Clarify (HF, fetched locally), RegretBench personas (GitHub). There is no human study unless it is cheap.
+- **Success condition:** On at least 3 environments, under reply channels the policy was not tuned on (independent persona simulators), the method shows (a) ≥10% lower end-to-end decision cost than the strongest of nominal VoI / SAGE / ClarifyAgent, (b) no loss (non-inferiority) when users are cooperative, and (c) the gain does not come from simply asking more or abstaining more.
+
+## Anchor Check
+- **Original bottleneck:** VoI with a cooperative reply model over-asks on unreliable users, and max–min robustness under-asks.
+- **Why the revised method still addresses it:** it still replaces the cooperative reply model with one learned from this user's replies, and it keeps misleading replies in scope through the conditional-error parameter η. That answers the reviewer's drift warning: we do not reduce to truthful-or-NULL.
+- **Reviewer suggestions rejected as drift:** none. We note the reviewer's point that we leave the intent estimator unchanged. Intent-prior misspecification (PLAN E4) stays a secondary stress test and is not claimed as solved.
+
+## Simplicity Check
+- **Dominant contribution after revision:** one coherent decision rule, Reliability-Adaptive VoI (RA-VoI). It is Bayes-optimal lookahead (horizon ≤ 2 by default) on the joint belief over (intent θ, conditional error η) × answer propensity s, using a population prior and an explicit reader confusion model.
+- **Components removed or merged:** the minimax-regret hedge is removed from the main method; it is now a single ablation. The "E[VoI] over channels" diagram is deleted. Impatience/decay and covariates are removed from the main method. The collapse result and over-asking bound are demoted to one exposition lemma. RC-5 calibration is moved out of scope.
+- **Reviewer suggestions rejected as unnecessary complexity:** none. All of the reviewer's suggestions simplified the method.
+- **Why the remaining mechanism is the smallest adequate route:** one parameter (s) adapts within the dialogue, one (η) is a small grid learned at population level and refined jointly with θ, and planning is exact on a small state. Removing s-adaptation reduces it to the fixed full-channel baseline. Removing η reduces it to truthful-or-NULL, which drops the misleading-user problem.
+
+## Changes Made
+### 1. Observation model reparameterised (reviewer item 1, CRITICAL)
+- **Reviewer said:** NULL counts identify s = ρ+μ, not ρ. Independent Beta priors also put mass on ρ+μ > 1.
+- **Action:** new channel. For m labels: K(NULL) = 1−s; K(g_q(θ)) = s(1−η); K(other ℓ) = sη/(m−1). s ∈ [0,1] is answer propensity, and η ∈ [0, (m−1)/m) is the conditional error rate.
+- **Reasoning:** this is the reviewer's own parameterisation, and it is valid by construction.
+- **Impact:** NULL is evidence about the *user* only, while answers are evidence about both θ and η.
+
+### 2. One coherent belief state and decision rule (items 2 and 4, CRITICAL)
+- **Reviewer said:** the marginal-product state loses information; E_K[VoI] ≠ VoI under hidden K; the regret rule is unspecified and can itself choose never-ask.
+- **Action:** the state is (p(θ, η), Beta(a, b) on s) with s independent of (θ, η) and persistent per user. This independence is exact under the model, since NULL carries no information about (θ, η) and s does not enter the label likelihood once a reply is non-NULL. The rule is exact Bayes lookahead on this state with predictive reply probabilities. The regret variant is now one ablation with stated comparator, policy class and replanning semantics.
+- **Impact:** a single algorithm, which we implement next to `dp.py` (it does not replace it).
+
+### 3. Claims narrowed to implementation lemmas (items 3 and 5)
+- **Action:**
+  - Lemma A (one-step over-asking): the exact one-step VoI is E[s]·VoI_ans(q; p(θ,η)). Nominal VoI asks iff VoI_ans(q; η=0) > c, so it over-asks exactly when E[s]·VoI_ans(q; p) ≤ c < VoI_ans(q; η=0).
+  - Lemma B (state sufficiency): (p(θ,η), a, b) is sufficient under stationary persistent channels.
+  - The max–min collapse is stated as a remark with its assumptions (the admissible set contains a channel uninformative for every question and history).
+  - Exactness claims about `dp.py`'s rectangular recursion are withdrawn. The reviewer gave a horizon-1 counterexample (5.86 < 6.5), so that recursion is labelled a conservative surrogate.
+- **Impact:** honest scope. The contribution now rests on the decision rule plus evidence, not on theorems.
+
+### 4. Validation fixed (item 6, CRITICAL)
+- **Action:**
+  - Persistent users: each dialogue samples one (s, η) from the population. The per-turn averaging in `MixtureChannel` is a bug to fix before any further sandbox runs.
+  - The fixed full-channel baseline is now mandatory: dev-estimated (s̄, η̄) held fixed, with the same reader, candidates, losses and horizon.
+  - The core comparison is adaptive vs prior-only vs fixed full-channel vs oracle. The horizon-1 coincidence is used as a sanity check.
+  - Non-inferiority margin under cooperative users: 2% of decision cost, paired bootstrap 95% CI.
+  - Benchmarks are gated on a sandbox win.
+- **Impact:** this isolates "learning from this user's replies" as the cause of any gain.
+
+### 5. Language interface made explicit (items 2 and modernization)
+- **Action:**
+  - A finite adapter per environment: intents = ≤ 8–16 clustered interpretations; questions = the base agent's candidates, each with an LLM-assigned label partition g_q(θ); terminal actions = answer-per-intent, conditional answer, abstain; losses from the environment's scorer.
+  - The reader outputs r ∈ labels ∪ {NULL} with an explicit confusion matrix C(r | y), estimated on dev dialogues where the simulator's true reply class is known. The likelihood used is Σ_y K(y|θ)C(r|y).
+  - Partial answers ("probably X") map to a label with C learned from data, so they do not automatically become NULL.
+
+### 6. Budget cut (simplification 3)
+- **Action:** one environment (ClarifyBench_A, programmatic scoring) and one backbone until the sandbox gate and a first benchmark gate both pass. Then add a second environment and up to 3 backbones.
+
+## Revised Proposal
+
+# Research Proposal: The Silent Half of Value of Information: Learning User Reliability for LLM Clarification
+
+### Problem Anchor
+(verbatim, above)
+
+### Technical Gap
+VoI/EVPI clarifiers score a question by how much a *truthful* answer would improve the final decision. The exact value under an unreliable user is E[s]·VoI_ans, where VoI_ans already discounts conditional error η. Nominal VoI therefore over-asks whenever E[s]·VoI_ans ≤ c < VoI_perfect. In the Phase-1 sandbox this costs +22.5% at ρ=0.2 and +31.0% at μ=0.1.
+
+The two cheap fixes both fail:
+- A *global* pessimistic constant under-asks on reliable users.
+- Max–min robustness over any set containing an uninformative channel never asks. In the sandbox it is exactly the never-ask cost (12.86) at every grid point, against 10.5–11.1 for the oracle when μ ≤ 0.2.
+
+User reliability varies across users and persists within a dialogue. One of its two components, answer propensity, is revealed by NULL replies; the other, conditional error, can only be learned at population level and through consistency with the intent belief. Prompted persona forecasting (ClarifyAgent) re-estimates cooperativeness but does not feed it into a value calculation.
+
+### Method Thesis
+- **One-sentence thesis:** Replace the cooperative reply model in VoI clarification with a two-parameter user model. Answer propensity s is learned online from this user's non-answers, and conditional error η is calibrated at population level and refined jointly with intent. Plan exactly over this small joint belief.
+- **Smallest adequate intervention:** it changes only the reply model and the belief update of an existing VoI/EVPI agent, with exact planning on a ≤ 16 × 4 × Beta state.
+- **Timely:** 2026 benchmarks show simulated users are over-cooperative (Ask2Decide: 43% vs 7% withholding), and VoI clarifiers are being deployed. LLMs make the reply → observation interface feasible.
+
+### Contribution Focus
+- **Dominant:** RA-VoI, the decision rule above, as a drop-in for VoI/EVPI agents, and evidence that per-user adaptation beats an equally informed fixed noisy channel.
+- **Supporting (analysis/exposition):** Lemma A, which quantifies nominal over-asking and is used to predict *where* gains appear; and the max–min remark explaining why robustness-as-usual fails here.
+- **Non-contributions:** benchmarks; RL; calibrated severe-error guarantees; general robust POMDP theory.
+
+### Proposed Method
+**Model.** Stationary persistent user u with (s_u, η_u) drawn from a population prior. The prior is π(s) = Beta(a₀, b₀), fit by beta-binomial maximum likelihood on dev-dialogue NULL counts, and π(η) on a grid {0, 0.05, 0.15, 0.3}, fit by EM on dev dialogues with simulator ground truth.
+
+**Belief.** p_t(θ, η) and Beta(a_t, b_t).
+- After NULL: (θ, η) is unchanged and b ← b+1.
+- After label r: p(θ,η) ∝ p(θ,η)·Σ_y K_η(y|θ,q)C(r|y), and a ← a+1.
+
+**Predictive.** P(NULL) = b/(a+b). P(r) = (a/(a+b))·Σ_{θ,η} p(θ,η)Σ_y K_η(y|θ,q)C(r|y).
+
+**Rule.** Exact Bayes lookahead to horizon H ≤ 2 (3 in the sandbox) over {answer a, conditional answer, abstain, ask q}, with receding-horizon replanning after each real reply.
+
+**Ablation-only robust variant.** Replace π(η) by a worst case over the η grid of the lookahead regret relative to the η-oracle with the same s-belief. Policies are deterministic, with replanning after each reply. It is reported only if it helps.
+
+**Adapter.** As described in change 5. The LLM samples 20 interpretations, clusters them to ≤ 16 intents, labels each candidate question's partition, and reads replies.
+
+**Failure modes.**
+- Reader confusion: ablate with gold reply classes.
+- Prior transfer across simulator families: report the fixed-channel and oracle gaps, using held-out persona families.
+- No headroom where the oracle ≈ never-ask: claim non-inferiority there only.
+
+**Novelty vs closest work.**
+- Dong et al. and SAGE: cooperative K, no reply-model learning.
+- ClarifyAgent: re-estimates persona by prompting, with no value calculation.
+- BA-POMDPs (Ross et al. 2011) and minimax-regret planning (Rigter et al. 2021) are generic. We claim the clarification-specific decomposition (NULL→s, answers→(θ,η)) that makes exact planning cheap with an LLM interface, plus the empirical result. We do not claim the inference machinery.
+
+### Claim-Driven Validation Sketch
+- **C1 (anchor):** RA-VoI lowers decision cost under unreliable *persistent* users, with non-inferiority (2% margin) under cooperative users.
+  - Baselines: nominal VoI, SAGE EVPI, ClarifyAgent, max–min, fixed full-channel, oracle.
+  - Data: sandbox → ClarifyBench_A with a channel-wrapped simulator → one held-out persona family.
+- **C2 (mechanism):** the gain over the fixed full channel comes from per-user s-adaptation.
+  - Ablations: adaptive vs prior-only vs fixed full-channel vs oracle, under heterogeneous persistent populations.
+  - Expected: no gain at H=1 (sanity check); a gain that grows with population heterogeneity.
+
+### Experiment Handoff Inputs
+- **Must-prove:** C1, C2.
+- **Must-run ablations:** adaptation off; η removed (μ=0 assumed); reader → gold; robust-regret variant.
+- **Datasets:** sandbox, ClarifyBench_A, RegretBench/ClarifyMT personas.
+- **Highest-risk assumptions:** (1) enough between-user heterogeneity in s that adaptation pays off; (2) reader confusion is stable across simulators; (3) headroom exists on ClarifyBench.
+
+### Compute & Timeline
+- GPU 0.
+- Stage 1 sandbox: CPU only.
+- Stage 2: ClarifyBench_A × 1 backbone × 7 policies × 214 tasks × ~6 calls ≈ 9k calls.
+- Expand only after both gates pass.
+- Timeline: 1 wk sandbox, 2 wk ClarifyBench, 1–2 wk expansion, 1 wk writing.
+
+
+ succeeded in 512ms:
+# hkustdial framing pass (tech-paper-template + idea-evaluator)
+
+Written 2026-11-28 before round 0, so the ARIS refinement starts from a checked logic chain. Inputs: `PLAN.md`, `notes/novelty.md`, `notes/literature.md`, `notes/env_audit.md`, `src/rclarify/`, `experiments/figures/fig1_overasking.csv`.
+
+## 1. tech-paper-template
+
+**Paper type:** Technique paper (a new decision rule for an existing problem: when an LLM should ask). It is not a New-Problem paper. The problem (imperfect users break clarification policies) is already shown by RegretBench, ClarifyMT-Bench and Ask2Decide, so claiming the problem as the contribution would fail F1.
+
+| slot | content |
+|---|---|
+| Background | LLM agents decide between answering, asking, a conditional answer, and abstaining. VoI/EVPI policies (Dong et al. ACL 2026; SAGE-Agent) choose the question with the highest expected decision gain. |
+| Limitation 1 | They score a question with the agent's *own* reply model K̂, which assumes a cooperative, truthful user. Ask2Decide finds that people withhold the correcting fact in 43% of replies vs 7% for simulators. |
+| Limitation 2 | Our sandbox shows the cost: nominal VoI keeps asking (3 questions) and pays **+22% decision cost at ρ=0.2** and **+31% at μ=0.1** over the oracle that knows the true channel (15.75 vs 12.86 and 13.73 vs 10.48). |
+| Limitation 3 | The obvious fix, worst-case (max–min) robustness over a channel set, **collapses to never-ask** (cost 12.86 = never-ask on every grid point), while the oracle that knows K reaches 10.5–11.1 when μ ≤ 0.2. Robustness as usually done throws away all the value of asking. |
+| Key idea | Treat the user's reliability as a *latent variable that the dialogue itself reveals* (non-answers are observed; contradictions are partly observed). Plan over the joint belief on (intent, reliability), and hedge only the part that cannot be learned. |
+| Challenge 1 | Reliability is per-user and must be inferred from 1–3 replies: there is no data within one dialogue. |
+| Challenge 2 | Misleading replies are not self-identifying: a wrong "yes" looks like a right "yes". |
+| Challenge 3 | Real replies are free text, not labels. The channel must be read out of language. |
+| Module 1 (→C1) | Population prior over reliability from logged/simulated dialogues (empirical Bayes), updated per user within the dialogue. |
+| Module 2 (→C2) | Regret-based hedging (minimax regret over the unidentifiable μ) instead of max–min cost, so the policy does not collapse to never-ask. |
+| Module 3 (→C3) | An LLM reply reader that maps a reply to (answer label, NULL/hedge, confidence), calibrated on held-out dialogues. |
+| Contributions | (1) Formalisation + the collapse result (max–min → never-ask; nominal over-asking bound). (2) Reliability-adaptive VoI (the method). (3) Structural result: with truthful/NULL replies the joint posterior factorises, so the Bayes-adaptive DP is exact on state (b, #NULL, #answered). (4) Evaluation on ClarifyBench + AskBench/OR-Clarify with independent persona simulators. |
+
+**Self-consistency checks**
+1. Limitations → key idea: pass. L1 and L2 are fixed by learning K; L3 is fixed by hedging with regret rather than cost.
+2. Key idea → challenges: pass. All three come from "infer reliability from the dialogue".
+3. Challenges → modules: pass, one to one.
+4. Modules → contributions: **weak spot.** Contribution 3 (the factorisation) only holds when μ = 0. It must be stated as the special case that makes the method exact, with Module 2 covering μ > 0. Do not oversell it as a general theorem.
+
+**Severity:** MAJOR. There are four contributions with three modules, so merge contributions 1 and 3 into one "analysis" contribution.
+
+## 2. idea-evaluator
+
+- **First impression:** a Technique paper with a clear mechanism story, provided the method beats both nominal VoI and plain robustness. As it stands, PLAN.md's RC-2..RC-5 ladder is four methods, which is contribution sprawl.
+- **Fatal-flaws audit**
+  - F1 novelty: robust POMDPs and Bayes-adaptive POMDPs are textbook. *Not fatal* if the contribution is the clarification-specific structure (observable NULLs make reliability learnable; the factorisation) and the empirical result, and not "we apply robust POMDP". MAJOR.
+  - F2 data-refuted mechanism: the sandbox already refutes plain max–min robustness (it collapses to never-ask). **This is a CRITICAL flaw for RC-3/RC-4 as written in PLAN.md**, so they cannot be the headline. Reliability adaptation (RC-2) is not refuted: the oracle gap (≈1.7 cost units at μ=0.2) is the headroom it must capture.
+  - F3 evaluation validity: synthetic channels on LLM simulators are stress tests, and a reviewer will ask whether real users look like this. Mitigate with independent persona simulators (RegretBench, ClarifyMT) and Ask2Decide-style statistics. MAJOR.
+  - F4 baseline strength: ClarifyAgent's persona Forecaster is a prompted version of the same idea. It must be beaten. MAJOR.
+- **Five dimensions:** Higher 6 (decision cost −10% is the target, not yet shown); Faster 5; **Stronger 8** (robustness to user behaviour is the core); Cheaper 6 (no post-training); Broader 6 (any VoI/EVPI agent can use it).
+- **Paradigm-shift probe:** it challenges a hidden assumption: that the agent's reply model is the user. That is moderate, not a paradigm shift.
+- **Feasibility:** CPU sandbox plus API-model benchmarks. Hugging Face data must be fetched locally (env_audit blocker).
+- **Verdict: Accept with Revisions.**
+  1. Collapse RC-2..RC-5 to one method (reliability-adaptive VoI) plus one supporting piece.
+  2. Make the collapse of max–min robustness a *finding*, not a method.
+  3. Make RC-5 (calibrated severe-error control) optional or appendix.
+
+
+DirectoryName                                                    Name                        Length
+-------------                                                    ----                        ------
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a2b_bayes_adaptive.csv        1894
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a2_calibration.csv            3853
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a3_minimax_regret_curve.csv   3190
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a3_minimax_regret_table.csv   2142
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a4_overasking_gap.csv         2918
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a4_theory_checks.csv           550
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a5_conditional.csv            2023
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a a6_heterogeneous.csv           538
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\experiments\stage_a stage_a.png                 362507
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\tests               test_adaptive.py              1441
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\tests               test_dp.py                    3320
+C:\Users\nigel\Desktop\ACL-27\robust-clarify\tests               test_voi.py                   1054
+{"backend": "codex", "model": "gpt-6.1-sol", "effort": "xhigh"}
+
+
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\adaptive.py'" in C:\Users\nigel
+ succeeded in 303ms:
+"""RC-2 and minimax-regret policies for the sandbox.
+
+* ``BayesAdaptivePlanner``: within-dialogue learning of user reliability. With
+  truthful-or-NULL replies (mislead = 0) the intent posterior is rho-free, so the
+  sufficient state is (b, #truthful, #null, t). rho ~ Beta(a, b0) a priori and the
+  reply channel at each step is the posterior predictive. Exact DP over that state.
+* ``calibrate_channel``: plug-in (rho, mu) from n labelled calibration replies
+  (empirical Bayes RC-2 across users).
+* ``minimax_regret_select``: pick, from a family of plug-in planners, the one whose
+  worst-case regret against the channel-oracle over a channel grid is smallest.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .channels import ReplyChannel
+from .dp import Action, Evaluation, Planner, Problem, _key, evaluate, posterior
+
+
+class BayesAdaptivePlanner:
+    def __init__(self, problem: Problem, a: float, b0: float):
+        if a <= 0 or b0 <= 0:
+            raise ValueError("Beta prior parameters must be positive")
+        self.p, self.a, self.b0 = problem, a, b0
+        self._base = Planner(problem, ReplyChannel(1.0))   # only for terminal actions
+        self._memo: dict = {}
+
+    def rho_pred(self, s: int, f: int) -> float:
+        return (self.a + s) / (self.a + self.b0 + s + f)
+
+    def solve(self, b, s=0, f=0, t=0):
+        key = (_key(b), s, f, t)
+        if key in self._memo:
+            return self._memo[key]
+        cands = [(a, J) for a, J, _ in self._base._terminal(b)]
+        if t < self.p.horizon:
+            r = self.rho_pred(s, f)
+            for qi, q in enumerate(self.p.questions):
+                K = ReplyChannel(1.0).matrix(q)            # truthful part; NULL handled separately
+                m = q.n_answers
+                J = np.full(self.p.n_theta, float(q.cost))
+                for y in range(m):
+                    J = J + r * K[:, y] * self.solve(posterior(b, K, y), s + 1, f, t + 1)[1]
+                J = J + (1 - r) * self.solve(b, s, f + 1, t + 1)[1]
+                cands.append((Action("ask", qi), J))
+        vals = [float(b @ J) for _, J in cands]
+        best = cands[int(np.argmin(np.round(vals, 12)))]
+        self._memo[key] = best
+        return best
+
+    def evaluate(self, b0, rho_true: float) -> Evaluation:
+        p = self.p
+
+        def rec(b, s, f, t):
+            a, _ = self.solve(b, s, f, t)
+            if a.kind != "ask":
+                for act, J, sev in self._base._terminal(b):
+                    if act == a:
+                        return Evaluation(J, np.zeros(p.n_theta), sev)
+            q = p.questions[a.index]
+            K = ReplyChannel(1.0).matrix(q)
+            cost, nq, sev = np.full(p.n_theta, float(q.cost)), np.ones(p.n_theta), np.zeros(p.n_theta)
+            for y in range(q.n_answers):
+                ch = rec(posterior(b, K, y), s + 1, f, t + 1)
+                w = rho_true * K[:, y]
+                cost, nq, sev = cost + w * ch.cost, nq + w * ch.questions, sev + w * ch.severe
+            ch = rec(b, s, f + 1, t + 1)
+            w = 1 - rho_true
+            return Evaluation(cost + w * ch.cost, nq + w * ch.questions, sev + w * ch.severe)
+
+        return rec(np.asarray(b0, float), 0, 0, 0)
+
+
+def calibrate_channel(rho: float, mu: float, n: int, rng: np.random.Generator,
+                      prior: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> ReplyChannel:
+    """Posterior-mean (rho, mu) from n labelled replies drawn from the true channel
+    (Dirichlet prior over truthful / misleading / null)."""
+    counts = rng.multinomial(n, [rho, mu, max(0.0, 1 - rho - mu)]) if n > 0 else np.zeros(3)
+    post = np.asarray(prior) + counts
+    post = post / post.sum()
+    return ReplyChannel(float(post[0]), float(post[1]))
+
+
+def minimax_regret_select(problem: Problem, b0, family: dict, grid: list) -> tuple[str, dict]:
+    """family: name -> Planner. grid: channels the world might use.
+    Returns the name minimising max_K [cost(pi, K) - cost(oracle_K, K)] and the regret table."""
+    oracle = {i: Planner(problem, K).value(b0) for i, K in enumerate(grid)}
+    table = {}
+    for name, pl in family.items():
+        regs = [evaluate(pl, b0, K).summary(b0)["cost"] - oracle[i] for i, K in enumerate(grid)]
+        table[name] = max(regs)
+    return min(table, key=table.get), table
+
+
+codex
+The revision is substantially more focused: it now has one Bayesian decision rule, and the new sandbox results show a gain for persistent users. I’m continuing the research-review check, focusing on what A6 actually isolates and whether the stated factorization remains valid when the reply reader can confuse answers with NULLs.
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\dp.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\src\\rclarify\\channels.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests\\test_adaptive.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests\\test_dp.py','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\tests\\test_voi.py'" in C:\Users\nigel
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\scripts\\run_stage_a.py'" in C:\Users\nigel
+ succeeded in 0ms:
+"""Stage A sandbox experiments A2-A6 (CPU only, ~1-2 min).
+
+    python -I scripts/run_stage_a.py   -> experiments/stage_a/{*.csv, *.png}
+"""
+from __future__ import annotations
+
+import csv
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from rclarify.adaptive import BayesAdaptivePlanner, calibrate_channel, minimax_regret_select
+from rclarify.channels import Question, ReplyChannel, band, helpful
+from rclarify.dp import Planner, Problem, evaluate
+from rclarify.sandbox import binary_problem, skewed_prior
+from rclarify.voi import ask_threshold_rho
+
+OUT = ROOT / "experiments" / "stage_a"
+OUT.mkdir(parents=True, exist_ok=True)
+KW = dict(high_stakes=(3,), abstain_cost=15.0, cond_k=())  # conditional answers are studied separately (A5)
+P, P0 = binary_problem(**KW), binary_problem(horizon=0, **KW)
+B = skewed_prior(8, 0.5)
+NOMINAL = helpful(0.9)
+_oracle_cache: dict = {}
+
+
+def cost(pl, K):
+    return evaluate(pl, B, K).summary(B)
+
+
+def oracle(K):
+    key = (round(K.rho, 6), round(K.mislead, 6))
+    if key not in _oracle_cache:
+        _oracle_cache[key] = cost(Planner(P, K), K)
+    return _oracle_cache[key]
+
+
+def write(name, rows):
+    with open(OUT / f"{name}.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader(); w.writerows(rows)
+
+
+# ---------------- A2a: RC-2 calibration plug-in, homogeneous users ----------------
+def a2_calibration(reps=40):
+    rng = np.random.default_rng(0)
+    rows = []
+    for rho, mu in [(0.2, 0.0), (0.5, 0.0), (0.8, 0.0), (0.7, 0.1), (0.5, 0.2)]:
+        K = ReplyChannel(rho, mu)
+        orc, nom = oracle(K)["cost"], cost(Planner(P, NOMINAL), K)["cost"]
+        for n in [0, 5, 10, 20, 50, 100, 500]:
+            cs = []
+            for _ in range(reps if n > 0 else 1):
+                Kh = calibrate_channel(rho, mu, n, rng)
+                cs.append(cost(Planner(P, Kh), K)["cost"])
+            rows.append({"rho": rho, "mu": mu, "n_calib": n, "rc2_cost": np.mean(cs), "rc2_cost_sd": np.std(cs),
+                         "oracle_cost": orc, "nominal_cost": nom,
+                         "rc2_gap_pct": 100 * (np.mean(cs) - orc) / orc, "nominal_gap_pct": 100 * (nom - orc) / orc})
+    write("a2_calibration", rows)
+    return rows
+
+
+# ---------------- A2b + A6: within-dialogue Bayes-adaptive, homogeneous and mixed users ----------------
+def a2b_a6_adaptive():
+    rows = []
+    ba_unif = BayesAdaptivePlanner(P, 1.0, 1.0)
+    rhos = np.round(np.linspace(0.05, 1.0, 20), 3)
+    nom = Planner(P, NOMINAL)
+    never = Planner(P0, NOMINAL)
+    for r in rhos:
+        K = helpful(float(r))
+        rows.append({"setting": "homogeneous", "rho": r, "nominal": cost(nom, K)["cost"], "never_ask": cost(never, K)["cost"],
+                     "bayes_adaptive_unif": ba_unif.evaluate(B, float(r)).summary(B)["cost"], "oracle": oracle(K)["cost"]})
+    write("a2b_bayes_adaptive", rows)
+
+    # A6: population = 60% reliable (rho=0.9), 40% unreliable (rho=0.15)
+    comps, w = (0.9, 0.15), (0.6, 0.4)
+    m = sum(c * x for c, x in zip(comps, w)); v = sum(x * (c - m) ** 2 for c, x in zip(comps, w))
+    k = m * (1 - m) / v - 1                       # moment-matched Beta
+    ba_mm = BayesAdaptivePlanner(P, m * k, (1 - m) * k)
+    pols = {"nominal (rho=0.9)": lambda r: cost(nom, helpful(r))["cost"],
+            "never ask": lambda r: cost(never, helpful(r))["cost"],
+            f"population-mean plug-in (rho={m:.2f})": (lambda pl: (lambda r: cost(pl, helpful(r))["cost"]))(Planner(P, helpful(m))),
+            "Bayes-adaptive, uniform prior": lambda r: ba_unif.evaluate(B, r).summary(B)["cost"],
+            f"Bayes-adaptive, population prior Beta({m*k:.2f},{(1-m)*k:.2f})": lambda r: ba_mm.evaluate(B, r).summary(B)["cost"],
+            "per-user oracle": lambda r: oracle(helpful(r))["cost"]}
+    het = []
+    for name, f in pols.items():
+        per = [f(c) for c in comps]
+        het.append({"policy": name, "cost_reliable": per[0], "cost_unreliable": per[1],
+                    "population_cost": sum(x * c for x, c in zip(w, per))})
+    write("a6_heterogeneous", het)
+    return rows, het
+
+
+# ---------------- A3: minimax-regret selection ----------------
+def a3_minimax_regret():
+    grid = [ReplyChannel(r, mu) for r in np.round(np.arange(0.1, 1.01, 0.1), 2) for mu in (0.0, 0.1, 0.2) if r + mu <= 1]
+    fam = {f"plug-in(rho={K.rho},mu={K.mislead})": Planner(P, K) for K in grid}
+    fam["never ask"] = Planner(P0, NOMINAL)
+    fam["max-min robust (rho in [0.1,1], mu in [0,0.2])"] = Planner(P, NOMINAL, band(0.1, 1.0, 0.0, 0.2))
+    fam["max-min robust (rho in [0.5,0.9])"] = Planner(P, NOMINAL, band(0.5, 0.9))
+    best, table = minimax_regret_select(P, B, fam, grid)
+    rows = [{"policy": k, "max_regret": v, "selected": k == best,
+             "max_regret_pct_of_mean_oracle": 100 * v / np.mean([oracle(K)["cost"] for K in grid])}
+            for k, v in sorted(table.items(), key=lambda kv: kv[1])]
+    write("a3_minimax_regret_table", rows)
+    curve = []
+    for K in grid:
+        curve.append({"rho": K.rho, "mu": K.mislead, "oracle": oracle(K)["cost"],
+                      "minimax_regret": cost(fam[best], K)["cost"],
+                      "minimax_regret_questions": cost(fam[best], K)["questions"],
+                      "nominal": cost(fam["plug-in(rho=0.9,mu=0.0)"], K)["cost"],
+                      "maxmin": cost(fam["max-min robust (rho in [0.1,1], mu in [0,0.2])"], K)["cost"],
+                      "never_ask": cost(fam["never ask"], K)["cost"]})
+    write("a3_minimax_regret_curve", curve)
+    return best, rows, curve
+
+
+# ---------------- A4: theory checks ----------------
+def a4_theory():
+    rows = []
+    # (i) one-step closed-form threshold rho* = c / (p_err L) vs DP switch point
+    for top, L, c in [(0.7, 20, 2), (0.5, 20, 2), (0.7, 10, 1), (0.8, 40, 3), (0.6, 20, 5)]:
+        n = 4
+        loss = np.full((n, n), float(L)); np.fill_diagonal(loss, 0.0)
+        prob = Problem(loss, [Question((0, 1, 2, 3), c, "which")], horizon=1)
+        b = np.full(n, (1 - top) / (n - 1)); b[0] = top
+        rho_star = ask_threshold_rho(1 - top, L, c)
+        grid = np.linspace(0, 1, 2001)
+        asks = [Planner(prob, helpful(float(r))).act(b, 0).kind == "ask" for r in grid]
+        switch = grid[int(np.argmax(asks))] if any(asks) else np.nan
+        # nominal (assumes 0.9) excess at rho below threshold, vs formula c - rho * p_err * L
+        r_low = rho_star / 2
+        nomp = Planner(prob, helpful(0.9))
+        exc = evaluate(nomp, b, helpful(r_low)).summary(b)["cost"] - Planner(prob, helpful(r_low)).value(b) if rho_star < 0.9 else np.nan
+        rows.append({"check": "one-step threshold", "top": top, "L": L, "c": c, "rho_star_formula": rho_star,
+                     "rho_switch_dp": switch, "abs_err": abs(rho_star - switch) if rho_star <= 1 else np.nan,
+                     "excess_dp_at_rho_star/2": exc, "excess_formula": c - r_low * (1 - top) * L if rho_star < 0.9 else np.nan})
+    write("a4_theory_checks", rows)
+    # (ii) H-step over-asking gap vs overestimate (rho_hat - rho_true), binary sandbox
+    gap = []
+    for rh in (0.6, 0.75, 0.9, 1.0):
+        pl = Planner(P, helpful(rh))
+        for r in np.round(np.linspace(0.05, rh, 12), 3):
+            gap.append({"rho_hat": rh, "rho_true": r, "overestimate": rh - r,
+                        "excess_cost": cost(pl, helpful(float(r)))["cost"] - oracle(helpful(float(r)))["cost"],
+                        "questions_nominal": cost(pl, helpful(float(r)))["questions"],
+                        "bound_H_times_c": P.horizon * P.questions[0].cost})
+    write("a4_overasking_gap", gap)
+    return rows, gap
+
+
+# ---------------- A5: conditional answer vs ask ----------------
+def a5_conditional():
+    rows = []
+    for cc in (1.0, 2.0, 3.0, 5.0, 8.0):
+        for mu in (0.0, 0.1, 0.2, 0.3):
+            K = ReplyChannel(0.7, mu)
+            with_c = binary_problem(high_stakes=(3,), abstain_cost=15.0, cond_k=(2, 3), cond_cost=cc)
+            without = binary_problem(high_stakes=(3,), abstain_cost=15.0, cond_k=())
+            pw, po = Planner(with_c, K), Planner(without, K)
+            ew, eo = evaluate(pw, B, K).summary(B), evaluate(po, B, K).summary(B)
+            rows.append({"cond_cost": cc, "mu": mu, "cost_with_conditional": ew["cost"], "cost_without": eo["cost"],
+                         "saving_pct": 100 * (eo["cost"] - ew["cost"]) / eo["cost"],
+                         "first_action": str(pw.act(B, 0)), "questions_with": ew["questions"], "questions_without": eo["questions"]})
+    write("a5_conditional", rows)
+    return rows
+
+
+def plots(a2, a2b, a3curve, gap, a5):
+    fig, ax = plt.subplots(2, 2, figsize=(12, 8.5))
+    a = ax[0, 0]
+    for (rho, mu) in dict.fromkeys((r["rho"], r["mu"]) for r in a2):
+        pts = [(r["n_calib"], r["rc2_gap_pct"]) for r in a2 if r["rho"] == rho and r["mu"] == mu and r["n_calib"] > 0]
+        nom = next(r["nominal_gap_pct"] for r in a2 if r["rho"] == rho and r["mu"] == mu)
+        l, = a.plot(*zip(*pts), marker="o", ms=3, label=f"RC-2 plug-in, rho={rho}, mu={mu} (nominal: +{nom:.0f}%)")
+    a.set_xscale("log"); a.set_xlabel("# labelled calibration replies"); a.set_ylabel("cost gap vs oracle (%)")
+    a.set_title("A2a: RC-2 calibration closes the gap"); a.legend(fontsize=6.5); a.grid(alpha=.3)
+    a = ax[0, 1]
+    xs = [r["rho"] for r in a2b]
+    for k, lab in [("nominal", "nominal (rho=0.9)"), ("never_ask", "never ask"),
+                   ("bayes_adaptive_unif", "Bayes-adaptive (within dialogue)"), ("oracle", "oracle")]:
+        a.plot(xs, [r[k] for r in a2b], marker="o", ms=3, label=lab, ls="--" if k == "oracle" else "-")
+    a.set_xlabel("true rho"); a.set_ylabel("expected decision cost"); a.set_title("A2b: within-dialogue adaptation (horizon 3)")
+    a.legend(fontsize=7); a.grid(alpha=.3)
+    a = ax[1, 0]
+    for mu in (0.0, 0.1, 0.2):
+        pts = [r for r in a3curve if r["mu"] == mu]
+        x = [r["rho"] for r in pts]
+        a.plot(x, [r["nominal"] - r["oracle"] for r in pts], ls=":", marker=".", label=f"nominal regret, mu={mu}")
+        a.plot(x, [r["minimax_regret"] - r["oracle"] for r in pts], marker="o", ms=3, label=f"minimax-regret pick, mu={mu}")
+        a.plot(x, [r["maxmin"] - r["oracle"] for r in pts], ls="--", label=f"max-min regret, mu={mu}")
+    a.set_xlabel("true rho"); a.set_ylabel("regret vs channel-oracle"); a.set_title("A3: minimax-regret vs nominal vs max-min")
+    a.legend(fontsize=6); a.grid(alpha=.3)
+    a = ax[1, 1]
+    for rh in dict.fromkeys(r["rho_hat"] for r in gap):
+        pts = [(r["overestimate"], r["excess_cost"]) for r in gap if r["rho_hat"] == rh]
+        a.plot(*zip(*pts), marker="o", ms=3, label=f"assumed rho={rh}")
+    a.set_xlabel("overestimate rho_hat - rho_true"); a.set_ylabel("excess cost vs oracle")
+    a.set_title("A4: over-asking gap grows with the overestimate"); a.legend(fontsize=7); a.grid(alpha=.3)
+    fig.tight_layout(); fig.savefig(OUT / "stage_a.png", dpi=150)
+
+
+if __name__ == "__main__":
+    t = time.time()
+    a2 = a2_calibration(); print("A2a", round(time.time() - t, 1))
+    a2b, het = a2b_a6_adaptive(); print("A2b/A6", round(time.time() - t, 1))
+    best, a3tab, a3curve = a3_minimax_regret(); print("A3", best, round(time.time() - t, 1))
+    a4, gap = a4_theory(); print("A4", round(time.time() - t, 1))
+    a5 = a5_conditional(); print("A5", round(time.time() - t, 1))
+    plots(a2, a2b, a3curve, gap, a5)
+    print("done", OUT)
+
+
+ succeeded in 0ms:
+"""Finite-horizon belief-state DP for clarify / answer / conditional-answer / abstain.
+
+The agent keeps a belief b over a small discrete intent set, updated by Bayes' rule
+with its *update model* K_hat. Planning values each action through a theta-indexed
+cost-to-go vector J[theta] (the expected future cost if the true intent is theta).
+
+* Nominal planning (RC-1 analogue): the channel set is {K_hat}.
+* Robust planning (RC-3/RC-4): for each theta and question, an adversary picks the
+  reply channel from a finite set of extreme points (a (theta, q)-rectangular set):
+      J_ask[theta] = c(q) + max_{K in set} sum_y K(y | theta, q) J_child(b_y)[theta]
+  The action is still chosen to minimise b . J. This is a conservative *heuristic*:
+  b . J upper-bounds the expected cost of the resulting policy under every channel
+  sequence drawn from the set (see tests), but it is NOT the exact robust optimum,
+  because the adversary may condition on theta while the agent cannot (an external
+  review found a 5.86 vs 6.5 counterexample). Do not describe it as exact.
+
+Structural fact used in the paper: when replies are only truthful or NULL
+(mislead = 0), the posterior b_y does not depend on rho. The robust DP over a rho
+band is then exact, and only the band's endpoints matter.
+
+Horizon <= 3 with <= 16 intents is intended. Beliefs are memoised after rounding.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Sequence
+
+import numpy as np
+
+from .channels import Question
+
+
+@dataclass
+class Problem:
+    loss: np.ndarray                     # (n_actions, n_theta) loss of each terminal answer
+    questions: Sequence[Question]
+    horizon: int                         # max number of clarification turns
+    abstain_cost: float | None = None    # constant cost of deferring; None disables
+    cond_k: tuple[int, ...] = ()         # allowed conditional-answer sizes (actions == intents)
+    cond_cost: float = 0.0               # cost per *extra* intent covered by a conditional answer
+    severe: float = np.inf               # a terminal loss >= this counts as a severe failure
+
+    @property
+    def n_theta(self) -> int:
+        return self.loss.shape[1]
+
+
+@dataclass(frozen=True)
+class Action:
+    kind: str          # "answer" | "ask" | "conditional" | "abstain"
+    index: int = -1    # answer index, question index, or fallback answer for conditional
+    cover: tuple = ()  # conditional answer: the intents it covers
+
+    def __str__(self) -> str:
+        if self.kind == "conditional":
+            return f"conditional{list(self.cover)}->{self.index}"
+        return self.kind if self.index < 0 else f"{self.kind}[{self.index}]"
+
+
+def _key(b: np.ndarray) -> tuple:
+    return tuple(np.round(b, 10))
+
+
+def posterior(b: np.ndarray, K: np.ndarray, y: int) -> np.ndarray:
+    """Bayes update; if the agent's model gives the reply probability 0, keep b."""
+    w = b * K[:, y]
+    s = w.sum()
+    return b.copy() if s <= 1e-15 else w / s
+
+
+class Planner:
+    def __init__(self, problem: Problem, update_channel, channel_set=None):
+        self.p = problem
+        self.update_channel = update_channel
+        self.channel_set = list(channel_set) if channel_set is not None else [update_channel]
+        self._memo: dict = {}
+
+    # ---- terminal actions -------------------------------------------------
+    @cached_property
+    def _conditional_table(self):
+        """All conditional answers (cover set S of size k, fallback answer a for theta not in S).
+        Belief-independent, so the action space is the same at every belief (required for the
+        DP to be Bayes-optimal; a top-k-by-belief rule made the action set depend on b)."""
+        from itertools import combinations
+        p, acts, Js, sevs = self.p, [], [], []
+        for k in p.cond_k:
+            for S in combinations(range(p.n_theta), k):
+                covered = np.zeros(p.n_theta, bool); covered[list(S)] = True
+                for a in range(p.loss.shape[0]):
+                    acts.append(Action("conditional", a, S))
+                    Js.append(np.where(covered, p.cond_cost * (k - 1), p.loss[a]))
+                    sevs.append(((~covered) & (p.loss[a] >= p.severe)).astype(float))
+        return acts, np.array(Js), np.array(sevs)
+
+    def _terminal(self, b: np.ndarray) -> list[tuple[Action, np.ndarray, np.ndarray]]:
+        """(action, cost vector J[theta], severe indicator[theta])."""
+        p, out = self.p, []
+        for a in range(p.loss.shape[0]):
+            J = p.loss[a].astype(float)
+            out.append((Action("answer", a), J, (J >= p.severe).astype(float)))
+        if p.abstain_cost is not None:
+            out.append((Action("abstain"), np.full(p.n_theta, p.abstain_cost), np.zeros(p.n_theta)))
+        if p.cond_k:
+            acts, Js, sevs = self._conditional_table
+            i = int(np.argmin(np.round(Js @ b, 12)))
+            out.append((acts[i], Js[i].astype(float), sevs[i]))
+        return out
+
+    # ---- DP ---------------------------------------------------------------
+    def solve(self, b: np.ndarray, t: int = 0) -> tuple[Action, np.ndarray]:
+        """Best action at belief b after t questions, and its cost-to-go vector J[theta]."""
+        key = (_key(b), t)
+        if key in self._memo:
+            return self._memo[key]
+        cands = [(a, J) for a, J, _ in self._terminal(b)]
+        if t < self.p.horizon:
+            for qi, q in enumerate(self.p.questions):
+                Kh = self.update_channel.matrix(q, t)
+                Ks = [K.matrix(q, t) for K in self.channel_set]
+                support = np.flatnonzero(np.max([K.max(0) for K in Ks + [Kh]], axis=0) > 0)
+                child = {y: self.solve(posterior(b, Kh, y), t + 1)[1] for y in support}
+                per_K = [sum(K[:, y] * child[y] for y in support) for K in Ks]
+                cands.append((Action("ask", qi), float(q.cost) + np.max(per_K, axis=0)))
+        # Ties are broken by list order (answer < abstain < conditional < ask): asking needs a strict gain.
+        vals = [float(b @ J) for _, J in cands]
+        i = int(np.argmin(np.round(vals, 12)))
+        self._memo[key] = cands[i]
+        return cands[i]
+
+    def value(self, b: np.ndarray) -> float:
+        return float(b @ self.solve(np.asarray(b, float))[1])
+
+    def act(self, b: np.ndarray, t: int) -> Action:
+        return self.solve(np.asarray(b, float), t)[0]
+
+
+@dataclass
+class Evaluation:
+    cost: np.ndarray        # E[total cost | theta]
+    questions: np.ndarray   # E[# questions | theta]
+    severe: np.ndarray      # P(severe failure | theta)
+
+    def summary(self, prior: np.ndarray) -> dict:
+        return {"cost": float(prior @ self.cost), "questions": float(prior @ self.questions),
+                "severe": float(prior @ self.severe)}
+
+
+def evaluate(planner: Planner, b0: np.ndarray, true_channel) -> Evaluation:
+    """Exact policy evaluation: the planner acts on its own beliefs, replies come from true_channel."""
+    p, memo = planner.p, {}
+    terminal_cache = {}
+
+    def rec(b: np.ndarray, t: int) -> Evaluation:
+        key = (_key(b), t)
+        if key in memo:
+            return memo[key]
+        a = planner.act(b, t)
+        if a.kind != "ask":
+            for act, J, sev in planner._terminal(b):
+                if act == a:
+                    res = Evaluation(J, np.zeros(p.n_theta), sev)
+                    break
+        else:
+            q = p.questions[a.index]
+            Kt = true_channel.matrix(q, t)
+            Kh = planner.update_channel.matrix(q, t)
+            cost = np.full(p.n_theta, float(q.cost))
+            nq = np.ones(p.n_theta)
+            sev = np.zeros(p.n_theta)
+            for y in np.flatnonzero(Kt.max(0) > 0):
+                ch = rec(posterior(b, Kh, y), t + 1)
+                cost += Kt[:, y] * ch.cost
+                nq += Kt[:, y] * ch.questions
+                sev += Kt[:, y] * ch.severe
+            res = Evaluation(cost, nq, sev)
+        memo[key] = res
+        return res
+
+    return rec(np.asarray(b0, float), 0)
+
+"""Controlled user-response channels K(y | theta, q) for the synthetic sandbox.
+
+A question q partitions the intent set: ``q.labels[theta]`` is the truthful answer
+index when the true intent is theta. A channel turns that into a reply distribution
+over ``n_answers + 1`` symbols, where the last symbol is NULL (the reply carries no
+usable information: "not sure", off-topic, declined).
+
+Per question and turn the reply is
+  * truthful with probability ``rho``,
+  * misleading with probability ``mislead`` (uniform over the *other* answers),
+  * NULL otherwise.
+
+This label-level model is deliberately coarse. "Vague" users map to a low ``rho``
+here; richer vagueness (coarse or partially correct replies) needs the LLM
+environments. Synthetic channels are stress tests, not models of real people.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Question:
+    labels: tuple[int, ...]   # truthful answer index for each intent
+    cost: float = 1.0
+    name: str = ""
+
+    @property
+    def n_answers(self) -> int:
+        return max(self.labels) + 1
+
+
+@dataclass(frozen=True)
+class ReplyChannel:
+    rho: float                 # P(truthful reply)
+    mislead: float = 0.0       # P(wrong but confident reply)
+    decay: float = 1.0         # impatience: rho_t = rho * decay**turn (lost mass goes to NULL)
+    name: str = ""
+
+    def __post_init__(self):
+        if not (0.0 <= self.rho <= 1.0 and 0.0 <= self.mislead <= 1.0):
+            raise ValueError("rho and mislead must lie in [0, 1]")
+        if self.rho + self.mislead > 1.0 + 1e-12:
+            raise ValueError(f"rho + mislead = {self.rho + self.mislead:.3f} > 1")
+        if not 0.0 < self.decay <= 1.0:
+            raise ValueError("decay must lie in (0, 1]")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        """Row-stochastic matrix of shape (n_theta, n_answers + 1); last column is NULL."""
+        n, m = len(q.labels), q.n_answers
+        rho = self.rho * self.decay**turn
+        mis = self.mislead * self.decay**turn
+        K = np.zeros((n, m + 1))
+        for th, lab in enumerate(q.labels):
+            K[th, lab] += rho
+            if m > 1:
+                K[th, [a for a in range(m) if a != lab]] += mis / (m - 1)
+            else:
+                K[th, lab] += mis
+            K[th, m] = 1.0 - rho - mis
+        return K
+
+
+@dataclass(frozen=True)
+class MixtureChannel:
+    """Per-TURN mixture: every reply independently comes from a random component.
+
+    This is NOT a population of users who each keep one channel for the whole
+    dialogue. For that, evaluate each component separately and average the costs
+    (see ``scripts/run_stage_a.py`` A6), because per-user reliability is exactly what
+    an adaptive policy can learn and a per-turn mixture hides it."""
+    components: tuple[ReplyChannel, ...]
+    weights: tuple[float, ...]
+    name: str = "heterogeneous"
+
+    def __post_init__(self):
+        if len(self.components) != len(self.weights) or not np.isclose(sum(self.weights), 1.0):
+            raise ValueError("weights must match components and sum to 1")
+
+    def matrix(self, q: Question, turn: int = 0) -> np.ndarray:
+        return sum(w * c.matrix(q, turn) for c, w in zip(self.components, self.weights))
+
+
+def oracle() -> ReplyChannel:
+    return ReplyChannel(1.0, name="oracle")
+
+
+def helpful(rho: float = 0.85) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"helpful(rho={rho})")
+
+
+def vague(rho: float = 0.4) -> ReplyChannel:
+    return ReplyChannel(rho, name=f"vague(rho={rho})")
+
+
+def mistaken(rho: float = 0.7, mislead: float = 0.15) -> ReplyChannel:
+    return ReplyChannel(rho, mislead, name=f"mistaken(rho={rho},mu={mislead})")
+
+
+def impatient(rho: float = 0.85, decay: float = 0.5) -> ReplyChannel:
+    return ReplyChannel(rho, decay=decay, name=f"impatient(rho={rho},decay={decay})")
+
+
+def heterogeneous() -> MixtureChannel:
+    return MixtureChannel((helpful(0.9), vague(0.3), mistaken(0.6, 0.2)), (0.5, 0.3, 0.2))
+
+
+def band(rho_lo: float, rho_hi: float, mislead_lo: float = 0.0, mislead_hi: float = 0.0) -> list[ReplyChannel]:
+    """Extreme points of {(rho, mu) in the box} intersected with {rho + mu <= 1}.
+
+    When the box crosses the simplex edge, the feasible region is a pentagon whose
+    extra vertices lie on rho + mu = 1. For a (theta, q)-rectangular set a linear
+    objective is maximised at an extreme point, so these suffice."""
+    if rho_lo > rho_hi or mislead_lo > mislead_hi or rho_lo + mislead_lo > 1 + 1e-12:
+        raise ValueError("empty or invalid band")
+    pts = {(r, m) for r in (rho_lo, rho_hi) for m in (mislead_lo, mislead_hi) if r + m <= 1.0 + 1e-12}
+    for m in (mislead_lo, mislead_hi):          # edge vertices on rho + mu = 1
+        r = 1.0 - m
+        if rho_lo - 1e-12 <= r <= rho_hi + 1e-12:
+            pts.add((round(r, 12), m))
+    for r in (rho_lo, rho_hi):
+        m = 1.0 - r
+        if mislead_lo - 1e-12 <= m <= mislead_hi + 1e-12:
+            pts.add((r, round(m, 12)))
+    return [ReplyChannel(r, m, name=f"band({r},{m})") for r, m in sorted(pts)]
+
+import numpy as np
+
+from rclarify.adaptive import BayesAdaptivePlanner, calibrate_channel
+from rclarify.channels import helpful
+from rclarify.dp import Planner, evaluate
+from rclarify.sandbox import binary_problem, skewed_prior
+
+P = binary_problem(high_stakes=(3,), abstain_cost=15, cond_k=(2,))
+B = skewed_prior(8, 0.5)
+
+
+def test_bayes_adaptive_with_point_mass_prior_matches_fixed_planner():
+    ba = BayesAdaptivePlanner(P, 7000.0, 3000.0)        # Beta concentrated at rho = 0.7
+    fixed = Planner(P, helpful(0.7))
+    assert np.isclose(ba.evaluate(B, 0.7).summary(B)["cost"], fixed.value(B), atol=1e-2)
+
+
+def test_bayes_adaptive_value_equals_its_bayes_risk():
+    ba = BayesAdaptivePlanner(P, 2.0, 2.0)
+    # Bayes risk under the Beta(2,2) prior = E_rho[cost | rho]; check by quadrature
+    rs = np.linspace(0, 1, 401)
+    w = rs * (1 - rs); w /= w.sum()
+    risk = sum(wi * ba.evaluate(B, r).summary(B)["cost"] for r, wi in zip(rs, w))
+    assert np.isclose(risk, float(B @ ba.solve(B)[1]), rtol=1e-3)
+
+
+def test_calibration_converges():
+    rng = np.random.default_rng(1)
+    K = calibrate_channel(0.6, 0.1, 100000, rng)
+    assert abs(K.rho - 0.6) < 0.01 and abs(K.mislead - 0.1) < 0.01
+
+
+def test_integer_costs_do_not_break_evaluation():
+    p = binary_problem(ask_cost=2, wrong_loss=20)
+    pl = Planner(p, helpful(0.8))
+    assert np.isfinite(evaluate(pl, B, helpful(0.3)).summary(B)["cost"])
+
+import numpy as np
+import pytest
+
+from rclarify.channels import (MixtureChannel, ReplyChannel, band, helpful, heterogeneous,
+                               impatient, mistaken, oracle)
+from rclarify.dp import Planner, evaluate, posterior
+from rclarify.sandbox import binary_problem, skewed_prior
+
+P = binary_problem(high_stakes=(3,), abstain_cost=15, cond_k=(2,))
+B = skewed_prior(8, 0.5)
+
+
+@pytest.mark.parametrize("ch", [oracle(), helpful(0.6), mistaken(0.6, 0.2), impatient(0.9, 0.5), heterogeneous()])
+def test_channel_rows_are_distributions(ch):
+    for t in range(3):
+        K = ch.matrix(P.questions[0], t)
+        assert np.allclose(K.sum(1), 1.0) and (K >= -1e-12).all()
+
+
+def test_invalid_channel_rejected():
+    with pytest.raises(ValueError):
+        ReplyChannel(0.9, 0.2)
+
+
+def test_posterior_is_rho_free_without_misleading_replies():
+    q = P.questions[1]
+    for y in range(3):
+        a = posterior(B, helpful(0.3).matrix(q), y)
+        b = posterior(B, helpful(0.95).matrix(q), y)
+        assert np.allclose(a, b)
+
+
+def test_planner_value_matches_exact_evaluation_under_own_model():
+    for ch in [helpful(0.7), mistaken(0.7, 0.1)]:
+        pl = Planner(P, ch)
+        assert np.isclose(pl.value(B), evaluate(pl, B, ch).summary(B)["cost"])
+
+
+def test_degenerate_band_equals_nominal():
+    nom = Planner(P, helpful(0.6))
+    rob = Planner(P, helpful(0.6), band(0.6, 0.6))
+    assert np.isclose(nom.value(B), rob.value(B))
+
+
+@pytest.mark.parametrize("true", [helpful(0.4), helpful(0.65), helpful(0.9),
+                                  MixtureChannel((helpful(0.4), helpful(0.9)), (0.5, 0.5)),
+                                  mistaken(0.5, 0.1)])
+def test_robust_value_upper_bounds_cost_for_any_channel_in_the_box(true):
+    rob = Planner(P, helpful(0.9), band(0.4, 0.9, 0.0, 0.1))
+    assert evaluate(rob, B, true).summary(B)["cost"] <= rob.value(B) + 1e-9
+
+
+def test_nominal_overasks_when_reliability_is_overestimated():
+    nom = Planner(P, helpful(0.9))
+    never = Planner(binary_problem(high_stakes=(3,), abstain_cost=15, cond_k=(2,), horizon=0), helpful(0.9))
+    low = helpful(0.1)
+    r_nom, r_never = evaluate(nom, B, low).summary(B), evaluate(never, B, low).summary(B)
+    assert r_nom["questions"] > 2.5 and r_nom["cost"] > r_never["cost"]
+
+
+def test_zero_horizon_never_asks():
+    pl = Planner(binary_problem(horizon=0), oracle())
+    assert pl.act(B, 0).kind != "ask"
+
+
+def test_band_includes_vertices_on_the_simplex_edge():
+    pts = {(round(K.rho, 6), round(K.mislead, 6)) for K in band(0.5, 0.9, 0.0, 0.3)}
+    assert (0.7, 0.3) in pts and (0.9, 0.1) in pts and (0.9, 0.3) not in pts
+
+
+def test_planner_is_bayes_optimal_against_mismatched_planners():
+    # Regression: with belief-dependent conditional actions a mismatched planner beat the
+    # "optimal" one under the true channel (10.36 vs 10.66 at rho=0.8, mu=0.1).
+    from rclarify.channels import ReplyChannel
+    for true in [ReplyChannel(0.8, 0.1), ReplyChannel(0.6, 0.2), helpful(0.5)]:
+        opt = evaluate(Planner(P, true), B, true).summary(B)["cost"]
+        for other in [ReplyChannel(0.4, 0.1), helpful(0.9), ReplyChannel(0.5, 0.3), helpful(0.2)]:
+            assert evaluate(Planner(P, other), B, true).summary(B)["cost"] >= opt - 1e-9
+
+import math
+
+from rclarify.voi import OneStep, ask_threshold_rho
+
+
+def test_memo_toy_example():
+    m = OneStep(p_err=0.3, loss=20, ask_cost=2, rho=0.8)
+    assert math.isclose(m.answer_cost(), 6.0)
+    assert math.isclose(m.ask_value(), 3.2)
+    assert m.nominal_action() == "ask"
+
+
+def test_overestimated_helpfulness_flips_the_decision():
+    m = OneStep(p_err=0.3, loss=20, ask_cost=2, rho=0.8)
+    rho_star = ask_threshold_rho(0.3, 20, 2)  # = 1/3
+    assert math.isclose(rho_star, 1 / 3)
+    # If the true reliability is below rho*, asking is the wrong call: the robust policy answers.
+    assert m.robust_action(rho_lo=0.2, rho_hi=0.8) == "answer"
+    assert m.robust_action(rho_lo=0.5, rho_hi=0.8) == "ask"
+
+
+def test_rho_plus_mislead_above_one_is_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        OneStep(p_err=0.3, loss=20, ask_cost=2, rho=0.9, mislead=0.2)
+    m = OneStep(p_err=0.3, loss=20, ask_cost=2, rho=0.5, mislead=0.2)
+    with pytest.raises(ValueError):
+        m.ask_value(rho=0.9)
+
+
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a' -Filter '*.csv' -File | ForEach-Object { Write-Output "'$_.Name; Get-Content -Raw -Encoding UTF8 -LiteralPath $_.FullName }; Get-Content -Encoding UTF8 -LiteralPath '"'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\figures\\fig1_overasking.csv' | Select-String -Pattern '"'^rho,0.2,'"','"'^mislead,0.1,'"','"'^mislead,0.2,'"'" in C:\Users\nigel
+ succeeded in 440ms:
+a2b_bayes_adaptive.csv
+setting,rho,nominal,never_ask,bayes_adaptive_unif,oracle
+homogeneous,0.05,18.095535714285713,12.857142857142858,14.761071428571427,12.857142857142858
+homogeneous,0.1,17.37857142857143,12.857142857142858,14.642857142857142,12.857142857142858
+homogeneous,0.15,16.700892857142858,12.857142857142858,14.500357142857142,12.857142857142858
+homogeneous,0.2,16.057142857142857,12.857142857142858,14.331428571428571,12.857142857142858
+homogeneous,0.25,15.441964285714286,12.857142857142858,14.13392857142857,12.857142857142858
+homogeneous,0.3,14.849999999999998,12.857142857142858,13.905714285714286,12.857142857142858
+homogeneous,0.35,14.275892857142855,12.857142857142858,13.644642857142856,12.857142857142858
+homogeneous,0.4,13.714285714285714,12.857142857142858,13.348571428571429,12.857142857142858
+homogeneous,0.45,13.15982142857143,12.857142857142858,13.015357142857141,12.734107142857141
+homogeneous,0.5,12.607142857142858,12.857142857142858,12.642857142857144,12.25
+homogeneous,0.55,12.050892857142856,12.857142857142858,12.22892857142857,11.740535714285713
+homogeneous,0.6,11.485714285714286,12.857142857142858,11.77142857142857,11.245714285714286
+homogeneous,0.65,10.906249999999998,12.857142857142858,11.268214285714286,10.762321428571427
+homogeneous,0.7,10.307142857142859,12.857142857142858,10.717142857142857,10.237142857142857
+homogeneous,0.75,9.683035714285715,12.857142857142858,10.116071428571427,9.642857142857144
+homogeneous,0.8,9.028571428571428,12.857142857142858,9.46285714285714,9.028571428571428
+homogeneous,0.85,8.338392857142857,12.857142857142858,8.755357142857143,8.338392857142857
+homogeneous,0.9,7.607142857142857,12.857142857142858,7.991428571428571,7.607142857142857
+homogeneous,0.95,6.8294642857142875,12.857142857142858,7.168928571428571,6.8294642857142875
+homogeneous,1.0,6.000000000000001,12.857142857142858,6.285714285714286,6.000000000000001
+
+a2_calibration.csv
+rho,mu,n_calib,rc2_cost,rc2_cost_sd,oracle_cost,nominal_cost,rc2_gap_pct,nominal_gap_pct
+0.2,0.0,0,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,5,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,10,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,20,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,50,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,100,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.2,0.0,500,12.857142857142858,0.0,12.857142857142858,16.057142857142857,0.0,24.888888888888882
+0.5,0.0,0,12.857142857142858,0.0,12.25,12.607142857142858,4.956268221574348,2.915451895043736
+0.5,0.0,5,12.850892857142858,0.03903123748998998,12.25,12.607142857142858,4.905247813411086,2.915451895043736
+0.5,0.0,10,12.80758928571429,0.12629984240420328,12.25,12.607142857142858,4.551749271137059,2.915451895043736
+0.5,0.0,20,12.642857142857144,0.2624453295839123,12.25,12.607142857142858,3.2069970845481155,2.915451895043736
+0.5,0.0,50,12.50982142857143,0.2593884462951821,12.25,12.607142857142858,2.120991253644323,2.915451895043736
+0.5,0.0,100,12.402678571428572,0.2366307265874529,12.25,12.607142857142858,1.246355685131199,2.915451895043736
+0.5,0.0,500,12.258035714285716,0.03142806411928167,12.25,12.607142857142858,0.06559766763850094,2.915451895043736
+0.8,0.0,0,12.857142857142858,0.0,9.028571428571428,9.028571428571428,42.40506329113924,0.0
+0.8,0.0,5,12.502857142857144,0.7085714285714303,9.028571428571428,9.028571428571428,38.481012658227854,0.0
+0.8,0.0,10,10.343999999999998,1.0824787880280204,9.028571428571428,9.028571428571428,14.569620253164532,0.0
+0.8,0.0,20,9.553714285714284,0.7660935095052842,9.028571428571428,9.028571428571428,5.816455696202509,0.0
+0.8,0.0,50,9.156571428571429,0.15676734353812266,9.028571428571428,9.028571428571428,1.417721518987343,0.0
+0.8,0.0,100,9.028571428571428,0.0,9.028571428571428,9.028571428571428,0.0,0.0
+0.8,0.0,500,9.028571428571428,0.0,9.028571428571428,9.028571428571428,0.0,0.0
+0.7,0.1,0,12.857142857142858,0.0,12.414285714285715,14.274285714285714,3.5673187571921763,14.98273878020713
+0.7,0.1,5,12.76857142857143,0.1771428571428572,12.414285714285715,14.274285714285714,2.853855005753753,14.98273878020713
+0.7,0.1,10,12.712035714285715,0.1848239337304346,12.414285714285715,14.274285714285714,2.3984464902186473,14.98273878020713
+0.7,0.1,20,12.683142857142858,0.18505272276862542,12.414285714285715,14.274285714285714,2.165707710011513,14.98273878020713
+0.7,0.1,50,12.616821428571427,0.18253081582157546,12.414285714285715,14.274285714285714,1.63147295742231,14.98273878020713
+0.7,0.1,100,12.519428571428572,0.17043874954639499,12.414285714285715,14.274285714285714,0.8469505178365925,14.98273878020713
+0.7,0.1,500,12.458249999999998,0.0882988244426795,12.414285714285715,14.274285714285714,0.3541426927502677,14.98273878020713
+0.5,0.2,0,12.857142857142858,0.0,12.857142857142858,19.06142857142857,0.0,48.255555555555546
+0.5,0.2,5,12.896857142857147,0.24801563479353647,12.857142857142858,19.06142857142857,0.308888888888919,48.255555555555546
+0.5,0.2,10,13.002750000000002,0.634686821171976,12.857142857142858,19.06142857142857,1.1325000000000152,48.255555555555546
+0.5,0.2,20,12.936571428571431,0.34622111608694506,12.857142857142858,19.06142857142857,0.6177777777777965,48.255555555555546
+0.5,0.2,50,12.896857142857147,0.24801563479353647,12.857142857142858,19.06142857142857,0.308888888888919,48.255555555555546
+0.5,0.2,100,12.857142857142858,0.0,12.857142857142858,19.06142857142857,0.0,48.255555555555546
+0.5,0.2,500,12.857142857142858,0.0,12.857142857142858,19.06142857142857,0.0,48.255555555555546
+
+a3_minimax_regret_curve.csv
+rho,mu,oracle,minimax_regret,minimax_regret_questions,nominal,maxmin,never_ask
+0.1,0.0,12.857142857142858,17.115714285714287,2.7099999999999995,17.37857142857143,12.857142857142858,12.857142857142858
+0.1,0.1,12.857142857142858,18.26,2.440000000000001,20.102857142857147,12.857142857142858,12.857142857142858
+0.1,0.2,12.857142857142858,19.114285714285714,2.19,22.32428571428571,12.857142857142858,12.857142857142858
+0.2,0.0,12.857142857142858,15.64571428571429,2.440000000000001,16.057142857142857,12.857142857142858,12.857142857142858
+0.2,0.1,12.857142857142858,16.767857142857146,2.19,18.924285714285716,12.857142857142858,12.857142857142858
+0.2,0.2,12.857142857142858,17.61714285714286,1.9599999999999995,21.302857142857146,12.857142857142858,12.857142857142858
+0.3,0.0,12.857142857142858,14.42142857142857,2.19,14.849999999999998,12.857142857142858,12.857142857142858
+0.3,0.1,12.857142857142858,15.517142857142854,1.9599999999999993,17.885714285714283,12.857142857142858,12.857142857142858
+0.3,0.2,12.857142857142858,16.357142857142858,1.75,20.447142857142854,12.857142857142858,12.857142857142858
+0.4,0.0,12.857142857142858,13.417142857142856,1.9599999999999993,13.714285714285714,12.857142857142858,12.857142857142858
+0.4,0.1,12.857142857142858,14.482142857142858,1.75,16.944285714285712,12.857142857142858,12.857142857142858
+0.4,0.2,12.857142857142858,15.308571428571426,1.56,19.71428571428571,12.857142857142858,12.857142857142858
+0.5,0.0,12.25,12.607142857142858,1.75,12.607142857142858,12.857142857142858,12.857142857142858
+0.5,0.1,12.857142857142858,13.637142857142857,1.56,16.05714285714286,12.857142857142858,12.857142857142858
+0.5,0.2,12.857142857142858,14.445714285714287,1.39,19.06142857142857,12.857142857142858,12.857142857142858
+0.6,0.0,11.245714285714286,11.965714285714284,1.56,11.485714285714286,12.857142857142858,12.857142857142858
+0.6,0.1,12.857142857142858,12.956428571428571,1.39,15.181428571428572,12.857142857142858,12.857142857142858
+0.6,0.2,12.857142857142858,13.742857142857144,1.2399999999999998,18.445714285714285,12.857142857142858,12.857142857142858
+0.7,0.0,10.237142857142857,11.467142857142857,1.39,10.307142857142859,12.857142857142858,12.857142857142858
+0.7,0.1,12.414285714285715,12.414285714285715,1.2399999999999998,14.274285714285714,12.857142857142858,12.857142857142858
+0.7,0.2,12.857142857142858,13.174285714285713,1.1099999999999999,17.824285714285715,12.857142857142858,12.857142857142858
+0.8,0.0,9.028571428571428,11.085714285714282,1.2399999999999998,9.028571428571428,12.857142857142858,12.857142857142858
+0.8,0.1,11.77142857142857,11.984999999999998,1.1099999999999999,13.292857142857143,12.857142857142858,12.857142857142858
+0.8,0.2,12.714285714285715,12.714285714285715,0.9999999999999998,17.154285714285717,12.857142857142858,12.857142857142858
+0.9,0.0,7.607142857142857,10.795714285714284,1.1099999999999999,7.607142857142857,12.857142857142858,12.857142857142858
+0.9,0.1,10.922857142857142,11.642857142857142,0.9999999999999998,12.194285714285714,12.857142857142858,12.857142857142858
+1.0,0.0,6.000000000000001,10.571428571428571,0.9999999999999998,6.000000000000001,12.857142857142858,12.857142857142858
+
+a3_minimax_regret_table.csv
+policy,max_regret,selected,max_regret_pct_of_mean_oracle
+"plug-in(rho=0.7,mu=0.1)",6.257142857142856,True,52.34271955526835
+"plug-in(rho=0.8,mu=0.2)",6.257142857142856,False,52.34271955526835
+"plug-in(rho=0.1,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.1,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.1,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.5,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.5,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.6,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.6,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.7,mu=0.2)",6.857142857142857,False,57.36188444412971
+never ask,6.857142857142857,False,57.36188444412971
+"max-min robust (rho in [0.1,1], mu in [0,0.2])",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.8,mu=0.1)",6.892142857142854,False,57.6546690626466
+"plug-in(rho=0.9,mu=0.1)",6.892142857142854,False,57.6546690626466
+"plug-in(rho=0.5,mu=0.0)",8.927142857142854,False,74.67800331070134
+"plug-in(rho=0.6,mu=0.0)",8.927142857142854,False,74.67800331070134
+"max-min robust (rho in [0.5,0.9])",8.927142857142854,False,74.67800331070134
+"plug-in(rho=0.7,mu=0.0)",9.414285714285711,False,78.75308718475306
+"plug-in(rho=0.8,mu=0.0)",9.414285714285711,False,78.75308718475306
+"plug-in(rho=0.9,mu=0.0)",9.467142857142854,False,79.19525171067654
+"plug-in(rho=1.0,mu=0.0)",9.467142857142854,False,79.19525171067654
+
+a4_overasking_gap.csv
+rho_hat,rho_true,overestimate,excess_cost,questions_nominal,bound_H_times_c
+0.6,0.05,0.5499999999999999,5.167321428571423,2.8946428571428573,6.0
+0.6,0.1,0.5,4.381428571428572,2.7928571428571427,6.0
+0.6,0.15,0.44999999999999996,3.639107142857142,2.694642857142857,6.0
+0.6,0.2,0.39999999999999997,2.937142857142856,2.6000000000000005,6.0
+0.6,0.25,0.35,2.272321428571427,2.5089285714285716,6.0
+0.6,0.3,0.3,1.641428571428568,2.4214285714285713,6.0
+0.6,0.35,0.25,1.041249999999998,2.3374999999999995,6.0
+0.6,0.4,0.19999999999999996,0.4685714285714262,2.2571428571428567,6.0
+0.6,0.45,0.14999999999999997,0.043214285714288536,2.1803571428571424,6.0
+0.6,0.5,0.09999999999999998,0.0,2.1071428571428568,6.0
+0.6,0.55,0.04999999999999993,0.0,2.0374999999999996,6.0
+0.6,0.6,0.0,0.0,1.971428571428571,6.0
+0.75,0.05,0.7,5.23571428571428,2.9307142857142856,6.0
+0.75,0.114,0.636,4.315212891428573,2.848282285714286,6.0
+0.75,0.177,0.573,3.4643698114285684,2.7739962857142855,6.0
+0.75,0.241,0.509,2.647303022857143,2.705498,6.0
+0.75,0.305,0.445,1.8689492857142866,2.6440214285714285,6.0
+0.75,0.368,0.382,1.131835245714285,2.5903634285714285,6.0
+0.75,0.432,0.318,0.40978870857143157,2.5428205714285714,6.0
+0.75,0.495,0.255,0.253846607142858,2.502878571428571,6.0
+0.75,0.559,0.19099999999999995,0.19191188714285623,2.4692694285714287,6.0
+0.75,0.623,0.127,0.10098918999999817,2.442682,6.0
+0.75,0.686,0.06399999999999995,0.0,2.423368,6.0
+0.75,0.75,0.0,0.0,2.4107142857142856,6.0
+0.9,0.05,0.85,5.2383928571428555,2.9321428571428574,6.0
+0.9,0.127,0.773,4.150944407142855,2.841612857142857,6.0
+0.9,0.205,0.6950000000000001,3.1372848214285725,2.7671785714285715,6.0
+0.9,0.282,0.6180000000000001,2.203627371428569,2.7107485714285713,6.0
+0.9,0.359,0.541,1.3168937214285688,2.6712585714285715,6.0
+0.9,0.436,0.464,0.4893379657142862,2.6487085714285716,6.0
+0.9,0.514,0.386,0.3462950171428574,2.643137142857143,6.0
+0.9,0.591,0.30900000000000005,0.25449979714285753,2.654687142857143,6.0
+0.9,0.668,0.23199999999999998,0.102635337142857,2.6831771428571427,6.0
+0.9,0.745,0.15500000000000003,0.043609107142856374,2.728607142857143,6.0
+0.9,0.823,0.07700000000000007,0.0,2.7918985714285713,6.0
+0.9,0.9,0.0,0.0,2.871428571428572,6.0
+1.0,0.05,0.95,5.2383928571428555,2.9321428571428574,6.0
+1.0,0.136,0.864,4.029849599999995,2.8321371428571434,6.0
+1.0,0.223,0.777,2.9137930928571425,2.75247,6.0
+1.0,0.309,0.6910000000000001,1.8883555071428582,2.6949728571428575,6.0
+1.0,0.395,0.605,0.9128937499999967,2.658607142857143,6.0
+1.0,0.482,0.518,0.36862809142857245,2.64332,6.0
+1.0,0.568,0.43200000000000005,0.2878559085714283,2.649462857142857,6.0
+1.0,0.655,0.345,0.1328246428571429,2.6771785714285716,6.0
+1.0,0.741,0.259,0.04627968428571272,2.7258299999999998,6.0
+1.0,0.827,0.17300000000000004,0.0,2.7956128571428573,6.0
+1.0,0.914,0.08599999999999997,0.0,2.887708571428571,6.0
+1.0,1.0,0.0,0.0,3.0000000000000004,6.0
+
+a4_theory_checks.csv
+check,top,L,c,rho_star_formula,rho_switch_dp,abs_err,excess_dp_at_rho_star/2,excess_formula
+one-step threshold,0.7,20,2,0.33333333333333326,0.3335,0.00016666666666675933,1.0000000000000009,1.0
+one-step threshold,0.5,20,2,0.2,0.2005,0.0005000000000000004,1.0,1.0
+one-step threshold,0.7,10,1,0.33333333333333326,0.3335,0.00016666666666675933,0.5000000000000004,0.5
+one-step threshold,0.8,40,3,0.3750000000000001,0.3755,0.0004999999999998894,1.5,1.4999999999999998
+one-step threshold,0.6,20,5,0.625,0.6255000000000001,0.000500000000000056,2.5,2.5
+
+a5_conditional.csv
+cond_cost,mu,cost_with_conditional,cost_without,saving_pct,first_action,questions_with,questions_without
+1.0,0.0,3.7798571428571437,10.237142857142857,63.07703042143454,ask[0],1.39,2.42
+1.0,0.1,5.7454285714285716,12.414285714285715,53.71921749136939,ask[2],1.6899999999999995,1.2399999999999998
+1.0,0.2,6.142857142857143,12.857142857142858,52.22222222222222,"conditional[1, 2, 3]->0",0.0,0.0
+1.0,0.3,6.142857142857143,12.857142857142858,52.22222222222222,"conditional[1, 2, 3]->0",0.0,0.0
+2.0,0.0,4.625428571428572,10.237142857142857,54.81719229695785,ask[0],1.39,2.42
+2.0,0.1,6.401714285714284,12.414285714285715,48.43268124280783,ask[2],1.58,1.2399999999999998
+2.0,0.2,6.571428571428571,12.857142857142858,48.88888888888889,"conditional[1, 2, 3]->0",0.0,0.0
+2.0,0.3,6.571428571428571,12.857142857142858,48.88888888888889,"conditional[1, 2, 3]->0",0.0,0.0
+3.0,0.0,5.439,10.237142857142857,46.86994138989673,ask[0],1.7099999999999997,2.42
+3.0,0.1,6.949142857142857,12.414285714285715,44.023014959723824,ask[2],1.3257142857142856,1.2399999999999998
+3.0,0.2,7.0,12.857142857142858,45.55555555555556,"conditional[1, 2, 3]->0",0.0,0.0
+3.0,0.3,7.0,12.857142857142858,45.55555555555556,"conditional[1, 2, 3]->0",0.0,0.0
+5.0,0.0,6.682142857142858,10.237142857142857,34.72648618476136,ask[0],1.7099999999999997,2.42
+5.0,0.1,7.857142857142858,12.414285714285715,36.70886075949367,"conditional[1, 3]->0",0.0,1.2399999999999998
+5.0,0.2,7.857142857142858,12.857142857142858,38.888888888888886,"conditional[1, 3]->0",0.0,0.0
+5.0,0.3,7.857142857142858,12.857142857142858,38.888888888888886,"conditional[1, 3]->0",0.0,0.0
+8.0,0.0,7.4157142857142855,10.237142857142857,27.560703321239185,ask[0],1.8499999999999996,2.42
+8.0,0.1,8.285714285714285,12.414285714285715,33.25661680092061,"conditional[1, 3]->0",0.0,1.2399999999999998
+8.0,0.2,8.285714285714285,12.857142857142858,35.555555555555564,"conditional[1, 3]->0",0.0,0.0
+8.0,0.3,8.285714285714285,12.857142857142858,35.555555555555564,"conditional[1, 3]->0",0.0,0.0
+
+a6_heterogeneous.csv
+policy,cost_reliable,cost_unreliable,population_cost
+nominal (rho=0.9),7.607142857142857,16.700892857142858,11.244642857142857
+never ask,12.857142857142858,12.857142857142858,12.857142857142858
+population-mean plug-in (rho=0.60),8.404285714285713,16.49625,11.64107142857143
+"Bayes-adaptive, uniform prior",7.991428571428571,14.500357142857142,10.594999999999999
+"Bayes-adaptive, population prior Beta(0.47,0.31)",7.8757142857142854,14.52125,10.533928571428572
+per-user oracle,7.607142857142857,12.857142857142858,9.707142857142857
+
+
+rho,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+rho,0.2,nominal VoI (assumes rho=0.9),16.057142857142857,2.7714285714285714,0.03657142857142858
+rho,0.2,"robust, rho in [0.5, 0.9]",15.794285714285714,2.6000000000000005,0.03657142857142858
+rho,0.2,"robust, rho in [0.2, 0.9]",12.857142857142858,0.0,0.07142857142857142
+rho,0.2,oracle (knows true rho),12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,nominal VoI (assumes rho=0.9),14.274285714285714,2.7885714285714287,0.01992857142857143
+mislead,0.1,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.1,oracle (knows true K),12.414285714285715,1.2399999999999998,0.009428571428571429
+mislead,0.2,never ask,12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,nominal VoI (assumes rho=0.9),17.824285714285715,2.888571428571428,0.03492857142857143
+mislead,0.2,"robust, rho in [0.5,0.9], mu in [0,0.3]",12.857142857142858,0.0,0.07142857142857142
+mislead,0.2,oracle (knows true K),12.857142857142858,0.0,0.07142857142857142
+
+
+
+codex
+A6 supports a real gain, but the headline comparison is too weak: an independent calculation reproduces A6 and finds a fixed policy costing 10.93, versus 10.53 for adaptation. That reduces the demonstrated advantage from 9.5% to about 3.6%. I also found a small exact extension of the existing state that can handle reader errors across the NULL boundary.
+
+web search: 
+web search: "Bayesian active learning with abstention feedbacks" authors arxiv ...
+exec
+"C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a\\a3_minimax_regret_curve.csv','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a\\a3_minimax_regret_table.csv','C:\\Users\\nigel\\Desktop\\ACL-27\\robust-clarify\\experiments\\stage_a\\a4_overasking_gap.csv'" in C:\Users\nigel
+ succeeded in 358ms:
+rho,mu,oracle,minimax_regret,minimax_regret_questions,nominal,maxmin,never_ask
+0.1,0.0,12.857142857142858,17.115714285714287,2.7099999999999995,17.37857142857143,12.857142857142858,12.857142857142858
+0.1,0.1,12.857142857142858,18.26,2.440000000000001,20.102857142857147,12.857142857142858,12.857142857142858
+0.1,0.2,12.857142857142858,19.114285714285714,2.19,22.32428571428571,12.857142857142858,12.857142857142858
+0.2,0.0,12.857142857142858,15.64571428571429,2.440000000000001,16.057142857142857,12.857142857142858,12.857142857142858
+0.2,0.1,12.857142857142858,16.767857142857146,2.19,18.924285714285716,12.857142857142858,12.857142857142858
+0.2,0.2,12.857142857142858,17.61714285714286,1.9599999999999995,21.302857142857146,12.857142857142858,12.857142857142858
+0.3,0.0,12.857142857142858,14.42142857142857,2.19,14.849999999999998,12.857142857142858,12.857142857142858
+0.3,0.1,12.857142857142858,15.517142857142854,1.9599999999999993,17.885714285714283,12.857142857142858,12.857142857142858
+0.3,0.2,12.857142857142858,16.357142857142858,1.75,20.447142857142854,12.857142857142858,12.857142857142858
+0.4,0.0,12.857142857142858,13.417142857142856,1.9599999999999993,13.714285714285714,12.857142857142858,12.857142857142858
+0.4,0.1,12.857142857142858,14.482142857142858,1.75,16.944285714285712,12.857142857142858,12.857142857142858
+0.4,0.2,12.857142857142858,15.308571428571426,1.56,19.71428571428571,12.857142857142858,12.857142857142858
+0.5,0.0,12.25,12.607142857142858,1.75,12.607142857142858,12.857142857142858,12.857142857142858
+0.5,0.1,12.857142857142858,13.637142857142857,1.56,16.05714285714286,12.857142857142858,12.857142857142858
+0.5,0.2,12.857142857142858,14.445714285714287,1.39,19.06142857142857,12.857142857142858,12.857142857142858
+0.6,0.0,11.245714285714286,11.965714285714284,1.56,11.485714285714286,12.857142857142858,12.857142857142858
+0.6,0.1,12.857142857142858,12.956428571428571,1.39,15.181428571428572,12.857142857142858,12.857142857142858
+0.6,0.2,12.857142857142858,13.742857142857144,1.2399999999999998,18.445714285714285,12.857142857142858,12.857142857142858
+0.7,0.0,10.237142857142857,11.467142857142857,1.39,10.307142857142859,12.857142857142858,12.857142857142858
+0.7,0.1,12.414285714285715,12.414285714285715,1.2399999999999998,14.274285714285714,12.857142857142858,12.857142857142858
+0.7,0.2,12.857142857142858,13.174285714285713,1.1099999999999999,17.824285714285715,12.857142857142858,12.857142857142858
+0.8,0.0,9.028571428571428,11.085714285714282,1.2399999999999998,9.028571428571428,12.857142857142858,12.857142857142858
+0.8,0.1,11.77142857142857,11.984999999999998,1.1099999999999999,13.292857142857143,12.857142857142858,12.857142857142858
+0.8,0.2,12.714285714285715,12.714285714285715,0.9999999999999998,17.154285714285717,12.857142857142858,12.857142857142858
+0.9,0.0,7.607142857142857,10.795714285714284,1.1099999999999999,7.607142857142857,12.857142857142858,12.857142857142858
+0.9,0.1,10.922857142857142,11.642857142857142,0.9999999999999998,12.194285714285714,12.857142857142858,12.857142857142858
+1.0,0.0,6.000000000000001,10.571428571428571,0.9999999999999998,6.000000000000001,12.857142857142858,12.857142857142858
+
+policy,max_regret,selected,max_regret_pct_of_mean_oracle
+"plug-in(rho=0.7,mu=0.1)",6.257142857142856,True,52.34271955526835
+"plug-in(rho=0.8,mu=0.2)",6.257142857142856,False,52.34271955526835
+"plug-in(rho=0.1,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.1,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.1,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.2,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.3,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.0)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.4,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.5,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.5,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.6,mu=0.1)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.6,mu=0.2)",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.7,mu=0.2)",6.857142857142857,False,57.36188444412971
+never ask,6.857142857142857,False,57.36188444412971
+"max-min robust (rho in [0.1,1], mu in [0,0.2])",6.857142857142857,False,57.36188444412971
+"plug-in(rho=0.8,mu=0.1)",6.892142857142854,False,57.6546690626466
+"plug-in(rho=0.9,mu=0.1)",6.892142857142854,False,57.6546690626466
+"plug-in(rho=0.5,mu=0.0)",8.927142857142854,False,74.67800331070134
+"plug-in(rho=0.6,mu=0.0)",8.927142857142854,False,74.67800331070134
+"max-min robust (rho in [0.5,0.9])",8.927142857142854,False,74.67800331070134
+"plug-in(rho=0.7,mu=0.0)",9.414285714285711,False,78.75308718475306
+"plug-in(rho=0.8,mu=0.0)",9.414285714285711,False,78.75308718475306
+"plug-in(rho=0.9,mu=0.0)",9.467142857142854,False,79.19525171067654
+"plug-in(rho=1.0,mu=0.0)",9.467142857142854,False,79.19525171067654
+
+rho_hat,rho_true,overestimate,excess_cost,questions_nominal,bound_H_times_c
+0.6,0.05,0.5499999999999999,5.167321428571423,2.8946428571428573,6.0
+0.6,0.1,0.5,4.381428571428572,2.7928571428571427,6.0
+0.6,0.15,0.44999999999999996,3.639107142857142,2.694642857142857,6.0
+0.6,0.2,0.39999999999999997,2.937142857142856,2.6000000000000005,6.0
+0.6,0.25,0.35,2.272321428571427,2.5089285714285716,6.0
+0.6,0.3,0.3,1.641428571428568,2.4214285714285713,6.0
+0.6,0.35,0.25,1.041249999999998,2.3374999999999995,6.0
+0.6,0.4,0.19999999999999996,0.4685714285714262,2.2571428571428567,6.0
+0.6,0.45,0.14999999999999997,0.043214285714288536,2.1803571428571424,6.0
+0.6,0.5,0.09999999999999998,0.0,2.1071428571428568,6.0
+0.6,0.55,0.04999999999999993,0.0,2.0374999999999996,6.0
+0.6,0.6,0.0,0.0,1.971428571428571,6.0
+0.75,0.05,0.7,5.23571428571428,2.9307142857142856,6.0
+0.75,0.114,0.636,4.315212891428573,2.848282285714286,6.0
+0.75,0.177,0.573,3.4643698114285684,2.7739962857142855,6.0
+0.75,0.241,0.509,2.647303022857143,2.705498,6.0
+0.75,0.305,0.445,1.8689492857142866,2.6440214285714285,6.0
+0.75,0.368,0.382,1.131835245714285,2.5903634285714285,6.0
+0.75,0.432,0.318,0.40978870857143157,2.5428205714285714,6.0
+0.75,0.495,0.255,0.253846607142858,2.502878571428571,6.0
+0.75,0.559,0.19099999999999995,0.19191188714285623,2.4692694285714287,6.0
+0.75,0.623,0.127,0.10098918999999817,2.442682,6.0
+0.75,0.686,0.06399999999999995,0.0,2.423368,6.0
+0.75,0.75,0.0,0.0,2.4107142857142856,6.0
+0.9,0.05,0.85,5.2383928571428555,2.9321428571428574,6.0
+0.9,0.127,0.773,4.150944407142855,2.841612857142857,6.0
+0.9,0.205,0.6950000000000001,3.1372848214285725,2.7671785714285715,6.0
+0.9,0.282,0.6180000000000001,2.203627371428569,2.7107485714285713,6.0
+0.9,0.359,0.541,1.3168937214285688,2.6712585714285715,6.0
+0.9,0.436,0.464,0.4893379657142862,2.6487085714285716,6.0
+0.9,0.514,0.386,0.3462950171428574,2.643137142857143,6.0
+0.9,0.591,0.30900000000000005,0.25449979714285753,2.654687142857143,6.0
+0.9,0.668,0.23199999999999998,0.102635337142857,2.6831771428571427,6.0
+0.9,0.745,0.15500000000000003,0.043609107142856374,2.728607142857143,6.0
+0.9,0.823,0.07700000000000007,0.0,2.7918985714285713,6.0
+0.9,0.9,0.0,0.0,2.871428571428572,6.0
+1.0,0.05,0.95,5.2383928571428555,2.9321428571428574,6.0
+1.0,0.136,0.864,4.029849599999995,2.8321371428571434,6.0
+1.0,0.223,0.777,2.9137930928571425,2.75247,6.0
+1.0,0.309,0.6910000000000001,1.8883555071428582,2.6949728571428575,6.0
+1.0,0.395,0.605,0.9128937499999967,2.658607142857143,6.0
+1.0,0.482,0.518,0.36862809142857245,2.64332,6.0
+1.0,0.568,0.43200000000000005,0.2878559085714283,2.649462857142857,6.0
+1.0,0.655,0.345,0.1328246428571429,2.6771785714285716,6.0
+1.0,0.741,0.259,0.04627968428571272,2.7258299999999998,6.0
+1.0,0.827,0.17300000000000004,0.0,2.7956128571428573,6.0
+1.0,0.914,0.08599999999999997,0.0,2.887708571428571,6.0
+1.0,1.0,0.0,0.0,3.0000000000000004,6.0
+
+
+web search: 
+web search: https://arxiv.org/html/1906.02179
+web search: 
+web search: https://arxiv.org/html/1906.02179
+codex
+**Verdict: REVISE. Weighted overall: 6.95/10**, up from 5.5.
+
+The **Problem Anchor is preserved**, and the dominant contribution is substantially sharper. Stage A now supplies credible evidence that persistent-user adaptation can help. The remaining blockers are specific and repairable: the reader model breaks the claimed factorization, the fixed-channel comparison needs strengthening, and adaptation has not yet been tested alongside conditional answers or misleading replies.
+
+I read the requested documents, code, tests, and CSVs. No files were edited.
+
+| Dimension | Score | Assessment and necessary fix |
+|---|---:|---|
+| Problem Fidelity | 9 | Preserves the anchored actions, unreliable replies, and resource constraints. Keep misleading users in the implemented method. |
+| Method Specificity | 6 | **CRITICAL:** reconcile the general reader confusion matrix with the posterior representation; implement the proposed joint error model. |
+| Contribution Quality | 6 | **CRITICAL:** center the contribution on history-dependent communication decisions, rather than Bayesian factorization itself. |
+| Frontier Leverage | 8 | Structured LLM interpretation and reply extraction with CPU planning remain appropriate. |
+| Feasibility | 8 | The smaller state, existing sandbox, and one-environment pilot make the plan credible. |
+| Validation Focus | 6 | **CRITICAL:** add a development-selected fixed policy and update-off control; evaluate adaptation with the same conditional-action menu. |
+| Venue Readiness | 6 | **IMPORTANT:** cooperative non-inferiority currently fails, and the language/noisy-reader generalization remains untested. |
+
+**What Stage A establishes**
+
+The corrected results supersede the earlier figures. The new evidence supports baseline degradation and a useful adaptive policy under persistent, truthful-or-NULL users. The conditional-action enumeration and uncertainty-set vertices have also been repaired.
+
+However, the headline adaptive advantage depends strongly on the comparator:
+
+| Policy | A6 population cost |
+|---|---:|
+| Population-mean fixed channel, \(\rho=0.6\) | 11.6411 |
+| Nominal, \(\rho=0.9\) | 11.2446 |
+| Exhibited fixed policy, \(\rho=0.44\) | **10.9304** |
+| Bayes-adaptive population prior | **10.5339** |
+| Per-user oracle | 9.7071 |
+
+The additional fixed-policy result comes from an independent calculation reproducing the A6 recursion and reported rows, followed by a fixed-\(\rho\) sweep. It is an exhibited stronger constant, **not a claim of the globally optimal fixed policy**.
+
+Thus adaptation improves cost by:
+
+- **9.51%** versus the population mean;
+- **6.32%** versus nominal;
+- **3.63%** versus the exhibited fixed policy.
+
+Recovering approximately **46% of the nominal-to-oracle gap** is correctly reported. But the original 10% improvement target remains unmet.
+
+Reliable-user cost is **3.53% above nominal/oracle**, exceeding the 2% non-inferiority margin. A6 evaluates reliable users at \(\rho=0.9\); perfectly cooperative users should also be checked separately.
+
+**Fix — CRITICAL:** select the fixed policy by development-set decision cost, rather than automatically using the population mean. Freeze it before evaluation. Add the promised control that starts from the same population prior but disables online \(s\)-updating.
+
+A6 currently changes both the representation of population uncertainty and the updating policy relative to the mean plug-in. Without that control, it does not isolate how much benefit comes specifically from learning within the dialogue. Its prior is also constructed from the known synthetic population, rather than estimated through the proposed development-data procedure; label that distinction explicitly.
+
+**Lemma A and the factorization**
+
+Under the intended ideal observation model, both claims are correct.
+
+Let
+\[
+R(p)=\min_{a\in\mathcal A_{\rm terminal}}\mathbb E_p[L(a,\theta)],
+\]
+where the terminal menu includes ordinary answers, conditional answers, and abstention. Define
+\[
+G_q=R(p)-\mathbb E_{r\mid\mathrm{answered},q}
+                 [R(p^{q,r})].
+\]
+
+If NULL is observed correctly and \(s\) is independent of \((\theta,\eta)\), then
+\[
+\mathrm{VoI}(q)=\mathbb E[s]G_q,
+\qquad
+\text{ask iff }\mathbb E[s]G_q>c(q).
+\]
+
+Two qualifications are needed:
+
+1. The “over-asks exactly when” statement is a **one-step, per-question** comparison with a common current belief and terminal menu. It is not an exact characterization of multi-step over-asking.
+2. Its upper threshold should be \(s_{\rm nominal}G_q^{\rm nominal}\). The stated \(G_q(\eta=0)\) assumes \(s_{\rm nominal}=1\); the Stage A nominal planner instead uses \(s_{\rm nominal}=0.9\).
+
+With multiple candidate questions, characterize stopping through the maximum net value over questions, rather than treating a bad selected question as equivalent to all clarification being worthless.
+
+The posterior factorization
+\[
+p(s,\theta,\eta\mid h)
+=
+\operatorname{Beta}(s;a_0+n_{\rm ans},b_0+n_{\rm NULL})
+\,p(\theta,\eta\mid h)
+\]
+is exact under stationary, intent-independent answer propensity, independent initial priors, and correctly observed NULL/non-NULL status.
+
+**The unrestricted reader matrix violates those assumptions.** The revision allows \(C(r\mid y)\) over labels and NULL. Then
+\[
+P(r\mid s,\theta,\eta,q)
+=(1-s)C(r\mid\mathrm{NULL})
++s\sum_yK_\eta(y\mid\theta,q)C(r\mid y).
+\]
+If the reader confuses NULL with answers, this generally couples \(s\), intent, and conditional error. The stated count update and \(P(\mathrm{NULL})=b/(a+b)\) are no longer generally valid.
+
+**Fix — CRITICAL:** retain the simple factorization as the perfect-NULL-gate special case. For the actual learned reader, use a small exact mixture:
+\[
+p_t(s,\theta,\eta)
+=\sum_{k=0}^{t}W_{t,k}(\theta,\eta)
+  \operatorname{Beta}(s;a_0+k,b_0+t-k).
+\]
+Each observation branches over latent answered versus NULL status; branches with the same answer count merge. There are at most **\(t+1\) components**, hence four after three replies. This extends the existing state without adding another learned module. Lemma A remains an ideal-gate lemma; use the full predictive calculation with general \(C\).
+
+The current [adaptive.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/adaptive.py) implements the erasure-only special case. Joint \(\eta\) inference and reader-error inference remain proposed work.
+
+**The single sharpest contribution available**
+
+> **Reply history can justify switching from another clarification question to a useful conditional answer, even when the intent belief has not changed.**
+
+Under the ideal gate, a NULL leaves intent uncertainty unchanged but lowers the expected value of further interaction. With one question remaining, a switch occurs when
+\[
+\frac{a}{a+b+1}\le \frac{c(q)}{G_q}<\frac{a}{a+b},
+\]
+provided the best terminal response is conditional.
+
+This supplies a precise, testable explanation of a communication decision. The threshold is an explanatory corollary, not sufficient novelty by itself.
+
+A5 and A6 establish its ingredients separately:
+
+- A5 evaluates conditional answers using channel-oracle policies.
+- A6 evaluates adaptation with `cond_k=()`.
+
+**Fix — CRITICAL:** combine them in one matched comparison: adaptive versus fixed channel, each with and without the same conditional-action menu. Include misleading replies in this comparison. Do not presume that the two mechanisms reinforce each other: cheap conditional answers may reduce the remaining value of adaptation. Characterizing that operating region would be informative.
+
+**Novelty assessment**
+
+Stage A changes my assessment from “plausible but untested mechanism” to “working special case with measurable headroom.” It does **not** establish new inference machinery.
+
+A close predecessor deserves explicit discussion: *Bayesian Active Learning with Abstention Feedbacks* already uses separate hypothesis and abstention beliefs, updates both after a label, and updates only abstention beliefs after a non-answer. Consequently, the NULL-versus-answer decomposition cannot carry the clarification-specific novelty claim. [BALAF, §4 and Algorithm 1](https://arxiv.org/html/1906.02179)
+
+**Fix — CRITICAL positioning:** credit that machinery and distinguish the objective: short-horizon, consequence-sensitive choice among asking, answering, conditional answering, and abstaining, with misleading replies and a language observation interface. The strongest paper would demonstrate why this action choice matters beyond estimating response propensity more accurately.
+
+**Remaining prioritized fixes**
+
+1. **CRITICAL — Complete one coherent observation model.** Implement joint intent/error inference and the reader correction above. Check its predictive probabilities and Bayesian value against enumeration on a tiny problem. Specify both the lookahead depth and total dialogue budget; truncated lookahead is not full-episode optimality.
+
+2. **CRITICAL — Establish attribution with stronger controls.** Use the development-selected fixed full channel, explicit update-off policy, and matched conditional-action comparison. Keep reader, candidate questions, losses, and horizon identical. This is the minimum evidence package for the central claim.
+
+3. **IMPORTANT — Validate the conditional-answer utility.** In [dp.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/dp.py), the conditional penalty is charged only when the true intent belongs to the cover set; a correct fallback receives zero penalty. That is a modeling choice, not another optimization error. If the penalty represents response length or reading burden, charge it across all intents. Otherwise justify its path-dependent meaning. Permit only conditional responses that the answerer can produce and the environment can legitimately score.
+
+4. **IMPORTANT — Resolve the cooperative trade-off on development data.** Do not assume a tighter prior will close the gap: its population-mean plug-in limit already performs worse on reliable users. Select prior settings against the population-cost/non-inferiority trade-off, freeze them, and retain the 2% evaluation margin. If no setting meets both requirements, narrow the performance claim explicitly.
+
+5. **IMPORTANT — Run the planned language pilot after these controls.** One environment and one backbone are sufficient initially. Establish that measured reader errors and realizable conditional responses preserve the mechanism before expanding.
+
+6. **MINOR — Synchronize the written claims.** Replace superseded numbers and the “round 2 unavailable” header. Remove the remaining robust-exactness paragraph in `dp.py`. Withdraw the A4 convexity claim: at \(\hat\rho=0.75\), the CSV violates convexity. Describe the observed trend instead. Report the regret ablation regardless of whether it helps.
+
+**Simplification Opportunities**
+
+- Keep one Bayesian policy; move regret variants to diagnostics.
+- Use the same terminal menu to connect adaptation and conditional answering.
+- Preserve the one-environment, one-backbone rollout until the mechanism comparison passes.
+
+**Modernization Opportunities**
+
+- Incorporate the structured reader’s measured confusion likelihood directly into inference.
+- Preserve partial answers through that observation model. Additional agent modules or training are unnecessary.
+
+**Drift Warning**
+
+**NONE for these repairs.** The anchor remains intact. Presenting the erasure-only implementation as the completed method would silently drop misleading users; conditional answering is already part of the anchor.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 6 / Faster 5 / Stronger 7 / Cheaper 7 / Broader 6.** **F1 novelty: CRITICAL positioning risk**—credit abstention-aware Bayesian learning and establish the communication-decision contribution. **F4 baseline strength: CRITICAL if unchanged**—use the development-selected fixed policy and update-off control. **F3 evaluation validity: IMPORTANT**—validate reader inference and conditional utilities. **F2: no fatal refutation**; adaptation helps, while cooperative non-inferiority remains an unmet requirement.
+
+The independent technical cross-check remains same-family and provisional.
+tokens used
+314,496
+**Verdict: REVISE. Weighted overall: 6.95/10**, up from 5.5.
+
+The **Problem Anchor is preserved**, and the dominant contribution is substantially sharper. Stage A now supplies credible evidence that persistent-user adaptation can help. The remaining blockers are specific and repairable: the reader model breaks the claimed factorization, the fixed-channel comparison needs strengthening, and adaptation has not yet been tested alongside conditional answers or misleading replies.
+
+I read the requested documents, code, tests, and CSVs. No files were edited.
+
+| Dimension | Score | Assessment and necessary fix |
+|---|---:|---|
+| Problem Fidelity | 9 | Preserves the anchored actions, unreliable replies, and resource constraints. Keep misleading users in the implemented method. |
+| Method Specificity | 6 | **CRITICAL:** reconcile the general reader confusion matrix with the posterior representation; implement the proposed joint error model. |
+| Contribution Quality | 6 | **CRITICAL:** center the contribution on history-dependent communication decisions, rather than Bayesian factorization itself. |
+| Frontier Leverage | 8 | Structured LLM interpretation and reply extraction with CPU planning remain appropriate. |
+| Feasibility | 8 | The smaller state, existing sandbox, and one-environment pilot make the plan credible. |
+| Validation Focus | 6 | **CRITICAL:** add a development-selected fixed policy and update-off control; evaluate adaptation with the same conditional-action menu. |
+| Venue Readiness | 6 | **IMPORTANT:** cooperative non-inferiority currently fails, and the language/noisy-reader generalization remains untested. |
+
+**What Stage A establishes**
+
+The corrected results supersede the earlier figures. The new evidence supports baseline degradation and a useful adaptive policy under persistent, truthful-or-NULL users. The conditional-action enumeration and uncertainty-set vertices have also been repaired.
+
+However, the headline adaptive advantage depends strongly on the comparator:
+
+| Policy | A6 population cost |
+|---|---:|
+| Population-mean fixed channel, \(\rho=0.6\) | 11.6411 |
+| Nominal, \(\rho=0.9\) | 11.2446 |
+| Exhibited fixed policy, \(\rho=0.44\) | **10.9304** |
+| Bayes-adaptive population prior | **10.5339** |
+| Per-user oracle | 9.7071 |
+
+The additional fixed-policy result comes from an independent calculation reproducing the A6 recursion and reported rows, followed by a fixed-\(\rho\) sweep. It is an exhibited stronger constant, **not a claim of the globally optimal fixed policy**.
+
+Thus adaptation improves cost by:
+
+- **9.51%** versus the population mean;
+- **6.32%** versus nominal;
+- **3.63%** versus the exhibited fixed policy.
+
+Recovering approximately **46% of the nominal-to-oracle gap** is correctly reported. But the original 10% improvement target remains unmet.
+
+Reliable-user cost is **3.53% above nominal/oracle**, exceeding the 2% non-inferiority margin. A6 evaluates reliable users at \(\rho=0.9\); perfectly cooperative users should also be checked separately.
+
+**Fix — CRITICAL:** select the fixed policy by development-set decision cost, rather than automatically using the population mean. Freeze it before evaluation. Add the promised control that starts from the same population prior but disables online \(s\)-updating.
+
+A6 currently changes both the representation of population uncertainty and the updating policy relative to the mean plug-in. Without that control, it does not isolate how much benefit comes specifically from learning within the dialogue. Its prior is also constructed from the known synthetic population, rather than estimated through the proposed development-data procedure; label that distinction explicitly.
+
+**Lemma A and the factorization**
+
+Under the intended ideal observation model, both claims are correct.
+
+Let
+\[
+R(p)=\min_{a\in\mathcal A_{\rm terminal}}\mathbb E_p[L(a,\theta)],
+\]
+where the terminal menu includes ordinary answers, conditional answers, and abstention. Define
+\[
+G_q=R(p)-\mathbb E_{r\mid\mathrm{answered},q}
+                 [R(p^{q,r})].
+\]
+
+If NULL is observed correctly and \(s\) is independent of \((\theta,\eta)\), then
+\[
+\mathrm{VoI}(q)=\mathbb E[s]G_q,
+\qquad
+\text{ask iff }\mathbb E[s]G_q>c(q).
+\]
+
+Two qualifications are needed:
+
+1. The “over-asks exactly when” statement is a **one-step, per-question** comparison with a common current belief and terminal menu. It is not an exact characterization of multi-step over-asking.
+2. Its upper threshold should be \(s_{\rm nominal}G_q^{\rm nominal}\). The stated \(G_q(\eta=0)\) assumes \(s_{\rm nominal}=1\); the Stage A nominal planner instead uses \(s_{\rm nominal}=0.9\).
+
+With multiple candidate questions, characterize stopping through the maximum net value over questions, rather than treating a bad selected question as equivalent to all clarification being worthless.
+
+The posterior factorization
+\[
+p(s,\theta,\eta\mid h)
+=
+\operatorname{Beta}(s;a_0+n_{\rm ans},b_0+n_{\rm NULL})
+\,p(\theta,\eta\mid h)
+\]
+is exact under stationary, intent-independent answer propensity, independent initial priors, and correctly observed NULL/non-NULL status.
+
+**The unrestricted reader matrix violates those assumptions.** The revision allows \(C(r\mid y)\) over labels and NULL. Then
+\[
+P(r\mid s,\theta,\eta,q)
+=(1-s)C(r\mid\mathrm{NULL})
++s\sum_yK_\eta(y\mid\theta,q)C(r\mid y).
+\]
+If the reader confuses NULL with answers, this generally couples \(s\), intent, and conditional error. The stated count update and \(P(\mathrm{NULL})=b/(a+b)\) are no longer generally valid.
+
+**Fix — CRITICAL:** retain the simple factorization as the perfect-NULL-gate special case. For the actual learned reader, use a small exact mixture:
+\[
+p_t(s,\theta,\eta)
+=\sum_{k=0}^{t}W_{t,k}(\theta,\eta)
+  \operatorname{Beta}(s;a_0+k,b_0+t-k).
+\]
+Each observation branches over latent answered versus NULL status; branches with the same answer count merge. There are at most **\(t+1\) components**, hence four after three replies. This extends the existing state without adding another learned module. Lemma A remains an ideal-gate lemma; use the full predictive calculation with general \(C\).
+
+The current [adaptive.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/adaptive.py) implements the erasure-only special case. Joint \(\eta\) inference and reader-error inference remain proposed work.
+
+**The single sharpest contribution available**
+
+> **Reply history can justify switching from another clarification question to a useful conditional answer, even when the intent belief has not changed.**
+
+Under the ideal gate, a NULL leaves intent uncertainty unchanged but lowers the expected value of further interaction. With one question remaining, a switch occurs when
+\[
+\frac{a}{a+b+1}\le \frac{c(q)}{G_q}<\frac{a}{a+b},
+\]
+provided the best terminal response is conditional.
+
+This supplies a precise, testable explanation of a communication decision. The threshold is an explanatory corollary, not sufficient novelty by itself.
+
+A5 and A6 establish its ingredients separately:
+
+- A5 evaluates conditional answers using channel-oracle policies.
+- A6 evaluates adaptation with `cond_k=()`.
+
+**Fix — CRITICAL:** combine them in one matched comparison: adaptive versus fixed channel, each with and without the same conditional-action menu. Include misleading replies in this comparison. Do not presume that the two mechanisms reinforce each other: cheap conditional answers may reduce the remaining value of adaptation. Characterizing that operating region would be informative.
+
+**Novelty assessment**
+
+Stage A changes my assessment from “plausible but untested mechanism” to “working special case with measurable headroom.” It does **not** establish new inference machinery.
+
+A close predecessor deserves explicit discussion: *Bayesian Active Learning with Abstention Feedbacks* already uses separate hypothesis and abstention beliefs, updates both after a label, and updates only abstention beliefs after a non-answer. Consequently, the NULL-versus-answer decomposition cannot carry the clarification-specific novelty claim. [BALAF, §4 and Algorithm 1](https://arxiv.org/html/1906.02179)
+
+**Fix — CRITICAL positioning:** credit that machinery and distinguish the objective: short-horizon, consequence-sensitive choice among asking, answering, conditional answering, and abstaining, with misleading replies and a language observation interface. The strongest paper would demonstrate why this action choice matters beyond estimating response propensity more accurately.
+
+**Remaining prioritized fixes**
+
+1. **CRITICAL — Complete one coherent observation model.** Implement joint intent/error inference and the reader correction above. Check its predictive probabilities and Bayesian value against enumeration on a tiny problem. Specify both the lookahead depth and total dialogue budget; truncated lookahead is not full-episode optimality.
+
+2. **CRITICAL — Establish attribution with stronger controls.** Use the development-selected fixed full channel, explicit update-off policy, and matched conditional-action comparison. Keep reader, candidate questions, losses, and horizon identical. This is the minimum evidence package for the central claim.
+
+3. **IMPORTANT — Validate the conditional-answer utility.** In [dp.py](C:/Users/nigel/Desktop/ACL-27/robust-clarify/src/rclarify/dp.py), the conditional penalty is charged only when the true intent belongs to the cover set; a correct fallback receives zero penalty. That is a modeling choice, not another optimization error. If the penalty represents response length or reading burden, charge it across all intents. Otherwise justify its path-dependent meaning. Permit only conditional responses that the answerer can produce and the environment can legitimately score.
+
+4. **IMPORTANT — Resolve the cooperative trade-off on development data.** Do not assume a tighter prior will close the gap: its population-mean plug-in limit already performs worse on reliable users. Select prior settings against the population-cost/non-inferiority trade-off, freeze them, and retain the 2% evaluation margin. If no setting meets both requirements, narrow the performance claim explicitly.
+
+5. **IMPORTANT — Run the planned language pilot after these controls.** One environment and one backbone are sufficient initially. Establish that measured reader errors and realizable conditional responses preserve the mechanism before expanding.
+
+6. **MINOR — Synchronize the written claims.** Replace superseded numbers and the “round 2 unavailable” header. Remove the remaining robust-exactness paragraph in `dp.py`. Withdraw the A4 convexity claim: at \(\hat\rho=0.75\), the CSV violates convexity. Describe the observed trend instead. Report the regret ablation regardless of whether it helps.
+
+**Simplification Opportunities**
+
+- Keep one Bayesian policy; move regret variants to diagnostics.
+- Use the same terminal menu to connect adaptation and conditional answering.
+- Preserve the one-environment, one-backbone rollout until the mechanism comparison passes.
+
+**Modernization Opportunities**
+
+- Incorporate the structured reader’s measured confusion likelihood directly into inference.
+- Preserve partial answers through that observation model. Additional agent modules or training are unnecessary.
+
+**Drift Warning**
+
+**NONE for these repairs.** The anchor remains intact. Presenting the erasure-only implementation as the completed method would silently drop misleading users; conditional answering is already part of the anchor.
+
+**hkustdial idea-evaluator cross-check**
+
+**Higher 6 / Faster 5 / Stronger 7 / Cheaper 7 / Broader 6.** **F1 novelty: CRITICAL positioning risk**—credit abstention-aware Bayesian learning and establish the communication-decision contribution. **F4 baseline strength: CRITICAL if unchanged**—use the development-selected fixed policy and update-off control. **F3 evaluation validity: IMPORTANT**—validate reader inference and conditional utilities. **F2: no fatal refutation**; adaptation helps, while cooperative non-inferiority remains an unmet requirement.
+
+The independent technical cross-check remains same-family and provisional.
